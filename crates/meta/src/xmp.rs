@@ -5,7 +5,7 @@ use crate::convert::{to_craft, xmp_from_craft};
 pub use craft_metadata::{CRS_NS, XmpError, XmpNamespace, XmpValue, XmpWrite, parse_xmp_with, write_xmp_with};
 use std::collections::BTreeMap;
 
-/// LightCraft's XMP namespace URI (prefix `lc`).
+/// LightWaraq's XMP namespace URI (prefix `lc`).
 pub const LC_NS: &str = "http://ns.lightcraft.app/lc/1.0/";
 
 const LC_NAMESPACES: &[XmpNamespace<'static>] = &[XmpNamespace { prefix: "lc", uri: LC_NS }];
@@ -50,5 +50,5 @@ pub fn write_xmp(meta: &Metadata, lc_settings: Option<&str>) -> String {
 }
 
 pub fn write_xmp_lc(meta: &Metadata, lc: &[(&str, &str)]) -> String {
-    write_xmp_with(&to_craft(meta), &XmpWrite { toolkit: "LightCraft", namespace: Some(XmpNamespace { prefix: "lc", uri: LC_NS }), properties: lc })
+    write_xmp_with(&to_craft(meta), &XmpWrite { toolkit: "LightWaraq", namespace: Some(XmpNamespace { prefix: "lc", uri: LC_NS }), properties: lc })
 }

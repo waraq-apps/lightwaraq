@@ -9,7 +9,7 @@
 //! - grid thumbnails: the camera JPEG at 512 px for the first screen, on as many threads as the
 //!   app renders with;
 //! - camera preview at loupe sizes (1280, 2560) and at full size (the 100 % view), one at a time;
-//! - LightCraft's render of the loupe (2560 px) from a cold source;
+//! - LightWaraq's render of the loupe (2560 px) from a cold source;
 //! - rating: `photo.rate` on many photos in a row, journal included;
 //! - import: adding N files in place to a fresh library, and copying M of them into it (`--n 0`:
 //!   no import).
@@ -303,7 +303,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         out[if edge == usize::MAX { "cameraFull".to_string() } else { format!("camera{edge}") }] = st;
     }
 
-    // --- LightCraft's loupe render (2560 px) from a cold source --------------------------------
+    // --- LightWaraq's loupe render (2560 px) from a cold source --------------------------------
     let ms: Vec<f64> = sample_after(&ids, 80, 5)
         .iter()
         .filter_map(|id| {

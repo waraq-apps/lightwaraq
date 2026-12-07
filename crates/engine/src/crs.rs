@@ -526,7 +526,7 @@ pub fn camera_profile_name(props: &Props) -> Option<&str> {
 }
 
 /// Whether an XMP packet contains a saved Lightroom Upright matrix. Lightroom's matrix uses a
-/// coordinate convention that LightCraft does not currently import.
+/// coordinate convention that LightWaraq does not currently import.
 pub fn has_saved_upright_transform(props: &Props) -> bool {
     props.keys().any(|key| {
         key.strip_prefix("crs:").is_some_and(|name| {

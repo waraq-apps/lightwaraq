@@ -1,11 +1,11 @@
-//! LightCraft desktop app.
+//! LightWaraq desktop app.
 //!
 //! Usage: `lightcraft [--library DIR | --memory] [--no-demo] [--control <port>] [files or folders…]`
 //!
 //! The library (catalog, presets, thumbnail cache) lives in `--library DIR`, else
 //! `$LIGHTCRAFT_LIBRARY`, else — with Settings ▸ General ▸ At launch set to *Ask me*, or Alt/Option
 //! held as the window appears — the one chosen in a list of the recent libraries, else the library
-//! last opened, else `~/Pictures/LightCraft Library`
+//! last opened, else `~/Pictures/LightWaraq Library`
 //! ([`lightcraft_ui_egui::panels::library_problem::launch_plan`]); a new library starts with the
 //! procedural demo photos unless `--no-demo` or files are given. Files and folders on the command
 //! line are imported (duplicates are skipped). `--memory` runs an in-memory session that writes
@@ -295,13 +295,13 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// A launcher script has no terminal: say why it refused, in a native dialog on a Windows or
 /// X11/Wayland desktop session. macOS gets the console line only (`refusal_dialog`).
 fn report_launch_profile_error(error: &str) {
-    eprintln!("LightCraft launch profile: {error}");
+    eprintln!("LightWaraq launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("LightCraft launch profile: {error}");
+            eprintln!("LightWaraq launch profile: {error}");
             return;
         }
         let _ = rfd::MessageDialog::new()
@@ -322,7 +322,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     let argv: Vec<_> = std::env::args_os().skip(1).collect();
     if nightly_build && (build_flavor::version_query(&argv) || launch_profile::version_query(&argv)) {
         use std::io::Write as _;
-        let _ = writeln!(std::io::stdout(), "LightCraft {}", build_flavor::version(build_flavor::COMPILED, env!("LIGHTCRAFT_BUILT_VERSION")));
+        let _ = writeln!(std::io::stdout(), "LightWaraq {}", build_flavor::version(build_flavor::COMPILED, env!("LIGHTCRAFT_BUILT_VERSION")));
         return None;
     }
     // The AppImage's AppRun and the FHS launchers hand `--help` / `-h` through without a profile, so
@@ -480,7 +480,7 @@ fn main() -> eframe::Result {
         match log_dir().filter(|_| !in_memory) {
             Some(dir) => match logger.attach_dir(&dir) {
                 Ok(path) => {
-                    log::info!("LightCraft {}, log file {}", env!("CARGO_PKG_VERSION"), path.display());
+                    log::info!("LightWaraq {}, log file {}", env!("CARGO_PKG_VERSION"), path.display());
                     log_file = Some(path);
                 }
                 // The file sink has given up by now, so this goes to standard error only.
@@ -530,7 +530,7 @@ fn main() -> eframe::Result {
     let window_gpu::Chosen { renderer, wgpu_options, which: window_renderer, notice: window_notice } = window_gpu::choose(&win_files, compose_window);
     win_files.arm(window_renderer);
     let win_files_app = win_files.clone();
-    // the window came up: a failure after this is LightCraft stopping, not a start that failed
+    // the window came up: a failure after this is LightWaraq stopping, not a start that failed
     let came_up = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let came_up_app = came_up.clone();
     // Nightly session health: after the profile is validated and before the window loop, so an
@@ -619,12 +619,12 @@ fn main() -> eframe::Result {
                 app.disk_space_notice = true;
                 if session_broken {
                     app.notices.push(
-                        "LightCraft Nightly could not record this session's exit, so an unexpected close will not be reported next time.".to_string(),
+                        "LightWaraq Nightly could not record this session's exit, so an unexpected close will not be reported next time.".to_string(),
                     );
                 }
                 if previous_nightly_unclean {
                     app.notices.push(
-                        "LightCraft Nightly closed unexpectedly last time. The library kept its recovery records, so reopen it to see what was saved."
+                        "LightWaraq Nightly closed unexpectedly last time. The library kept its recovery records, so reopen it to see what was saved."
                             .to_string(),
                     );
                     notice_shown_in_callback.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -702,7 +702,7 @@ fn main() -> eframe::Result {
         )
     }));
     if came_up.load(std::sync::atomic::Ordering::Relaxed) {
-        // the window was up: a panic that escaped it now is LightCraft stopping, typically the
+        // the window was up: a panic that escaped it now is LightWaraq stopping, typically the
         // window's renderer after the graphics driver reset the GPU (issue #1337: egui-wgpu panics
         // on the lost device). Not a failed start: no other renderer is tried, and the message
         // says what happened.
@@ -736,7 +736,7 @@ fn main() -> eframe::Result {
         // session instead of joining this one's doomed record as a secondary.
         let finish = || nightly_session::finish_once(&session_state, notice_shown.load(std::sync::atomic::Ordering::Relaxed));
         if window_gpu::relaunch_after_failure(&win_files, finish) {
-            log::error!("LightCraft could not open its window with {}: {e}; trying the next renderer", window_renderer.name());
+            log::error!("LightWaraq could not open its window with {}: {e}; trying the next renderer", window_renderer.name());
             return Ok(());
         }
         startup_failed(&e.to_string(), log_file.as_deref());

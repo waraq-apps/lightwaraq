@@ -12,8 +12,8 @@ pub const COMPILED: BuildFlavor = if cfg!(lightcraft_nightly_v1) { BuildFlavor::
 
 pub fn require_profile(flavor: BuildFlavor, profile: &Profile) -> Result<(), String> {
     match (flavor, profile.is_nightly()) {
-        (BuildFlavor::NightlyV1, false) => Err("Open LightCraft Nightly from ArtCraft Launcher".into()),
-        (BuildFlavor::Stable, true) => Err("This is a stable LightCraft build; nightly-v1 requires the nightly build".into()),
+        (BuildFlavor::NightlyV1, false) => Err("Open LightWaraq Nightly from ArtCraft Launcher".into()),
+        (BuildFlavor::Stable, true) => Err("This is a stable LightWaraq build; nightly-v1 requires the nightly build".into()),
         _ => Ok(()),
     }
 }

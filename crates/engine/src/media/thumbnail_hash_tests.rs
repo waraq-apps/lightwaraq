@@ -60,7 +60,7 @@ fn a_virtual_copy_has_its_own_stand_in_keys() {
     assert_ne!(full(&mut s, 1), full(&mut s, 2));
 }
 
-/// Settings saved by a newer LightCraft (a process number this build doesn't know) render with
+/// Settings saved by a newer LightWaraq (a process number this build doesn't know) render with
 /// this build's latest process, and a build that resolved the number to an older process
 /// cached other pixels under the same settings hash: the persistent keys (thumbnails, the
 /// loupe's view render, variants) name the process the settings render with, so those are

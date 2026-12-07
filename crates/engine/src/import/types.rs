@@ -237,7 +237,7 @@ pub enum ImportWarningCode {
     CameraProfile,
     /// Lightroom geometry data was found but its saved transform is not retained.
     UprightGeometry,
-    /// One or more other XMP develop fields have no LightCraft mapping.
+    /// One or more other XMP develop fields have no LightWaraq mapping.
     UnmappedXmp,
 }
 

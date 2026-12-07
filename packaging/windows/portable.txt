@@ -1,0 +1,1 @@
+This file makes LightWaraq portable: settings are kept in LightWaraqData beside the program.

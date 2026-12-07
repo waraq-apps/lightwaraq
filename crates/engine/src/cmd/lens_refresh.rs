@@ -7,7 +7,7 @@
 //! its settings).
 //!
 //! Split like [`super::recheck`] so the app probes on a worker thread: [`missing`] lists what to probe (no
-//! file-system calls), [`probe`] reads the files without the session, [`apply`] applies the results as LightCraft's
+//! file-system calls), [`probe`] reads the files without the session, [`apply`] applies the results as LightWaraq's
 //! own bookkeeping (journaled, not an undo step). Agents and tests use `library.refreshLensProfiles`.
 
 use lightcraft_catalog::{Catalog, Op, Photo, PhotoId};
@@ -28,7 +28,7 @@ pub struct Missing {
 /// Library raws with a file, no lens profile and a lens the database `db` knows by name (`ids`: only these; virtual
 /// copies follow the photo they were copied from). With `again` (the database's files were replaced, or an agent
 /// asked for every photo), also the raws whose profile came from the database (the new data may give another one, or
-/// none) and the raws whose file named no lens when they were imported (a newer LightCraft may read their lens).
+/// none) and the raws whose file named no lens when they were imported (a newer LightWaraq may read their lens).
 /// No file-system calls.
 pub fn missing(cat: &Catalog, db: &lightcraft_lensdb::LensDb, ids: Option<&[PhotoId]>, again: bool) -> Vec<Missing> {
     // a photo and its virtual copies list the photo once, in library order

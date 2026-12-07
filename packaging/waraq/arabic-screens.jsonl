@@ -1,0 +1,29 @@
+# Arabic screens, drawn headlessly on CI (CPU, no GPU) and looked at before a release.
+{"method": "engine.execute", "params": {"command": "app.language.arabic"}}
+{"method": "ui.settle", "params": {"timeoutMs": 60000}}
+{"method": "ui.screenshot", "params": {"path": "screens/01-grid.png"}}
+{"method": "engine.execute", "params": {"command": "album.create", "params": {"name": "ألبوم الأعمال الأولى 2026 - لأول مرة"}}}
+{"method": "engine.execute", "params": {"command": "view.detail"}}
+{"method": "engine.execute", "params": {"command": "photo.setMeta", "params": {"title": "لا إله إلا الله · الأَبْجَدِيَّةُ العَرَبِيَّةُ", "caption": "التقطت في الرياض يوم 7 ديسمبر 2026 بكاميرا Canon EOS R5 (ISO 400)، ثم أُرسلت إلى info@waraqapps.com — لأنّ الإضاءة ١٢٣"}}}
+{"method": "engine.execute", "params": {"command": "panel.info"}}
+{"method": "ui.settle", "params": {"timeoutMs": 60000}}
+{"method": "ui.screenshot", "params": {"path": "screens/02-info.png"}}
+{"method": "engine.execute", "params": {"command": "panel.edit"}}
+{"method": "ui.settle", "params": {"timeoutMs": 60000}}
+{"method": "ui.screenshot", "params": {"path": "screens/03-edit.png"}}
+{"method": "engine.execute", "params": {"command": "app.settings"}}
+{"method": "ui.settle", "params": {"timeoutMs": 30000}}
+{"method": "ui.screenshot", "params": {"path": "screens/04-settings.png"}}
+{"method": "ui.key", "params": {"key": "Escape"}}
+{"method": "engine.execute", "params": {"command": "app.about"}}
+{"method": "ui.settle", "params": {"timeoutMs": 30000}}
+{"method": "ui.screenshot", "params": {"path": "screens/05-about.png"}}
+{"method": "ui.key", "params": {"key": "Escape"}}
+{"method": "engine.execute", "params": {"command": "dialog.export"}}
+{"method": "ui.settle", "params": {"timeoutMs": 30000}}
+{"method": "ui.screenshot", "params": {"path": "screens/06-export.png"}}
+{"method": "ui.key", "params": {"key": "Escape"}}
+{"method": "engine.execute", "params": {"command": "app.language.english"}}
+{"method": "engine.execute", "params": {"command": "app.about"}}
+{"method": "ui.settle", "params": {"timeoutMs": 30000}}
+{"method": "ui.screenshot", "params": {"path": "screens/07-about-english.png"}}

@@ -1,12 +1,12 @@
 //! The makers `craft-raw` decodes (DNG, Hasselblad, CRW, CR2, NEF / NRW, PEF, SRW, MRW, ERF, MEF, Kodak DCS), mapped
-//! onto this crate's [`RawImage`]: the colour tags into LightCraft's colour types, and what the format layer leaves
+//! onto this crate's [`RawImage`]: the colour tags into LightWaraq's colour types, and what the format layer leaves
 //! to the developer added here:
 //!
 //! - [`Metadata`] from the file's Exif (a CRW, which has none, from its own records), with the developed size;
 //! - DNG and Hasselblad samples stuck below the stated white level raised to it ([`RawImage::lift_clipped_samples`]);
 //! - Epson ERF and Mamiya MEF, which record no white balance, get one estimated from their preview
 //!   ([`crate::wb_estimate`]); their header probe decodes the samples for it, as before;
-//! - Nikon bodies whose files record no white-balance presets get LightCraft's built-in ones
+//! - Nikon bodies whose files record no white-balance presets get LightWaraq's built-in ones
 //!   ([`crate::kelvin_builtin`]).
 
 use craft_tiff::{Tiff, tags as t};
@@ -48,7 +48,7 @@ pub(crate) fn decode_reduced(bytes: &[u8], min_long: usize) -> Result<Option<Raw
     Ok(Some(img))
 }
 
-/// What LightCraft adds to every decoded file of these makers.
+/// What LightWaraq adds to every decoded file of these makers.
 fn finish(img: &mut RawImage) {
     // DNG writers state a white level the sensor may never reach; samples stuck at the real saturation point are
     // raised to the white level so they count as clipped
@@ -137,7 +137,7 @@ pub(crate) fn color(c: craft_raw::ColorData) -> ColorData {
     }
 }
 
-/// `craft-raw`'s presets as LightCraft's Kelvin scale. A file that records only its neutral multipliers for
+/// `craft-raw`'s presets as LightWaraq's Kelvin scale. A file that records only its neutral multipliers for
 /// Illuminant A and D65 (Fujifilm RAF) comes with no points: the points between them are worked out here.
 fn kelvin_presets(k: &craft_raw::kelvin::KelvinPresets) -> Option<crate::kelvin_presets::KelvinPresets> {
     match k.neutral_pair() {

@@ -2,7 +2,7 @@
 //! last view state and the preview cache.
 //!
 //! ```text
-//! LightCraft Library/
+//! LightWaraq Library/
 //!   catalog.snap   catalog.log      (lightcraft-catalog journal)
 //!   presets.json   view.json        (user presets + favourites; last source/sort/selection)
 //!   prefs.json     (library preferences: XMP sidecars, import defaults, cache size, last export)
@@ -34,7 +34,7 @@ use serde::{Deserialize, Serialize};
 use crate::{EngineError, LibrarySource, Result, Selection, Session};
 
 /// Library directory name inside the user's Pictures folder.
-pub const DEFAULT_NAME: &str = "LightCraft Library";
+pub const DEFAULT_NAME: &str = "LightWaraq Library";
 
 /// The library folder `path` names. A library is a folder; naming one of its own files
 /// (`catalog.snap`, `catalog.log`, `catalog.lock`) means the folder that holds it. Any other
@@ -78,8 +78,8 @@ pub fn library_state(dir: &Path) -> std::io::Result<bool> {
     Ok(false)
 }
 
-/// The default library location: `$LIGHTCRAFT_LIBRARY` if set, else `~/Pictures/LightCraft Library`
-/// (`%USERPROFILE%\Pictures\LightCraft Library` on Windows).
+/// The default library location: `$LIGHTCRAFT_LIBRARY` if set, else `~/Pictures/LightWaraq Library`
+/// (`%USERPROFILE%\Pictures\LightWaraq Library` on Windows).
 pub fn default_dir() -> Option<PathBuf> {
     // A Nightly profile opens its own library: an inherited LIGHTCRAFT_LIBRARY could otherwise point
     // Nightly's catalog at Stable's library (the launch-profile validator refuses that variable too).
@@ -402,11 +402,12 @@ pub(crate) fn lock_in(dir: &Path, folder: &OpenedFolder) -> Result<LibraryLock> 
     Ok(lock)
 }
 
-/// This program, for the lock owner note ("LightCraft", "lightcraft-cli").
+/// This program, for the lock owner note ("LightWaraq", "lightcraft-cli").
 fn program_name() -> String {
     let exe = std::env::current_exe().ok().and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_string()));
     match exe.as_deref() {
-        Some("lightcraft") | None => "LightCraft".into(),
+        None => "LightWaraq".into(),
+        Some(s) if s.eq_ignore_ascii_case("lightcraft") || s.eq_ignore_ascii_case("lightwaraq") => "LightWaraq".into(),
         Some(other) => other.to_string(),
     }
 }
@@ -432,7 +433,7 @@ fn kept_note(kept: &[String], damaged: Option<&String>) -> Option<String> {
     // (a library whose log was damaged: that log is the other half of what it was)
     let kept: Vec<&str> = kept.iter().chain(damaged).map(String::as_str).collect();
     Some(format!(
-        "This library was upgraded for this version of LightCraft, and earlier versions can't open it now. The library as it was is kept beside it as {}: delete it once the earlier version is no longer wanted (docs/catalog-persistence.md, \"Going back to an older version\").",
+        "This library was upgraded for this version of LightWaraq, and earlier versions can't open it now. The library as it was is kept beside it as {}: delete it once the earlier version is no longer wanted (docs/catalog-persistence.md, \"Going back to an older version\").",
         kept.join(" and ")
     ))
 }
@@ -445,7 +446,7 @@ impl SettingsLoad {
                 log::error!("library: {name}: {e}");
                 self.blocked.push(name);
                 self.warnings.push(format!(
-                    "{name} couldn't be read ({e}). LightCraft uses the defaults for now and won't overwrite the file; reopen the library to try again."
+                    "{name} couldn't be read ({e}). LightWaraq uses the defaults for now and won't overwrite the file; reopen the library to try again."
                 ));
                 return None;
             }
@@ -462,7 +463,7 @@ impl SettingsLoad {
             Err(w) => {
                 self.blocked.push(name);
                 self.warnings.push(format!(
-                    "{name} is damaged ({err}) and couldn't be set aside ({w}). LightCraft uses the defaults and won't overwrite the file."
+                    "{name} is damaged ({err}) and couldn't be set aside ({w}). LightWaraq uses the defaults and won't overwrite the file."
                 ));
             }
         }
@@ -544,7 +545,7 @@ impl Session {
     ///
     /// A Lightroom Classic catalog folder, one of its `.lrdata` / `.lrcat-data` folders or an
     /// `.lrcat` file is refused with [`EngineError::LightroomCatalog`] before anything is
-    /// created ([`crate::lightroom_folder`]); a LightCraft library always opens, whatever else
+    /// created ([`crate::lightroom_folder`]); a LightWaraq library always opens, whatever else
     /// its folder holds.
     pub fn open_library(&mut self, dir: impl AsRef<Path>, seed_demo: bool) -> Result<&LoadReport> {
         let dir = dir.as_ref().to_path_buf();
@@ -1176,7 +1177,7 @@ impl Session {
 fn unlocked_warning(lock: Option<&LibraryLock>) -> Option<String> {
     lock.filter(|l| !l.held()).map(|_| {
         "This library could not be locked (its catalog.lock file can't be locked where it is stored, e.g. on some network \
-         shares), so it is open without protection against a second program: use it in one LightCraft app or command at \
+         shares), so it is open without protection against a second program: use it in one LightWaraq app or command at \
          a time, or changes made in one of them can be lost."
             .to_string()
     })

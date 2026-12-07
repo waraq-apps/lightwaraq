@@ -6,7 +6,7 @@
 //! 15.6's render of the same NEF with the same profile.
 //!
 //! The comparison is lenient on purpose: the profile is matrix-only, so the colour model is the same,
-//! but Lightroom adds its own default tone curve and rendering, which LightCraft does not copy. The
+//! but Lightroom adds its own default tone curve and rendering, which LightWaraq does not copy. The
 //! test pins the measured agreement against regressions (see `MEAN_LIMIT`, `MAX_LIMIT`) and prints
 //! every patch's ΔE. Missing files are reported as skipped.
 

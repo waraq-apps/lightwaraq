@@ -2,7 +2,7 @@
 //! (macOS).
 //!
 //! AppKit puts "Send <app> Feedback" at the top of the Help menu for every app (Feedback
-//! Assistant's entry), beside LightCraft's own Help ▸ Send Feedback…. Setting `NSShowFeedbackMenu`
+//! Assistant's entry), beside LightWaraq's own Help ▸ Send Feedback…. Setting `NSShowFeedbackMenu`
 //! to `false` removes it (read on macOS 27 from the app's menu bar). AppKit reads the default when
 //! it builds the menus, so it is set before the menu bar exists.
 //!

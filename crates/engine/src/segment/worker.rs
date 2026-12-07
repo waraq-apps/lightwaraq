@@ -102,7 +102,7 @@ pub struct Outcome {
 
 /// The notice of the job after which the model runs on the CPU.
 pub const GPU_FAILED: &str =
-    "The GPU couldn't run the AI mask model, so it runs on the CPU until LightCraft restarts (slower). Details are in the log.";
+    "The GPU couldn't run the AI mask model, so it runs on the CPU until LightWaraq restarts (slower). Details are in the log.";
 
 /// Why a job failed.
 #[derive(Debug)]
@@ -162,7 +162,7 @@ pub struct Backend {
     /// What the backbone (the 32-layer ViT, most of the work) runs on: a GPU's name ("NVIDIA
     /// GeForce RTX 5070 (Vulkan)"), "Metal GPU" or "CPU". `None` until the model first loads.
     pub device: Option<String>,
-    /// What runs the backbone: "wgpu" (LightCraft's GPU kernels) or "candle".
+    /// What runs the backbone: "wgpu" (LightWaraq's GPU kernels) or "candle".
     pub runtime: Option<String>,
     /// What runs the rest (the necks and the click and text heads): "CPU" or "Metal GPU", with the parts the GPU
     /// accelerator runs ("CPU; the necks on the GPU").
@@ -201,7 +201,7 @@ fn placement(best_is_cpu: bool, switched_off: Option<String>, cpu: bool) -> Plac
 }
 
 /// Where the model is to run now: [`placement`], unless candle's GPU failed on it this session (`failed`: why;
-/// the CPU until LightCraft restarts) or the environment switches the GPU off (`LIGHTCRAFT_GPU=0`,
+/// the CPU until LightWaraq restarts) or the environment switches the GPU off (`LIGHTCRAFT_GPU=0`,
 /// `LIGHTCRAFT_GPU_BACKEND=off`), which keeps it off Metal too.
 fn wanted(best_is_cpu: bool, cpu: bool, failed: Option<&str>) -> Placement {
     if cpu {
@@ -456,7 +456,7 @@ fn run(rx: &mpsc::Receiver<Job>, shared: &Shared, idle: Duration, metal: bool) {
             log::warn!("SAM 3 failed on the GPU ({why}); trying the CPU");
             state = State::default();
             (job.kind, job.render) = (kind, render);
-            let reason = format!("the GPU couldn't run it ({why}); the CPU until LightCraft restarts");
+            let reason = format!("the GPU couldn't run it ({why}); the CPU until LightWaraq restarts");
             match attempt(&mut state, shared, &mut job, Some(&reason)) {
                 Ok(r) => {
                     log::warn!("SAM 3 runs on the CPU from now on: it failed on the GPU and works on the CPU");

@@ -102,15 +102,15 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
         Platform::Windows => {
             let mut roots = ["APPDATA", "LOCALAPPDATA"]
                 .into_iter()
-                .map(|key| required_base(env, key).map(|p| p.join("LightCraft")))
+                .map(|key| required_base(env, key).map(|p| p.join("LightWaraq")))
                 .collect::<Result<Vec<_>, _>>()?;
             // The MSI's default per-machine folder (lightcraft.wxs); a per-user install goes under
             // Programs, and a custom folder is not known here — the executable's own folder is
             // fenced below.
-            roots.push(required_base(env, "LOCALAPPDATA")?.join("Programs").join("ArtCraft").join("LightCraft"));
+            roots.push(required_base(env, "LOCALAPPDATA")?.join("Programs").join("ArtCraft").join("LightWaraq"));
             for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
                 if let Some(base) = env(key).filter(|v| !v.is_empty()) {
-                    roots.push(absolute(PathBuf::from(base), key)?.join("ArtCraft").join("LightCraft"));
+                    roots.push(absolute(PathBuf::from(base), key)?.join("ArtCraft").join("LightWaraq"));
                 }
             }
             roots
@@ -130,14 +130,14 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
             let home = required_base(env, "HOME")?;
             let library = home.join("Library");
             vec![
-                library.join("Application Support/LightCraft"),
-                library.join("Caches/LightCraft"),
+                library.join("Application Support/LightWaraq"),
+                library.join("Caches/LightWaraq"),
                 library.join("Caches/ai.storyteller.lightcraft"),
-                library.join("Preferences/LightCraft"),
+                library.join("Preferences/LightWaraq"),
                 library.join("Preferences/ai.storyteller.lightcraft.plist"),
                 library.join("Saved Application State/ai.storyteller.lightcraft.savedState"),
-                home.join("Applications/LightCraft.app"),
-                PathBuf::from("/Applications/LightCraft.app"),
+                home.join("Applications/LightWaraq.app"),
+                PathBuf::from("/Applications/LightWaraq.app"),
             ]
         }
     };
@@ -146,7 +146,7 @@ fn forbidden_roots(platform: Platform, env: &impl Fn(&str) -> Option<OsString>, 
     // session files into the folder Stable opens. A host with no home variable has no such library.
     let home_key = if platform == Platform::Windows { "USERPROFILE" } else { "HOME" };
     if let Some(home) = env(home_key).filter(|value| !value.is_empty()) {
-        roots.push(absolute(PathBuf::from(home), home_key)?.join("Pictures").join("LightCraft Library"));
+        roots.push(absolute(PathBuf::from(home), home_key)?.join("Pictures").join("LightWaraq Library"));
     }
     roots.push(installation_boundary(platform, exe)?);
     roots.into_iter().map(|p| canonical_future(&p)).collect()
@@ -236,7 +236,7 @@ fn private_regular_file(path: &Path, metadata: &std::fs::Metadata) -> Result<(),
 /// This is not an inventory of arbitrary custom Stable overrides or a Launcher ownership proof.
 fn is_portable_layout(path: &Path, platform: Platform) -> bool {
     path.ancestors().enumerate().any(|(depth, ancestor)| {
-        portable_marker(ancestor) && (depth == 0 || ["lightcraft.exe", "lightcraft"].iter().any(|exe| ancestor.join(exe).is_file()))
+        portable_marker(ancestor) && (depth == 0 || ["LightWaraq.exe", "lightcraft.exe", "lightcraft"].iter().any(|exe| ancestor.join(exe).is_file()))
     }) || path.components().any(|component| match component {
         Component::Normal(name) if platform.ignores_case() => name.to_string_lossy().eq_ignore_ascii_case(PORTABLE_DATA_DIR),
         Component::Normal(name) => name == PORTABLE_DATA_DIR,
@@ -285,7 +285,7 @@ fn validate_for(
     }
     let chosen = canonical_future(root)?;
     if is_portable_layout(root, platform) || is_portable_layout(&chosen, platform) {
-        return Err("the nightly root must not use a portable LightCraft installation or its LightCraftData settings folder".into());
+        return Err("the nightly root must not use a portable LightWaraq installation or its LightWaraqData settings folder".into());
     }
     let exe = absolute(exe.ok_or("cannot establish the installation boundary")?.to_path_buf(), "the executable")?;
     let forbidden = forbidden_roots(platform, &env, &exe)?;
@@ -409,7 +409,7 @@ mod tests {
                 assert_eq!(std::fs::read(stable_data.join("ui.json")).unwrap(), b"stable settings must not change");
             }
         }
-        let private = fixture.root.join("LightCraftData-backup-name/nightly");
+        let private = fixture.root.join("LightWaraqData-backup-name/nightly");
         assert!(fixture.check(Platform::Linux, &private).is_ok(), "a merely similar name is not a portable settings component");
     }
 
@@ -417,7 +417,7 @@ mod tests {
     #[test]
     fn library_aliases_cannot_redirect_to_stable_missing_or_profile_root_data() {
         let fixture = Fixture::new();
-        let stable = fixture.home().join("Pictures/LightCraft Library");
+        let stable = fixture.home().join("Pictures/LightWaraq Library");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("catalog.snap"), b"stable catalog bytes").unwrap();
         for (index, target) in [stable.clone(), fixture.root.join("missing library target")].into_iter().enumerate() {
@@ -461,7 +461,7 @@ mod tests {
     #[test]
     fn default_library_is_private_lazy_and_preserves_stable_pictures() {
         let fixture = Fixture::new();
-        let stable = fixture.home().join("Pictures/LightCraft Library");
+        let stable = fixture.home().join("Pictures/LightWaraq Library");
         std::fs::create_dir_all(&stable).unwrap();
         std::fs::write(stable.join("catalog.log"), b"stable document bytes").unwrap();
         let private = fixture.check(Platform::Linux, &fixture.home().join("nightly-profile")).unwrap();
@@ -535,15 +535,15 @@ mod tests {
     #[test]
     fn mac_fences_only_app_library_subtrees_and_the_entire_bundle() {
         let mut fixture = Fixture::new();
-        fixture.exe = fixture.root.join("install/LightCraft Nightly.app/Contents/MacOS/LightCraft");
+        fixture.exe = fixture.root.join("install/LightWaraq Nightly.app/Contents/MacOS/LightWaraq");
         std::fs::create_dir_all(fixture.exe.parent().unwrap()).unwrap();
         std::fs::write(&fixture.exe, b"fixture executable, never run").unwrap();
         let library = fixture.home().join("Library");
         for suffix in [
-            "Application Support/LightCraft",
-            "Caches/LightCraft",
+            "Application Support/LightWaraq",
+            "Caches/LightWaraq",
             "Caches/ai.storyteller.lightcraft",
-            "Preferences/LightCraft",
+            "Preferences/LightWaraq",
             "Saved Application State/ai.storyteller.lightcraft.savedState",
         ] {
             let stable = library.join(suffix);
@@ -562,12 +562,12 @@ mod tests {
     #[test]
     fn stable_default_library_folder_is_fenced_on_every_os() {
         let mut fixture = Fixture::new();
-        let linux_library = fixture.home().join("Pictures/LightCraft Library");
+        let linux_library = fixture.home().join("Pictures/LightWaraq Library");
         assert!(fixture.check(Platform::Linux, &linux_library.join("nightly")).unwrap_err().contains("overlap"));
         assert!(fixture.check(Platform::Mac, &linux_library.join("nightly")).unwrap_err().contains("overlap"));
         assert!(!linux_library.exists(), "the fence is decided before anything is created");
         fixture.env.insert("USERPROFILE".into(), fixture.root.join("users/skylar").into_os_string());
-        let windows_library = fixture.root.join("users/skylar/Pictures/LightCraft Library");
+        let windows_library = fixture.root.join("users/skylar/Pictures/LightWaraq Library");
         assert!(fixture.check(Platform::Windows, &windows_library.join("nightly")).unwrap_err().contains("overlap"));
         assert!(fixture.check(Platform::Windows, &windows_library).is_err(), "the library folder itself is Stable's too");
         // A merely similar folder next door stays available.
@@ -578,7 +578,7 @@ mod tests {
     fn windows_roaming_local_and_install_fences_remain_active() {
         let fixture = Fixture::new();
         for key in ["APPDATA", "LOCALAPPDATA"] {
-            let stable = PathBuf::from(fixture.get(key).unwrap()).join("LightCraft");
+            let stable = PathBuf::from(fixture.get(key).unwrap()).join("LightWaraq");
             assert!(fixture.check(Platform::Windows, &stable.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!stable.exists());
         }
@@ -590,17 +590,17 @@ mod tests {
     fn windows_default_msi_install_folders_are_fenced() {
         let mut fixture = Fixture::new();
         let local = PathBuf::from(fixture.get("LOCALAPPDATA").unwrap());
-        let per_user = local.join("Programs").join("ArtCraft").join("LightCraft");
+        let per_user = local.join("Programs").join("ArtCraft").join("LightWaraq");
         assert!(fixture.check(Platform::Windows, &per_user.join("nightly")).unwrap_err().contains("overlap"));
         for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
             let base = fixture.root.join(format!("machine {key}"));
             fixture.env.insert(key.into(), base.clone().into_os_string());
-            let machine = base.join("ArtCraft").join("LightCraft");
+            let machine = base.join("ArtCraft").join("LightWaraq");
             assert!(fixture.check(Platform::Windows, &machine.join("nightly")).unwrap_err().contains("overlap"));
             assert!(!machine.exists());
         }
         let sibling = local.join("Programs").join("ArtCraft").join("ArtCraftLauncher").join("nightly").join("lightcraft");
-        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not LightCraft's install");
+        assert!(fixture.check(Platform::Windows, &sibling).is_ok(), "the Launcher's own Programs sibling is not LightWaraq's install");
     }
 
     #[test]
@@ -628,7 +628,7 @@ mod tests {
                 assert!(!candidate.exists());
             }
         }
-        // A portable marker that no LightCraft executable sits beside is someone else's file.
+        // A portable marker that no LightWaraq executable sits beside is someone else's file.
         let unrelated = fixture.root.join("user folder");
         std::fs::create_dir_all(&unrelated).unwrap();
         std::fs::write(unrelated.join("portable.txt"), b"another app's marker").unwrap();
@@ -689,7 +689,7 @@ mod tests {
         fixture.env.insert("LIGHTCRAFT_CONFIG_DIR".into(), fixture.home().join("custom-stable").into_os_string());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("LIGHTCRAFT_CONFIG_DIR"));
         fixture.env.remove("LIGHTCRAFT_CONFIG_DIR");
-        fixture.env.insert("LIGHTCRAFT_LIBRARY".into(), fixture.home().join("Pictures/LightCraft Library").into_os_string());
+        fixture.env.insert("LIGHTCRAFT_LIBRARY".into(), fixture.home().join("Pictures/LightWaraq Library").into_os_string());
         assert!(fixture.check(Platform::Linux, &candidate).unwrap_err().contains("LIGHTCRAFT_LIBRARY"));
         fixture.env.remove("LIGHTCRAFT_LIBRARY");
         fixture.env.insert("FLATPAK_ID".into(), "ai.storyteller.lightcraft".into());

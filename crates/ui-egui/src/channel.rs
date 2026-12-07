@@ -1,4 +1,4 @@
-//! The app id every LightCraft OS window carries and the channel name it shows.
+//! The app id every LightWaraq OS window carries and the channel name it shows.
 //!
 //! The identity is selected once, before any UI service is created. Stable keeps the original id,
 //! name and version line; Nightly uses its own window/Wayland id and its own name, so a dock, an
@@ -10,8 +10,8 @@
 pub const APP_ID: &str = "ai.storyteller.lightcraft";
 /// The window/Wayland id and (on Windows) the AppUserModelID of the Nightly channel.
 pub const NIGHTLY_APP_ID: &str = "ai.storyteller.lightcraft.nightly-v1";
-pub const APP_NAME: &str = "LightCraft";
-pub const NIGHTLY_APP_NAME: &str = "LightCraft Nightly";
+pub const APP_NAME: &str = "LightWaraq";
+pub const NIGHTLY_APP_NAME: &str = "LightWaraq Nightly";
 
 /// Immutable startup identity. The desktop selects it before any UI/runtime service is created.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -125,9 +125,9 @@ mod tests {
         assert_eq!(identity(), LaunchIdentity::Stable);
         assert!(!is_nightly());
         assert_eq!(name(), APP_NAME);
-        assert_eq!(window_title(None), "LightCraft");
-        assert_eq!(window_title(Some("")), "LightCraft");
-        assert_eq!(window_title(Some("Wedding")), "LightCraft \u{2014} Wedding");
+        assert_eq!(window_title(None), "LightWaraq");
+        assert_eq!(window_title(Some("")), "LightWaraq");
+        assert_eq!(window_title(Some("Wedding")), "LightWaraq \u{2014} Wedding");
         assert_eq!(display_version(), env!("CARGO_PKG_VERSION"));
     }
 }

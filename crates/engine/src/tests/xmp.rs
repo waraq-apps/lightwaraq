@@ -326,7 +326,7 @@ const KEYWORDED: &str = r#"<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <?xpacket end="w"?>"#;
 
 /// Saving a sidecar keeps keywords where other applications look for them: names in `dc:subject`
-/// and paths in `lr:hierarchicalSubject`, each property once. LightCraft 0.13 wrote the paths into
+/// and paths in `lr:hierarchicalSubject`, each property once. LightWaraq 0.13 wrote the paths into
 /// `dc:subject` (`Places|Italy|Rome`), so after any change, even a rating, a search for "Rome" in
 /// another DAM no longer found the photo. A sidecar written that way is put right on the next save,
 /// and keywords added here keep their hierarchy when the sidecar is read back.
@@ -367,7 +367,7 @@ fn saving_a_sidecar_writes_keyword_names_flat_and_paths_hierarchical() {
     s.execute("photo.readMetadataFromFile", &json!({"ids": [id.0]})).unwrap();
     assert_eq!(s.catalog.photo(id).unwrap().meta.keywords, ["Places|Italy|Rome", "sunset", "people|Ada"], "read back as written");
 
-    // a sidecar from LightCraft 0.13 (paths in dc:subject) reads as paths and is written properly
+    // a sidecar from LightWaraq 0.13 (paths in dc:subject) reads as paths and is written properly
     let old = KEYWORDED
         .replace("<rdf:li>Places</rdf:li><rdf:li>Italy</rdf:li><rdf:li>Rome</rdf:li>", "<rdf:li>Places|Italy|Rome</rdf:li>")
         .replace("<lr:hierarchicalSubject><rdf:Bag><rdf:li>Places|Italy|Rome</rdf:li><rdf:li>sunset</rdf:li></rdf:Bag></lr:hierarchicalSubject>", "");
@@ -612,7 +612,7 @@ fn assert_on_the_upright_face(s: &Session, id: PhotoId, when: &str) {
 }
 
 /// Issue #2674: face boxes an app drew on a photo as stored (its sideways size as `AppliedToDimensions`, no
-/// `mwg-rs:Rotation`) land on the faces of the photo as LightCraft shows it, upright: when imported, and when the
+/// `mwg-rs:Rotation`) land on the faces of the photo as LightWaraq shows it, upright: when imported, and when the
 /// file's metadata is read again (the packet itself doesn't say how the photo turns; the file's Exif does). The
 /// image's own size decides, not one the XMP states upright, and the Exif is found past the first MiB of the file.
 #[test]
@@ -666,7 +666,7 @@ fn an_empty_sidecar_beside_a_turned_photo_is_not_counted() {
 }
 
 /// Review of #2857: a photo whose Exif states no orientation, but whose XMP says `tiff:Orientation=6`, is shown as
-/// stored (LightCraft turns by the Exif alone), so boxes drawn on its stored frame are right as written: at import
+/// stored (LightWaraq turns by the Exif alone), so boxes drawn on its stored frame are right as written: at import
 /// and when the file's metadata is read again, which must agree.
 #[test]
 fn an_orientation_only_the_xmp_states_leaves_stored_frame_regions_as_written() {
@@ -769,7 +769,7 @@ fn a_raws_decoder_orientation_turns_stored_frame_regions_on_import_and_reread() 
     let _ = std::fs::remove_dir_all(&src);
 }
 
-/// A raw LightCraft can't decode: a TIFF whose first IFD holds Exif orientation 6, a 40 × 30 JPEG and `packet`.
+/// A raw LightWaraq can't decode: a TIFF whose first IFD holds Exif orientation 6, a 40 × 30 JPEG and `packet`.
 fn turned_preview_only_raw(packet: &str) -> Vec<u8> {
     let img = lightcraft_raster::Rgba8::from_fn(40, 30, |x, y| [(x * 6) as u8, (y * 8) as u8, 90, 255]);
     let jpeg = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &Default::default()).unwrap();
@@ -1648,7 +1648,7 @@ fn external_edit_copies_every_selected_photo() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Edit in PhotoCraft (engine half): a flat 16-bit PSD `-Edit` copy, which PhotoCraft saves back
+/// Edit in PhotoWaraq (engine half): a flat 16-bit PSD `-Edit` copy, which PhotoWaraq saves back
 /// to in place (it writes a TIFF only through Save As); its saved pixels come back on Reload.
 #[test]
 fn external_edit_copy_as_psd_round_trips() {
@@ -2038,7 +2038,7 @@ const OTHER_APP_SIDECAR: &str = r#"<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTc
 </x:xmpmeta>
 <?xpacket end="w"?>"#;
 
-/// A foreign namespace may use a familiar prefix without becoming LightCraft-owned metadata.
+/// A foreign namespace may use a familiar prefix without becoming LightWaraq-owned metadata.
 #[test]
 fn saving_preserves_foreign_namespace_prefix_collisions() {
     let src = temp_dir("namespace-src");
@@ -2106,7 +2106,7 @@ fn saving_merges_into_another_apps_sidecar() {
     s.execute("develop.set", &json!({"control": "effects.clarity", "value": 0})).unwrap();
     s.execute("photo.readMetadataFromFile", &json!({})).unwrap();
     assert_eq!(s.catalog.photo(id).unwrap().develop, saved);
-    // saving again keeps one LightCraft description and the other app's data
+    // saving again keeps one LightWaraq description and the other app's data
     s.execute("photo.rate", &json!({"rating": 3})).unwrap();
     s.execute("photo.saveMetadataToFile", &json!({})).unwrap();
     let again = std::fs::read_to_string(src.join("shot.xmp")).unwrap();

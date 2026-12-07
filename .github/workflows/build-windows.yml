@@ -1,0 +1,211 @@
+# LightWaraq: the only workflow of this fork. Every upstream workflow (CI, nightly, release, signing,
+# notify) was removed. Builds the Windows x64 portable zip like upstream's packaging/windows/package.ps1
+# (no MSI, no signing), draws the Arabic screens, and runs the tests. A GitHub release is made only when
+# the run is started by hand with publish = true, and only after the build and the tests passed.
+name: Build Windows (LightWaraq)
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a GitHub release
+        type: boolean
+        default: false
+  push:
+    branches: [waraq]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: tests
+      - name: UI and app tests
+        shell: bash
+        run: |
+          export CRAFT_FONTS_DIR="$GITHUB_WORKSPACE/craft-fonts"
+          cargo test --locked -p lightcraft-ui-egui -p lightcraft --no-fail-fast
+      - name: Engine settings, library and export tests
+        shell: bash
+        run: |
+          export CRAFT_FONTS_DIR="$GITHUB_WORKSPACE/craft-fonts"
+          cargo test --locked -p lightcraft-engine --lib -- config library fonts
+
+  build:
+    name: Windows x64 portable
+    runs-on: windows-latest
+    timeout-minutes: 180
+    outputs:
+      name: ${{ steps.pack.outputs.name }}
+      tag: ${{ steps.pack.outputs.tag }}
+      sha: ${{ steps.pack.outputs.sha }}
+      size: ${{ steps.pack.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+      - name: Build (release, static CRT)
+        shell: pwsh
+        env:
+          LIGHTCRAFT_BUILD_CHANNEL: stable
+          LIGHTCRAFT_REQUIRE_WINRES: "1"
+          LIGHTCRAFT_BUILD_SHA: ${{ github.sha }}
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          $env:CRAFT_FONTS_DIR = "$env:GITHUB_WORKSPACE\craft-fonts"
+          $env:LIGHTCRAFT_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          cargo build --release --locked -p lightcraft -p lightcraft-cli --features lightcraft/heif,lightcraft-cli/heif --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+      - name: Draw the Arabic screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path screens | Out-Null
+          $env:LIGHTCRAFT_CONFIG_DIR = "$env:RUNNER_TEMP\lw-config"
+          & target\x86_64-pc-windows-msvc\release\lightcraft-cli.exe snapshot --demo --size 1500x950 --script packaging\waraq\arabic-screens.jsonl
+          if ($LASTEXITCODE -ne 0) { Write-Output "::warning::a screen request failed, see the replies above" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-screens
+          path: screens
+          if-no-files-found: error
+          retention-days: 14
+      - name: Package portable zip
+        id: pack
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $inPkg = $false; $Version = $null
+          foreach ($line in Get-Content Cargo.toml) {
+            if ($line -match '^\s*\[') { $inPkg = ($line.Trim() -eq '[workspace.package]'); continue }
+            if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
+          }
+          if (-not $Version) { throw 'no workspace version' }
+          # N counts this version's earlier Waraq releases: the first is waraq.1.
+          $prior = @(gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName' | Where-Object { $_ -like "v$Version-waraq.*" })
+          $N = $prior.Count + 1
+          $Tag = "v$Version-waraq.$N"
+          $Bin = "target\x86_64-pc-windows-msvc\release"
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
+          }
+          foreach ($check in @(@('lightcraft.exe', 2), @('lightcraft-cli.exe', 3))) {
+            $h = Get-PeHeader (Join-Path $Bin $check[0])
+            if ($h.Machine -ne 0x8664) { throw "$($check[0]) is not x64" }
+            if ($h.Subsystem -ne $check[1]) { throw "$($check[0]) has PE subsystem $($h.Subsystem), expected $($check[1])" }
+          }
+          $Name = "LightWaraq-$Version-waraq.$N-windows-x64-portable"
+          $Dir = Join-Path 'dist' $Name
+          New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+          Copy-Item (Join-Path $Bin 'lightcraft.exe') (Join-Path $Dir 'LightWaraq.exe')
+          Copy-Item (Join-Path $Bin 'lightcraft-cli.exe') (Join-Path $Dir 'LightWaraq-cli.exe')
+          foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
+          Copy-Item assets\ATTRIBUTION.md $Dir
+          Copy-Item packaging\windows\portable.txt $Dir
+          . .\packaging\windows\font-licences.ps1
+          Write-FontLicences (Join-Path $Dir 'FONT-LICENCES.txt') 'assets\fonts\OFL-Inter.txt' "$env:GITHUB_WORKSPACE\craft-fonts"
+          Add-Content -Path (Join-Path $Dir 'FONT-LICENCES.txt') -Value "`n--- IBM Plex Sans Arabic ---`n"
+          Get-Content assets\fonts\OFL-IBMPlexSansArabic.txt -Encoding utf8 | Add-Content -Path (Join-Path $Dir 'FONT-LICENCES.txt') -Encoding utf8
+          $info = (Get-Item (Join-Path $Dir 'LightWaraq.exe')).VersionInfo
+          Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)  OriginalFilename: $($info.OriginalFilename)"
+          if ($info.ProductName -ne 'LightWaraq') { throw "unexpected ProductName $($info.ProductName)" }
+          # Both programs start under their new names.
+          & (Join-Path $Dir 'LightWaraq-cli.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw 'LightWaraq-cli --version failed' }
+          $p = Start-Process -FilePath (Join-Path (Resolve-Path $Dir) 'LightWaraq.exe') -ArgumentList '--version' -PassThru -Wait -RedirectStandardOutput "$env:RUNNER_TEMP\v.txt"
+          Get-Content "$env:RUNNER_TEMP\v.txt"
+          if ($p.ExitCode -ne 0) { throw "LightWaraq.exe --version exited $($p.ExitCode)" }
+          Remove-Item -Recurse -Force (Join-Path $Dir 'LightWaraqData') -ErrorAction SilentlyContinue
+          $Zip = "dist\$Name.zip"
+          Compress-Archive -Path $Dir -DestinationPath $Zip
+          $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
+          $Size = (Get-Item $Zip).Length
+          Get-ChildItem $Dir | Format-Table Name, Length
+          Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
+          "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "name=$Name" >> $env:GITHUB_OUTPUT
+          "tag=$Tag" >> $env:GITHUB_OUTPUT
+          "sha=$Sha" >> $env:GITHUB_OUTPUT
+          "size=$Size" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: GitHub release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [build, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: dist
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ needs.build.outputs.tag }}
+          SHA256: ${{ needs.build.outputs.sha }}
+          SIZE: ${{ needs.build.outputs.size }}
+        run: |
+          set -euo pipefail
+          zip="dist/$NAME.zip"
+          echo "$SHA256  $zip" | sha256sum -c -
+          {
+            echo "LightWaraq portable build for Windows x64 (LightCraft 0.22.0, rebranded, with Arabic)."
+            echo
+            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
+            echo "- Program: \`LightWaraq.exe\`"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Commit: $GITHUB_SHA"
+            echo "- Not code-signed."
+            echo
+            echo "LightWaraq is a modified version of LightCraft by storytold (https://github.com/storytold/lightcraft), Apache-2.0 or MIT."
+          } > notes.md
+          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "LightWaraq $TAG" --notes-file notes.md

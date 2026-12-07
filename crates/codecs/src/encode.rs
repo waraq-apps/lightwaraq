@@ -183,7 +183,7 @@ pub fn encode_tiff(img: &EncodeImage, compression: TiffCompression, meta: &Encod
 }
 
 /// Encode a flat PSD (8/16-bit gray or RGB, no layers; alpha dropped): the hand-off an image
-/// editor such as PhotoCraft saves back to in place. ICC, EXIF, XMP and resolution are embedded.
+/// editor such as PhotoWaraq saves back to in place. ICC, EXIF, XMP and resolution are embedded.
 pub fn encode_psd(img: &EncodeImage, meta: &EncodeMeta) -> Result<Vec<u8>> {
     crate::psd::encode(img, meta)
 }

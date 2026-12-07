@@ -242,7 +242,7 @@ fn target_follows_the_file() {
     assert_eq!(Target::for_photo(&p), Target::RawAbsolute);
 }
 
-/// Lightroom writes `crs:Temperature` as Kelvin for a raw whose camera LightCraft has matrices for: the value
+/// Lightroom writes `crs:Temperature` as Kelvin for a raw whose camera LightWaraq has matrices for: the value
 /// is read as written, marked Kelvin, and the as-shot reference is not needed (issue #730); the same packet on
 /// a raw without matrices still takes the #510 shift.
 #[test]

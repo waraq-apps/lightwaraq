@@ -74,7 +74,7 @@ pub(crate) const WELCOME_START: &str = "Get Started";
 /// not bind.
 pub(crate) const WELCOME_PAGES: [(&str, &str, &str); 6] = [
     (
-        "Welcome to LightCraft",
+        "Welcome to LightWaraq",
         "A fast, non-destructive photo library and raw developer: your originals stay untouched, and every edit can be revisited or reset.",
         "Bring photos in with File › Import Photos…",
     ),
@@ -100,7 +100,7 @@ pub(crate) const WELCOME_PAGES: [(&str, &str, &str); 6] = [
     ),
     (
         "Put agents to work",
-        "Everything in LightCraft is a command, so AI agents can drive the running app over MCP: culling, editing, exporting on your word.",
+        "Everything in LightWaraq is a command, so AI agents can drive the running app over MCP: culling, editing, exporting on your word.",
         "Start the app with --control 7980 (or LIGHTCRAFT_CONTROL_PORT), then lightcraft-cli mcp --connect attaches one to it.",
     ),
 ];
@@ -498,14 +498,14 @@ fn dialog_title(app: &LightcraftApp, dlg: &Dialog) -> String {
         // (nothing to download from in this build: the dialog explains the manual install)
         Dialog::SamModel { .. } if sam_by_hand(&app.session.segmenter) => "Install the SAM 3 Model",
         Dialog::SamModel { .. } => "Download the SAM 3 Model?",
-        Dialog::About => "About LightCraft",
+        Dialog::About => "About LightWaraq",
         Dialog::Shortcuts => "Keyboard Shortcuts",
         Dialog::ViewOptions => "View Options",
     }
     .to_string()
 }
 
-/// Whether a dialog only shows something: a model file LightCraft cannot use has nothing to confirm, nor has a
+/// Whether a dialog only shows something: a model file LightWaraq cannot use has nothing to confirm, nor has a
 /// dialog that only shows something (one Close, no Cancel / OK).
 fn is_informational(dlg: &Dialog) -> bool {
     let unusable_model = matches!(dlg, Dialog::DenoiseModel { info, .. } | Dialog::FaceModel { info, .. } if info["kind"] == "unsupported");
@@ -1845,7 +1845,7 @@ fn export_apple_photos_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOpti
             )
         });
         ui.label(
-            egui::RichText::new(crate::i18n::tr("The first time, macOS asks whether LightCraft may control Photos.")).size(11.0).color(t.text_dim),
+            egui::RichText::new(crate::i18n::tr("The first time, macOS asks whether LightWaraq may control Photos.")).size(11.0).color(t.text_dim),
         );
     }
 }
@@ -2051,7 +2051,7 @@ fn move_photos_body(ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
 /// The body of the LightroomCatalog dialog.
 fn lightroom_catalog_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::LightroomCatalog { folder, catalog } = dlg else { return };
-    ui.label(crate::i18n::tr("This is a Lightroom catalog, not a LightCraft library. Import it into a LightCraft library instead?"));
+    ui.label(crate::i18n::tr("This is a Lightroom catalog, not a LightWaraq library. Import it into a LightWaraq library instead?"));
     ui.label(egui::RichText::new(catalog.as_deref().unwrap_or(folder.as_str())).color(t.text_dim));
     // (the import then asks where the catalog goes, unless Settings says to merge, #2672)
     let asks = app.ui.settings.lightroom_import == crate::state::LightroomImport::Ask && app.session.library.as_ref().is_some_and(|l| l.on_disk);
@@ -2114,31 +2114,38 @@ fn about_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut 
                 "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
                 crate::theme::font_credits(app.chinese_font.is_some())
             ));
+            ui.add_space(6.0);
+            ui.label(crate::i18n::tr(ABOUT_UPSTREAM));
             ui.add_space(10.0);
-            let r = crate::button::Button::new("Join the ArtCraft Discord")
+            let r = crate::button::Button::new(crate::i18n::tr("Waraq Website"))
                 .primary()
                 .large()
                 .min_width(260.0)
-                .widget("button:aboutDiscord")
-                .tooltip(crate::links::DISCORD)
+                .widget("button:aboutWebsite")
+                .tooltip(crate::links::WEBSITE)
                 .show(ui);
             if r.clicked() {
-                let _ = crate::links::open(app, crate::links::DISCORD);
+                let _ = crate::links::open(app, crate::links::WEBSITE);
             }
             ui.add_space(6.0);
-            for (label, url) in [
-                ("LightCraft website", crate::links::APP_PAGE),
-                ("Source code on GitHub", crate::links::GITHUB),
-                ("ArtCraft — more creative apps", crate::links::WEBSITE),
-            ] {
-                let r = ui.link(crate::i18n::tr(label)).on_hover_text(url);
-                if r.clicked() {
-                    let _ = crate::links::open(app, url);
-                }
+            let r = ui.link(crate::i18n::tr("Source code on GitHub")).on_hover_text(crate::links::GITHUB);
+            if r.clicked() {
+                let _ = crate::links::open(app, crate::links::GITHUB);
             }
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new(crate::i18n::tr("More Waraq apps")).font(t.semibold(13.0)).color(t.text));
+            let names: Vec<&str> = WARAQ_APPS.iter().map(|name| crate::i18n::tr(name)).collect();
+            ui.label(egui::RichText::new(names.join(" · ")).color(t.text_dim));
         }
     }
 }
+
+/// The upstream credit the licences ask for.
+pub const ABOUT_UPSTREAM: &str = "LightWaraq is a modified version of LightCraft by storytold, licensed under Apache-2.0 or MIT.";
+
+/// The other programs of the Waraq family.
+pub const WARAQ_APPS: &[&str] =
+    &["Waraq PDF", "Waraq Write", "Waraq Sheets", "Waraq Slides", "Waraq Mail", "Waraq Meet", "PhotoWaraq", "EffectWaraq"];
 
 /// The body of the open dialog: what each kind of dialog shows between its title and its buttons. `confirm` is set
 /// by a dialog that is confirmed from its body (a text field's Return).

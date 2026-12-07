@@ -1,13 +1,13 @@
-//! Starting external editors for Photo ▸ Edit In: PhotoCraft, found where its installers put it,
+//! Starting external editors for Photo ▸ Edit In: PhotoWaraq, found where its installers put it,
 //! or any other application the user named in Settings ▸ External Editing.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// The name the UI asks for when it means PhotoCraft (`lightcraft_ui_egui::state::PHOTOCRAFT`).
+/// The name the UI asks for when it means PhotoWaraq (`lightcraft_ui_egui::state::PHOTOCRAFT`).
 const PHOTOCRAFT: &str = lightcraft_ui_egui::state::PHOTOCRAFT;
-/// PhotoCraft's application id (Flatpak, desktop entry).
-const PHOTOCRAFT_ID: &str = "ai.storyteller.photocraft";
+/// PhotoWaraq's application id (Flatpak, desktop entry).
+const PHOTOCRAFT_ID: &str = "ai.storyteller.photowaraq";
 
 /// How an editor is started.
 #[derive(Debug, PartialEq)]
@@ -18,12 +18,12 @@ enum Launcher {
     Program(PathBuf),
     /// macOS: `open -a <app>` (an application name or bundle path).
     MacApp(String),
-    /// The PhotoCraft Flatpak, with the file forwarded into its sandbox.
+    /// The PhotoWaraq Flatpak, with the file forwarded into its sandbox.
     Flatpak,
 }
 
 /// Whether `app` can be started (Settings ▸ External Editing names it; "" = the system default):
-/// for PhotoCraft, that it is installed. The error says what to do instead.
+/// for PhotoWaraq, that it is installed. The error says what to do instead.
 pub fn check(app: &str) -> Result<(), String> {
     launcher(app).map(|_| ())
 }
@@ -119,27 +119,27 @@ fn launcher(app: &str) -> Result<Launcher, String> {
     if !app.eq_ignore_ascii_case(PHOTOCRAFT) {
         return Ok(if cfg!(target_os = "macos") { Launcher::MacApp(app.to_string()) } else { Launcher::Program(PathBuf::from(app)) });
     }
-    find_photocraft().ok_or_else(|| {
-        "PhotoCraft isn't installed. Get it from getartcraft.com/apps/photocraft, or give where it is in Settings → External Editing.".to_string()
+    find_photowaraq().ok_or_else(|| {
+        "PhotoWaraq isn't installed. Get it from waraqapps.com, or give where it is in Settings → External Editing.".to_string()
     })
 }
 
-fn find_photocraft() -> Option<Launcher> {
+fn find_photowaraq() -> Option<Launcher> {
     let env = |k: &str| std::env::var_os(k).map(|v| v.to_string_lossy().to_string());
     if cfg!(target_os = "macos") {
         // the usual places, then wherever Spotlight knows it (by bundle id or bundle name)
-        let home = env("HOME").map(|h| Path::new(&h).join("Applications/PhotoCraft.app"));
-        let usual = [Some(PathBuf::from("/Applications/PhotoCraft.app")), home].into_iter().flatten().find(|p| p.is_dir());
+        let home = env("HOME").map(|h| Path::new(&h).join("Applications/PhotoWaraq.app"));
+        let usual = [Some(PathBuf::from("/Applications/PhotoWaraq.app")), home].into_iter().flatten().find(|p| p.is_dir());
         let spotlight = || {
-            let query = format!("kMDItemCFBundleIdentifier == '{PHOTOCRAFT_ID}' || kMDItemFSName == 'PhotoCraft.app'");
+            let query = format!("kMDItemCFBundleIdentifier == '{PHOTOCRAFT_ID}' || kMDItemFSName == 'PhotoWaraq.app'");
             let out = Command::new("mdfind").arg(query).output().ok().filter(|o| o.status.success())?;
             mdfind_app(&String::from_utf8_lossy(&out.stdout))
         };
         return usual.or_else(spotlight).map(|p| Launcher::MacApp(p.to_string_lossy().to_string()));
     }
     if cfg!(target_os = "windows") {
-        let install_dir = reg_query(r"HKLM\Software\PhotoCraft", Some("InstallDir"));
-        let app_path = reg_query(r"HKLM\Software\Microsoft\Windows\CurrentVersion\App Paths\photocraft.exe", None);
+        let install_dir = reg_query(r"HKLM\Software\PhotoWaraq", Some("InstallDir"));
+        let app_path = reg_query(r"HKLM\Software\Microsoft\Windows\CurrentVersion\App Paths\photowaraq.exe", None);
         return windows_candidates(install_dir, app_path, env).into_iter().find(|p| p.is_file()).map(Launcher::Program);
     }
     // Linux, FreeBSD: on the PATH (.deb, .rpm, tarball), a desktop entry (AppImage, which
@@ -151,9 +151,9 @@ fn find_photocraft() -> Option<Launcher> {
         desktop_entry_dirs(env).into_iter().find_map(|d| {
             let text = std::fs::read_to_string(d.join(format!("{PHOTOCRAFT_ID}.desktop"))).ok()?;
             desktop_exec(&text)
-                // a wrapper (`Exec=env VAR=1 /opt/PhotoCraft/photocraft %F`) would be started with the photo only:
+                // a wrapper (`Exec=env VAR=1 /opt/PhotoWaraq/photowaraq %F`) would be started with the photo only:
                 // skip it and look further
-                .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase().contains("photocraft")))
+                .filter(|p| p.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase().contains("photowaraq")))
                 .and_then(|p| on_path(&p))
         })
     };
@@ -164,30 +164,30 @@ fn find_photocraft() -> Option<Launcher> {
         let mut found: Vec<PathBuf> = dirs
             .iter()
             .filter_map(|d| std::fs::read_dir(d).ok())
-            .flat_map(|rd| rd.flatten().map(|e| e.path()).filter(|p| is_photocraft_appimage(p) && p.is_file()).collect::<Vec<_>>())
+            .flat_map(|rd| rd.flatten().map(|e| e.path()).filter(|p| is_photowaraq_appimage(p) && p.is_file()).collect::<Vec<_>>())
             .collect();
         // the newest version by name (1.10 after 1.9)
         found.sort_by_key(|p| version_key(&p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default()));
         found.pop()
     };
-    if let Some(p) = on_path(Path::new("photocraft")).or_else(from_entry).or_else(appimage) {
+    if let Some(p) = on_path(Path::new("photowaraq")).or_else(from_entry).or_else(appimage) {
         return Some(Launcher::Program(p));
     }
     let flatpak = Command::new("flatpak").args(["info", PHOTOCRAFT_ID]).output().is_ok_and(|o| o.status.success());
     flatpak.then_some(Launcher::Flatpak)
 }
 
-/// Where the Windows installers put `photocraft.exe`, most specific first: the folder the MSI
-/// recorded (`HKLM\Software\PhotoCraft\InstallDir`), its App Paths entry, then the default
+/// Where the Windows installers put `photowaraq.exe`, most specific first: the folder the MSI
+/// recorded (`HKLM\Software\PhotoWaraq\InstallDir`), its App Paths entry, then the default
 /// folders (per machine, then per user).
 fn windows_candidates(install_dir: Option<String>, app_path: Option<String>, env: impl Fn(&str) -> Option<String>) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
-    out.extend(install_dir.map(|d| Path::new(&d).join("photocraft.exe")));
+    out.extend(install_dir.map(|d| Path::new(&d).join("photowaraq.exe")));
     out.extend(app_path.map(|p| PathBuf::from(p.trim_matches('"'))));
     for var in ["ProgramW6432", "ProgramFiles"] {
-        out.extend(env(var).map(|d| Path::new(&d).join("PhotoCraft").join("photocraft.exe")));
+        out.extend(env(var).map(|d| Path::new(&d).join("PhotoWaraq").join("photowaraq.exe")));
     }
-    out.extend(env("LOCALAPPDATA").map(|d| Path::new(&d).join("Programs").join("PhotoCraft").join("photocraft.exe")));
+    out.extend(env("LOCALAPPDATA").map(|d| Path::new(&d).join("Programs").join("PhotoWaraq").join("photowaraq.exe")));
     out
 }
 
@@ -236,7 +236,7 @@ fn desktop_exec(entry: &str) -> Option<PathBuf> {
         Some(rest) => rest.split('"').next()?,
         None => exec.split_whitespace().next()?,
     };
-    // a path, or a bare name (`photocraft %F`) the caller looks for on the PATH
+    // a path, or a bare name (`photowaraq %F`) the caller looks for on the PATH
     (!program.is_empty()).then(|| PathBuf::from(program))
 }
 
@@ -265,10 +265,10 @@ fn version_key(name: &str) -> Vec<(u64, String)> {
     out
 }
 
-/// An AppImage of PhotoCraft by its file name (`PhotoCraft-1.2-x86_64.AppImage`, any case).
-fn is_photocraft_appimage(p: &Path) -> bool {
+/// An AppImage of PhotoWaraq by its file name (`PhotoWaraq-1.2-x86_64.AppImage`, any case).
+fn is_photowaraq_appimage(p: &Path) -> bool {
     let name = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
-    name.contains("photocraft") && name.ends_with(".appimage")
+    name.contains("photowaraq") && name.ends_with(".appimage")
 }
 
 /// The first application bundle in `mdfind` output (one path per line).
@@ -317,30 +317,30 @@ mod tests {
             "LOCALAPPDATA" => Some(r"C:\Users\Simon\AppData\Local".to_string()),
             _ => None,
         };
-        let c = windows_candidates(Some(r"D:\Apps\PhotoCraft\".into()), Some(r#""C:\Program Files\PhotoCraft\photocraft.exe""#.into()), env);
+        let c = windows_candidates(Some(r"D:\Apps\PhotoWaraq\".into()), Some(r#""C:\Program Files\PhotoWaraq\photowaraq.exe""#.into()), env);
         let c: Vec<String> = c.iter().map(|p| p.to_string_lossy().replace('/', "\\")).collect();
-        assert!(c[0].starts_with(r"D:\Apps\PhotoCraft") && c[0].ends_with("photocraft.exe"), "{c:?}");
-        assert_eq!(c[1], r"C:\Program Files\PhotoCraft\photocraft.exe", "App Paths, quotes dropped");
-        assert!(c[2].starts_with(r"C:\Program Files") && c[2].ends_with("photocraft.exe"), "{c:?}");
-        assert!(c[3].contains("Programs") && c[3].ends_with("photocraft.exe"), "{c:?}");
+        assert!(c[0].starts_with(r"D:\Apps\PhotoWaraq") && c[0].ends_with("photowaraq.exe"), "{c:?}");
+        assert_eq!(c[1], r"C:\Program Files\PhotoWaraq\photowaraq.exe", "App Paths, quotes dropped");
+        assert!(c[2].starts_with(r"C:\Program Files") && c[2].ends_with("photowaraq.exe"), "{c:?}");
+        assert!(c[3].contains("Programs") && c[3].ends_with("photowaraq.exe"), "{c:?}");
         assert_eq!(c.len(), 4);
     }
 
     #[test]
     fn reg_query_output_is_read() {
-        let out = "\r\nHKEY_LOCAL_MACHINE\\Software\\PhotoCraft\r\n    InstallDir    REG_SZ    C:\\Program Files\\PhotoCraft\\\r\n\r\n";
-        assert_eq!(reg_value(out).as_deref(), Some(r"C:\Program Files\PhotoCraft\"));
-        let default = "\r\nHKEY_LOCAL_MACHINE\\...\\photocraft.exe\r\n    (Default)    REG_SZ    C:\\Program Files\\PhotoCraft\\photocraft.exe\r\n";
-        assert_eq!(reg_value(default).as_deref(), Some(r"C:\Program Files\PhotoCraft\photocraft.exe"));
+        let out = "\r\nHKEY_LOCAL_MACHINE\\Software\\PhotoWaraq\r\n    InstallDir    REG_SZ    C:\\Program Files\\PhotoWaraq\\\r\n\r\n";
+        assert_eq!(reg_value(out).as_deref(), Some(r"C:\Program Files\PhotoWaraq\"));
+        let default = "\r\nHKEY_LOCAL_MACHINE\\...\\photowaraq.exe\r\n    (Default)    REG_SZ    C:\\Program Files\\PhotoWaraq\\photowaraq.exe\r\n";
+        assert_eq!(reg_value(default).as_deref(), Some(r"C:\Program Files\PhotoWaraq\photowaraq.exe"));
         assert_eq!(reg_value("ERROR: The system was unable to find the specified registry key or value."), None);
     }
 
     #[test]
     fn desktop_entries_give_their_program() {
-        let appimage = "[Desktop Entry]\nName=PhotoCraft\nExec=\"/home/simon/Apps/photocraft-1.2-linux-x86_64.AppImage\" %F\n";
-        assert_eq!(desktop_exec(appimage), Some(PathBuf::from("/home/simon/Apps/photocraft-1.2-linux-x86_64.AppImage")));
-        assert_eq!(desktop_exec("Exec=/opt/photocraft/photocraft %F\n"), Some(PathBuf::from("/opt/photocraft/photocraft")));
-        assert_eq!(desktop_exec("Exec=photocraft %F\nTryExec=photocraft\n"), Some(PathBuf::from("photocraft")), "a bare name, for a PATH lookup");
+        let appimage = "[Desktop Entry]\nName=PhotoWaraq\nExec=\"/home/simon/Apps/photowaraq-1.2-linux-x86_64.AppImage\" %F\n";
+        assert_eq!(desktop_exec(appimage), Some(PathBuf::from("/home/simon/Apps/photowaraq-1.2-linux-x86_64.AppImage")));
+        assert_eq!(desktop_exec("Exec=/opt/photowaraq/photowaraq %F\n"), Some(PathBuf::from("/opt/photowaraq/photowaraq")));
+        assert_eq!(desktop_exec("Exec=photowaraq %F\nTryExec=photowaraq\n"), Some(PathBuf::from("photowaraq")), "a bare name, for a PATH lookup");
         assert_eq!(desktop_exec("[Desktop Entry]\n"), None);
         let dirs = desktop_entry_dirs(|k| (k == "HOME").then(|| "/home/simon".to_string()));
         assert_eq!(dirs[0], PathBuf::from("/home/simon/.local/share/applications"));
@@ -353,11 +353,11 @@ mod tests {
         let b = std::env::temp_dir().join(format!("lc-editors-b-{}", std::process::id()));
         std::fs::create_dir_all(&a).unwrap();
         std::fs::create_dir_all(&b).unwrap();
-        std::fs::write(b.join("photocraft"), b"").unwrap();
+        std::fs::write(b.join("photowaraq"), b"").unwrap();
         let dirs = vec![a.clone(), b.clone()];
-        assert_eq!(resolve_program(Path::new("photocraft"), &dirs), Some(b.join("photocraft")));
+        assert_eq!(resolve_program(Path::new("photowaraq"), &dirs), Some(b.join("photowaraq")));
         assert_eq!(resolve_program(Path::new("nothere"), &dirs), None);
-        let abs = b.join("photocraft");
+        let abs = b.join("photowaraq");
         assert_eq!(resolve_program(&abs, &[]), Some(abs.clone()), "a path needs no PATH");
         assert_eq!(resolve_program(&b.join("missing"), &dirs), None);
         let _ = std::fs::remove_dir_all(&a);
@@ -366,10 +366,10 @@ mod tests {
 
     #[test]
     fn appimage_versions_sort_numerically() {
-        let mut names = ["photocraft-1.10-x86_64.appimage", "photocraft-1.9-x86_64.appimage", "photocraft-1.2-x86_64.appimage"];
+        let mut names = ["photowaraq-1.10-x86_64.appimage", "photowaraq-1.9-x86_64.appimage", "photowaraq-1.2-x86_64.appimage"];
         names.sort_by_key(|n| version_key(n));
-        assert_eq!(names[2], "photocraft-1.10-x86_64.appimage");
-        assert_eq!(names[0], "photocraft-1.2-x86_64.appimage");
+        assert_eq!(names[2], "photowaraq-1.10-x86_64.appimage");
+        assert_eq!(names[0], "photowaraq-1.2-x86_64.appimage");
     }
 
     #[test]
@@ -387,7 +387,7 @@ mod tests {
             let _ = reg_value(text);
         }
         for p in ["", "/", ".AppImage", "\u{e9}.appimage", "a/../b"] {
-            let _ = is_photocraft_appimage(Path::new(p));
+            let _ = is_photowaraq_appimage(Path::new(p));
         }
         let _ = desktop_entry_dirs(|_| None);
         let _ = windows_candidates(None, Some("\"".into()), |_| None);

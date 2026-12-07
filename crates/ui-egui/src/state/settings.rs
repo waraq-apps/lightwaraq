@@ -46,7 +46,7 @@ pub const RECENT_LIBRARIES: usize = 8;
 pub enum AppearanceMode {
     /// Follow the operating system's dark/light setting (dark when it gives no answer).
     Auto,
-    /// The dark theme, whatever the system says (the default: LightCraft's look so far).
+    /// The dark theme, whatever the system says (the default: LightWaraq's look so far).
     #[default]
     Dark,
     Light,
@@ -146,10 +146,10 @@ pub struct AppSettings {
     pub external_editor: String,
     /// The file Edit in Other Editor hands over.
     pub external_file: EditFile,
-    /// Edit in PhotoCraft: where PhotoCraft is ("" = found where its installer put it; a portable
+    /// Edit in PhotoWaraq: where PhotoWaraq is ("" = found where its installer put it; a portable
     /// copy needs its path).
     pub photocraft_path: String,
-    /// The file Edit in PhotoCraft hands over.
+    /// The file Edit in PhotoWaraq hands over.
     pub photocraft_file: EditFile,
     /// Memory the caches may hold together, in MB (0 = automatic; `app.memoryBudget`).
     pub memory_mb: u32,
@@ -269,9 +269,9 @@ impl Default for AppSettings {
     }
 }
 
-/// The editor name that means PhotoCraft (Photo ▸ Edit In ▸ Edit in PhotoCraft): the host finds
+/// The editor name that means PhotoWaraq (Photo ▸ Edit In ▸ Edit in PhotoWaraq): the host finds
 /// where it is installed.
-pub const PHOTOCRAFT: &str = "PhotoCraft";
+pub const PHOTOCRAFT: &str = "PhotoWaraq";
 
 /// The file format Edit In renders the copy as.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,7 +279,7 @@ pub const PHOTOCRAFT: &str = "PhotoCraft";
 pub enum EditFormat {
     #[default]
     Tiff,
-    /// A flat PSD: PhotoCraft saves back to it in place (a TIFF it saves only through Save As).
+    /// A flat PSD: PhotoWaraq saves back to it in place (a TIFF it saves only through Save As).
     Psd,
 }
 

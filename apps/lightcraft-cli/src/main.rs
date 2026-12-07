@@ -1,4 +1,4 @@
-//! `lightcraft-cli`: headless LightCraft.
+//! `lightcraft-cli`: headless LightWaraq.
 //!
 //! ```text
 //! lightcraft-cli run [--demo | --library DIR | --connect [ADDR]] [--import PATH]… CMD [key=value…]…
@@ -28,32 +28,32 @@ use lightcraft_mcp::{Backend, DEFAULT_ADDR, Headless, Remote, Server, expand_pat
 use serde_json::{Value, json};
 
 const USAGE: &str = "\
-lightcraft-cli — headless LightCraft (photo library + raw developer)
+lightcraft-cli — headless LightWaraq (photo library + raw developer)
 
 USAGE:
-  lightcraft-cli run [OPTIONS] COMMAND [key=value | '{json}']… [COMMAND …]…
+  LightWaraq-cli run [OPTIONS] COMMAND [key=value | '{json}']… [COMMAND …]…
       Run one or more commands (ids from `commands`, or control-protocol methods such as
       engine.commands / ui.inspect / ui.screenshot) and print one JSON line per command:
       {\"command\", \"ok\", \"result\" | \"error\", \"ms\"}. A word without `=` starts the next
       command; values are JSON when they parse (1, true, [1,2], {…}), else strings. Exit status
       is non-zero when a command fails. Example:
-        lightcraft-cli run --import ~/Photos/a.jpg develop.set control=light.exposure value=0.7 \\
+        LightWaraq-cli run --import ~/Photos/a.jpg develop.set control=light.exposure value=0.7 \\
             develop.auto app.export path=/tmp/a.jpg longEdge=1600
       Options:
         --demo            headless, the procedural demo library
-        --library DIR     headless, open (or create) a LightCraft library; edits are saved
+        --library DIR     headless, open (or create) a LightWaraq library; edits are saved
         --import PATH     headless, import a file or folder first (repeatable)
         --connect [ADDR]  drive the running app (`lightcraft --control 7980`; default 127.0.0.1:7980)
         --script FILE|-   also run JSON lines {\"command\": id, \"params\": {…}} (or {\"method\": …})
         --keep-going      continue after a failed command
-  lightcraft-cli mcp [OPTIONS] [FILES/FOLDERS…]
+  LightWaraq-cli mcp [OPTIONS] [FILES/FOLDERS…]
       MCP server (JSON-RPC 2.0 over stdio). Headless by default: an in-process session with the
       given files imported. Options:
         --connect [ADDR]  drive a running app instead (`lightcraft --control 7980`; default 127.0.0.1:7980)
         --demo            headless: start with the procedurally generated demo library
-        --library DIR     headless: open (or create) a persistent LightCraft library; edits are saved
+        --library DIR     headless: open (or create) a persistent LightWaraq library; edits are saved
         --compact         list only the helper tools (every command stays reachable via run_command)
-  lightcraft-cli render <IN> -o <OUT> [OPTIONS]
+  LightWaraq-cli render <IN> -o <OUT> [OPTIONS]
       Develop one file and export it (.jpg, .png, .tif, .webp, .avif, .jxl, .psd or .dng by extension) with the
       same encoder as the app's Export dialog. Options:
         --set CONTROL=VALUE  set a develop slider, repeatable (e.g. --set light.exposure=0.5)
@@ -68,11 +68,11 @@ USAGE:
                              --opt format=original (copy + XMP sidecar) --opt metadata=none
                              --opt addToPhotos=true --opt photosAlbum=NAME (macOS: then add
                              the file to Apple Photos, into that album)
-  lightcraft-cli snapshot [OPTIONS] [FILES/FOLDERS…]
+  LightWaraq-cli snapshot [OPTIONS] [FILES/FOLDERS…]
       Run the full app UI headlessly (no window, no GPU: CPU-rasterized egui) and write PNGs.
       Options:
         --demo            the procedural demo library (default unless --library or FILES)
-        --library DIR     open (or create) a LightCraft library
+        --library DIR     open (or create) a LightWaraq library
         --script FILE     JSON-lines control-protocol requests (docs/control-protocol.md), one
                           per line: {\"method\": \"ui.set\", \"params\": {\"view\": \"detail\"}}.
                           Replies go to stdout. `ui.screenshot` without a path writes -o (then
@@ -82,7 +82,7 @@ USAGE:
         -o, --output OUT  PNG path (a final screenshot is written here if the script took none)
         --size WxH        window size in points (default 1600x1000)
         --scale S         pixels per point (default 1)
-  lightcraft-cli merge hdr|panorama|hdr-panorama|hdr-batch [OPTIONS] FILES…
+  LightWaraq-cli merge hdr|panorama|hdr-panorama|hdr-batch [OPTIONS] FILES…
       Photo Merge: writes <first>-HDR.dng / -Pano.dng / -HDR-Pano.dng next to the first file and
       prints the result as JSON. hdr-batch merges each bracket set among the files (photos taken
       less than a second apart at different exposures), e.g. a whole folder. Options:
@@ -90,10 +90,10 @@ USAGE:
         --projection auto|spherical|cylindrical|perspective   --boundary-warp 0..100
         --auto-crop   --fill-edges   --no-auto-settings
         --preview OUT.png   only render a ≤ 1024 px preview (nothing written next to the files)
-  lightcraft-cli synth-merge hdr|panorama -o DIR
+  LightWaraq-cli synth-merge hdr|panorama -o DIR
       Write synthetic merge inputs (procedural scene; bracketed DNGs or overlapping PNG views).
-  lightcraft-cli denoise-serve [OPTIONS]
-      Run AI Denoise tiles for LightCraft on other computers (LIGHTCRAFT_DENOISE_URL=<this host>:7990 and
+  LightWaraq-cli denoise-serve [OPTIONS]
+      Run AI Denoise tiles for LightWaraq on other computers (LIGHTCRAFT_DENOISE_URL=<this host>:7990 and
       LIGHTCRAFT_DENOISE_TOKEN there; see docs/denoise.md). Serves the installed model selected in Settings,
       on this computer's graphics card when it can run it, else the CPU. Plain TCP: listen on a VPN/LAN
       address (e.g. the Tailscale IP) or firewall the port to it. Options:
@@ -104,21 +104,21 @@ USAGE:
                           (default LIGHTCRAFT_DENOISE_TOKEN)
         --run-on WHERE    auto (default), gpu or cpu
         --max-connections N   concurrent clients (default 8)
-  lightcraft-cli commands [--json]   list every command id with its parameters
-  lightcraft-cli controls [--json]   list every develop control id with its range
-  lightcraft-cli calibrate [--max N] [--out DIR] FOLDERS/FILES…
+  LightWaraq-cli commands [--json]   list every command id with its parameters
+  LightWaraq-cli controls [--json]   list every develop control id with its range
+  LightWaraq-cli calibrate [--max N] [--out DIR] FOLDERS/FILES…
       Fit a colour profile per camera model from raw files and their embedded camera JPEGs
       (Sony ARW, Nikon NEF, Fujifilm RAF, Canon CRW): up to N files spread over the folders (default 300; 0 = all), pooled per
-      model, written as <model>.json to DIR (default: the profiles folder LightCraft reads,
+      model, written as <model>.json to DIR (default: the profiles folder LightWaraq reads,
       <config>/camera-profiles, or $LIGHTCRAFT_CAMERA_PROFILES). Raws of a profiled model then
       take their colour from the profile and only their tone from their own JPEG.
-  lightcraft-cli bench-cull FOLDER [--files K] [--n N] [--copy M] [--work DIR] [--json FILE]
+  LightWaraq-cli bench-cull FOLDER [--files K] [--n N] [--copy M] [--work DIR] [--json FILE]
       Time what culling a shoot costs on its own files: reading the folder (browse), the first
       screen of grid thumbnails, camera previews at loupe sizes and full size, a loupe render,
       rating, and importing N files in place (default 2000) and copying M (default 200). Libraries
       are made in a new folder under DIR (default: the temp folder); nothing is written next to the
       photos. --files K reads only the first K files by name (a sample of a slow network folder).
-  lightcraft-cli --version | --help
+  LightWaraq-cli --version | --help
 ";
 
 #[cfg(feature = "dhat-heap")]
@@ -141,7 +141,7 @@ fn library_error(dir: &str, e: lightcraft_engine::EngineError) -> String {
             "{dir}: {why}\nTo work with the library while the app has it open, start the app with `--control PORT` and use `lightcraft-cli mcp --connect 127.0.0.1:PORT`."
         ),
         e @ lightcraft_engine::EngineError::LightroomCatalog { .. } => format!(
-            "{e}\nOpen a LightCraft library with `--library DIR` (an empty folder makes a new one) and run `library.importLightroom` with the catalog's path."
+            "{e}\nOpen a LightWaraq library with `--library DIR` (an empty folder makes a new one) and run `library.importLightroom` with the catalog's path."
         ),
         e => format!("{dir}: {e}"),
     }
@@ -157,7 +157,7 @@ fn launch_profile_refusal(args: impl Iterator<Item = String>) -> Option<String> 
             break;
         }
         if arg == "--launch-profile" || arg == "--profile-root" || arg.starts_with("--launch-profile=") || arg.starts_with("--profile-root=") {
-            return Some(format!("lightcraft-cli: `{arg}` belongs to the LightCraft desktop app, not the headless CLI"));
+            return Some(format!("lightcraft-cli: `{arg}` belongs to the LightWaraq desktop app, not the headless CLI"));
         }
     }
     None
@@ -386,11 +386,11 @@ fn mcp(args: &[String]) -> Result<(), String> {
             }
             match Remote::connect(&addr) {
                 Ok(r) => {
-                    eprintln!("lightcraft-cli mcp: connected to LightCraft at {addr}");
+                    eprintln!("lightcraft-cli mcp: connected to LightWaraq at {addr}");
                     Box::new(r)
                 }
                 Err(e) => {
-                    eprintln!("lightcraft-cli mcp: LightCraft is not reachable at {addr} yet ({e}); will retry on each call");
+                    eprintln!("lightcraft-cli mcp: LightWaraq is not reachable at {addr} yet ({e}); will retry on each call");
                     Box::new(Remote::lazy(&addr))
                 }
             }
@@ -636,7 +636,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     return Err("--demo, --library and --import apply to headless mode only".into());
                 }
                 Box::new(Remote::connect(&addr).map_err(|e| {
-                    format!("LightCraft is not reachable at {addr} ({e}); start it with `lightcraft --control {}`", connect_port(&addr))
+                    format!("LightWaraq is not reachable at {addr} ({e}); start it with `lightcraft --control {}`", connect_port(&addr))
                 })?)
             }
             None => {

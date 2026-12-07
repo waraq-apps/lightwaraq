@@ -2,7 +2,7 @@
 //! resuming, checks, the pure-Rust HTTPS client) is the `lightcraft-fetch` crate; this module
 //! says what SAM 3 needs and where it may come from.
 //!
-//! The weights are never part of LightCraft (SAM License, see docs/ai-masks.md); where they are
+//! The weights are never part of LightWaraq (SAM License, see docs/ai-masks.md); where they are
 //! downloaded from is configured by [`DEFAULT_MIRRORS`] and the user's own list.
 
 pub use lightcraft_fetch::*;
@@ -37,11 +37,11 @@ pub const SAM3_FILES: &[FileSpec] = &[
 /// Size of the official `model.safetensors` (3.44 GB).
 pub const SAM3_WEIGHTS_SIZE: u64 = 3_439_938_512;
 
-/// Where LightCraft downloads the model from, in order: each is a base URL, and file `f` is at
+/// Where LightWaraq downloads the model from, in order: each is a base URL, and file `f` is at
 /// `<base>/<f>`.
 /// Hugging Face's `facebook/sam3` can't be a default: it is gated (each user must accept the
 /// SAM License there and download with their own token).
-// TODO(maintainer): add LightCraft's CDN locations (https, primary first), e.g.
+// TODO(maintainer): add LightWaraq's CDN locations (https, primary first), e.g.
 // "https://<cdn-host>/models/sam3/<revision>" — the files there must match `SAM3_FILES`.
 pub const DEFAULT_MIRRORS: &[&str] = &[];
 

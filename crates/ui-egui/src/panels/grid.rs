@@ -1260,12 +1260,12 @@ fn context_menu_open_and_edit(app: &mut LightcraftApp, ui: &mut egui::Ui, id: Ph
     if ui.button(crate::i18n::tr("Open in Detail")).clicked() {
         let _ = app.run("view.detail", json!({}));
     }
-    // Photo ▸ Edit In: a copy with this photo's edits, opened in PhotoCraft or another editor
+    // Photo ▸ Edit In: a copy with this photo's edits, opened in PhotoWaraq or another editor
     // (desktop only: the web can't start programs)
-    ui.add_enabled_ui(crate::menus::ui_enabled(app, "photo.editInPhotoCraft"), |ui| {
+    ui.add_enabled_ui(crate::menus::ui_enabled(app, "photo.editInPhotoWaraq"), |ui| {
         crate::widgets::menu_button(ui, crate::i18n::tr("Edit In"), |ui| {
-            if ui.button(crate::i18n::tr("Edit in PhotoCraft")).clicked() {
-                let _ = app.run("photo.editInPhotoCraft", json!({}));
+            if ui.button(crate::i18n::tr("Edit in PhotoWaraq")).clicked() {
+                let _ = app.run("photo.editInPhotoWaraq", json!({}));
             }
             if ui.button(crate::i18n::tr("Edit in Other Editor")).clicked() {
                 let _ = app.run("photo.editInExternal", json!({}));

@@ -304,6 +304,14 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert("Inter".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
     fonts.font_data.insert("Inter-SemiBold".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"))));
+    fonts.font_data.insert(
+        "PlexArabic".into(),
+        Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Regular.ttf"))),
+    );
+    fonts.font_data.insert(
+        "PlexArabic-Bold".into(),
+        Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Bold.ttf"))),
+    );
     // Craft-fonts faces in preference order for a family drawn in `style`.
     let fallback = |style: &str| {
         lightcraft_engine::fonts::ui_fallback(craft, crate::i18n::language().script(), style)
@@ -338,11 +346,11 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
         }
     }
     let defaults: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    let mut prop = vec!["Inter".to_string()];
+    let mut prop = vec!["Inter".to_string(), "PlexArabic".to_string()];
     prop.extend(defaults.iter().cloned());
     prop.extend(regular);
     fonts.families.insert(FontFamily::Proportional, prop);
-    let mut semi = vec!["Inter-SemiBold".to_string()];
+    let mut semi = vec!["Inter-SemiBold".to_string(), "PlexArabic-Bold".to_string()];
     semi.extend(defaults);
     semi.extend(bold);
     fonts.families.insert(FontFamily::Name(FONT_SEMIBOLD.into()), semi);
@@ -354,13 +362,14 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
     if chinese.is_some() && !prefer_chinese {
         mono_fallback.push(WEB_CHINESE_FONT.into());
     }
+    mono.push("PlexArabic".into());
     mono.extend(mono_fallback);
     fonts
 }
 
 /// The font families used by this app instance, including the browser's separately loaded face.
 pub fn font_credits(chinese_loaded: bool) -> String {
-    let mut families = vec!["Inter"];
+    let mut families = vec!["Inter", "IBM Plex Sans Arabic"];
     for f in lightcraft_engine::CRAFT_FONTS {
         if !families.contains(&f.family) {
             families.push(f.family);
@@ -414,7 +423,7 @@ pub fn current(ctx: &egui::Context) -> Option<ThemeKind> {
 
 /// Windows only: tell the window its theme again, the first time it has focus. A first theme that
 /// reaches a focused window as it comes up changes the title's colour but not the caption's, so
-/// with LightCraft dark on a light system the title is white on a light caption (it looks blank),
+/// with LightWaraq dark on a light system the title is white on a light caption (it looks blank),
 /// and light on dark is dark on dark, until focus next moves (#3381). The same command repaints
 /// the caption once the window is up. A window that opens without focus shows the right colours
 /// from the start.

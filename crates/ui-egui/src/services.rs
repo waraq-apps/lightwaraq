@@ -39,7 +39,7 @@ pub type ScreenProfileFn = Box<dyn FnMut() -> Option<Vec<u8>>>;
 pub type SystemReduceMotionFn = Box<dyn FnMut() -> Option<bool>>;
 
 /// Whether an external editor can be started (its name as in [`Services::open_with`]); the
-/// error says why not and what to do (e.g. PhotoCraft isn't installed).
+/// error says why not and what to do (e.g. PhotoWaraq isn't installed).
 pub type CheckEditorFn = Box<dyn Fn(&str) -> Result<(), String>>;
 
 /// Something the host does with the session (web: back up or restore the library in browser

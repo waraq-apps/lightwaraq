@@ -57,3 +57,10 @@ Notes
   [storytold/craft-fonts](https://github.com/storytold/craft-fonts), with their licences and attribution in its
   `ATTRIBUTION.md`, and are embedded only in builds made with the optional `CRAFT_FONTS_DIR` build input (all official
   releases). Never commit font files here; add new fonts to craft-fonts.
+
+## LightWaraq changes
+
+- `app-icon/`: replaced by the Waraq LightWaraq icon (Waraq family artwork, owned by the project owner). The rows
+  above about the LightCraft lynx icon no longer describe these files.
+- `fonts/IBMPlexSansArabic-*.ttf`: IBM Plex Sans Arabic, (c) IBM Corp., SIL Open Font License 1.1
+  (`fonts/OFL-IBMPlexSansArabic.txt`).
