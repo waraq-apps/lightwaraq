@@ -710,7 +710,7 @@ mod tests {
         for (family, primary) in [(FontFamily::Proportional, "Inter"), (FontFamily::Name(FONT_SEMIBOLD.into()), "Inter-SemiBold")] {
             let names = definitions.families.get(&family).expect("UI font family");
             assert_eq!(names.first().map(String::as_str), Some(primary));
-            assert_eq!(names.get(1), default_prop.first());
+            assert_eq!(names.get(2), default_prop.first(), "after Inter and IBM Plex Sans Arabic");
             assert!(names.iter().position(|name| name == chinese).is_some_and(|position| position > default_prop.len()));
         }
         let mono = definitions.families.get(&FontFamily::Monospace).expect("monospace font family");
@@ -740,7 +740,7 @@ mod tests {
         for (family, primary) in [(FontFamily::Proportional, "Inter"), (FontFamily::Name(FONT_SEMIBOLD.into()), "Inter-SemiBold")] {
             let names = definitions.families.get(&family).expect("UI font family");
             assert_eq!(names.first().map(String::as_str), Some(primary));
-            assert_eq!(names.get(1 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
+            assert_eq!(names.get(2 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
         }
         assert!(definitions.families.get(&FontFamily::Monospace).is_some_and(|names| names.contains(&WEB_CHINESE_FONT.to_string())));
 
@@ -760,8 +760,8 @@ mod tests {
         set_language(Locale::Ja);
         let japanese = font_definitions_with_chinese(JAPANESE, Some(&chinese));
         let names = japanese.families.get(&FontFamily::Proportional).expect("proportional fonts");
-        assert_eq!(names.get(1 + default_count).map(String::as_str), Some("craft-fonts BIZ UDPGothic Regular"));
-        assert_eq!(names.get(2 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
+        assert_eq!(names.get(2 + default_count).map(String::as_str), Some("craft-fonts BIZ UDPGothic Regular"));
+        assert_eq!(names.get(3 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
         set_language(Locale::En);
     }
 
@@ -844,10 +844,10 @@ mod tests {
                 assert_eq!(coords, plain_weight, "{family:?}: {other} is drawn at the weight its file has");
             }
         }
-        // And regular Arabic text is as wide as with that face alone after Inter
+        // And regular Arabic text is drawn by IBM Plex Sans Arabic, the first face after Inter
         let mut plain = FontDefinitions::default();
         plain.font_data.insert("Inter".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
-        plain.font_data.insert("Arabic".into(), Arc::new(FontData::from_static(arabic.bytes)));
+        plain.font_data.insert("Arabic".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Regular.ttf"))));
         plain.families.insert(FontFamily::Proportional, vec!["Inter".into(), "Arabic".into()]);
         let (width, ink) = width_and_ink(definitions.clone(), ARABIC_WORD, FontFamily::Proportional);
         assert_eq!((width, ink), width_and_ink(plain, ARABIC_WORD, FontFamily::Proportional));
@@ -880,12 +880,12 @@ mod tests {
             // When the UI builds its fonts
             let definitions = font_definitions(craft);
             // Then no face is drawn at another weight than its file has, and the strong family
-            // holds what the regular one does after Inter
+            // holds what the regular one does after Inter and IBM Plex Sans Arabic
             assert!(definitions.font_data.values().all(|data| data.tweak.coords == egui::epaint::text::VariationCoords::default()));
             let regular = definitions.families.get(&FontFamily::Proportional).expect("regular family");
             let strong = definitions.families.get(&semibold_family()).expect("strong family");
-            assert_eq!(regular.get(1..), strong.get(1..));
-            assert_eq!(definitions.font_data.len(), FontDefinitions::default().font_data.len() + 2 + craft.len());
+            assert_eq!(regular.get(2..), strong.get(2..));
+            assert_eq!(definitions.font_data.len(), FontDefinitions::default().font_data.len() + 4 + craft.len());
         }
     }
 }
