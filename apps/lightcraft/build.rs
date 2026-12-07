@@ -61,7 +61,7 @@ fn main() {
             "FileDescription",
             if nightly { "LightWaraq Nightly photo library and raw developer" } else { "LightWaraq photo library and raw developer" },
         )
-        .set("LegalCopyright", "Copyright (c) the LightCraft authors; modified by Waraq. MIT OR Apache-2.0.")
+        .set("LegalCopyright", "Modified by Waraq. MIT OR Apache-2.0; copyright notices in NOTICE.")
         .set("OriginalFilename", "LightWaraq.exe")
         .set("InternalName", "LightWaraq")
         .set("CompanyName", "Waraq");

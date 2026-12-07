@@ -199,14 +199,12 @@ jobs:
           zip="dist/$NAME.zip"
           echo "$SHA256  $zip" | sha256sum -c -
           {
-            echo "LightWaraq portable build for Windows x64 (LightCraft 0.22.0, rebranded, with Arabic)."
+            echo "LightWaraq portable build for Windows x64 (English and Arabic)."
             echo
             echo "- File: \`$NAME.zip\` ($SIZE bytes)"
             echo "- Program: \`LightWaraq.exe\`"
             echo "- SHA-256: \`$SHA256\`"
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
-            echo
-            echo "LightWaraq is a modified version of LightCraft by storytold (https://github.com/storytold/lightcraft), Apache-2.0 or MIT."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "LightWaraq $TAG" --notes-file notes.md

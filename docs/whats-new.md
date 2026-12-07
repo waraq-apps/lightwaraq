@@ -115,7 +115,7 @@
 
 ### The web build can be embedded
 - A page framing LightWaraq in an iframe can open it with `?host=parent` and speak to it over `postMessage`, the
-  protocol PdfCraft, GridCraft and DeckCraft share: it hands photos in, receives exports and backups instead of
+  family's shared embedding protocol: it hands photos in, receives exports and backups instead of
   downloads, runs commands and hears whether closing would lose unsaved changes (issue #2270; `docs/web.md`).
   A parent on another origin, or a page with an opaque origin, keeps the normal downloads.
 - A page can also run LightWaraq in its own document, with no iframe: `data-host="page"` on the canvas carries the same
@@ -234,11 +234,11 @@
 ### The pointer stays visible in the Flatpak on GNOME Wayland when its cursor theme loads by name
 - In the Flatpak on a Wayland desktop without the cursor-shape protocol (GNOME 46, for one), the mouse pointer could
   vanish for good after Crop & Rotate or a brush hid it: the sandbox couldn't see any cursor theme. The Flatpak now
-  points at the host's cursor themes, as VectorCraft's does (issue #1657). Where the host's default theme is a
+  points at the host's cursor themes (issue #1657). Where the host's default theme is a
   symlink the sandbox can't follow (Ubuntu's `/etc/alternatives`), name a theme once:
-  `flatpak override --user --env=XCURSOR_THEME=Adwaita ai.storyteller.lightcraft`, with in place of `Adwaita` any
+  `flatpak override --user --env=XCURSOR_THEME=Adwaita <LightWaraq app id>`, with in place of `Adwaita` any
   cursor theme installed in `/usr/share/icons` or `~/.local/share/icons` (a theme in `~/.icons` also needs
-  `flatpak override --user --filesystem=~/.icons:ro ai.storyteller.lightcraft`).
+  `flatpak override --user --filesystem=~/.icons:ro <LightWaraq app id>`).
 
 ### ↑ and ↓ keep the Survey together
 - In Survey (N) and Compare (C), ↑ and ↓ now step through the photos on screen, as → and ← do. Before, they ran the
@@ -504,7 +504,7 @@
 
 ### A one-field white balance edit no longer shifts the other one
 - Settings that name only a white balance temperature, or only a tint — `develop.merge`,
-  `lightcraft-cli render --settings <partial JSON>`, an MCP `set_develop {settings: …}` call, or a hand-written
+  `LightWaraq-cli render --settings <partial JSON>`, an MCP `set_develop {settings: …}` call, or a hand-written
   preset naming one of the two — used to change the colour balance of photos they never mentioned. On a raw edited in
   Kelvin the field the partial left out was re-read on the other scale: `wb {temp: 5800}` on a photo at 5000 K /
   +12 tint came back at 5800 K with the +12 read as a relative shift, moving the green–magenta balance by a visible
@@ -951,7 +951,7 @@
 - Holding Alt (Option on a Mac) as the window appears shows the same list once, over the library that opened: open
   another one from it, or press Esc to keep working where you were. On a Mac, an Option key held from before
   LightWaraq starts is only noticed once it changes, so press it as the window appears.
-- `--library` and `LIGHTCRAFT_LIBRARY` still decide the library when given, and `lightcraft-cli` never asks.
+- `--library` and `LIGHTCRAFT_LIBRARY` still decide the library when given, and `LightWaraq-cli` never asks.
 - File ▸ Open Recent Library ▸ **Remove from List** forgets one library, and the launch window's **Remove from
   List** does the same. Only the entry goes: the library and its photos stay where they are. Agents use
   `app.recentLibraries {remove: path}`; its list now also says when each library was last opened (`lastOpened`).
@@ -1302,7 +1302,7 @@
   the default tone curve. Photos of profiled cameras that were underexposed and pushed back up keep their colour: on
   NIKON D780 frames 3.7 EV under with a local profile, from about 40% of the properly exposed frame's colourfulness
   to about 95%.
-- `lightcraft-cli calibrate` now also learns the camera's tone curve from all the photos it reads, and a profile
+- `LightWaraq-cli calibrate` now also learns the camera's tone curve from all the photos it reads, and a profile
   made with it carries the curve. A photo of that camera follows its own JPEG's curve as far as that JPEG shows it
   and the camera's curve beyond, so an underexposed shot pushed back up matches a properly exposed one in
   brightness instead of coming out 4–7 L* darker. Profiles made before keep working; refit them to get the curve.
@@ -1396,7 +1396,7 @@
   dark sky is now removed too.
 - Photo ▸ Photo Merge ▸ HDR for Each Bracket Set merges every bracket among the selected photos with the last HDR
   settings, one after the other: each stack, and photos taken less than a second apart at different exposures.
-  From the command line: `lightcraft-cli merge hdr-batch FOLDER`.
+  From the command line: `LightWaraq-cli merge hdr-batch FOLDER`.
 - Merging uses about a quarter less memory: three 67 MP raws need 3.8 GB instead of 4.8 GB.
 
 ### XMP sidecars catch up after a network share comes back
@@ -1859,7 +1859,7 @@
   smart preview" or "This photo can't be opened", the reason on hover) instead of showing that preview as if it were
   the photo.
 ### `--import <folder>` takes HEIC
-- `lightcraft-cli run --import <folder>` (and the MCP tools that take folders) now picks up HEIC, HEIF and Nikon NRW
+- `LightWaraq-cli run --import <folder>` (and the MCP tools that take folders) now picks up HEIC, HEIF and Nikon NRW
   files, the same files as `library.import` (issue #1080). They used to be skipped without a word.
 - Compare and Reference View panes say "Rendering…" (or that the photo can't be opened) the same way, so a
   magnified preview isn't taken for the photo when checking focus at 1:1.
@@ -1935,7 +1935,7 @@
 - Choosing a Lightroom Classic catalog folder in File → Open Library… (or one of its `Previews.lrdata` /
   `.lrcat-data` folders, or the `.lrcat`) no longer makes an empty LightWaraq library inside it (issue #891). The
   library open now stays, and LightWaraq says "This is a Lightroom catalog, not a LightWaraq library" and offers
-  **Import Lightroom Catalog…** with that catalog, or Cancel. `lightcraft-cli --library` refuses those folders too.
+  **Import Lightroom Catalog…** with that catalog, or Cancel. `LightWaraq-cli --library` refuses those folders too.
 
 ### Canon EOS R5 Mark II
 - Canon EOS R5 Mark II C-RAW files that opened as "preview only" (more than half of them, depending on the
@@ -1947,7 +1947,7 @@
 - File ▸ Open Recent Library lists the last 8 libraries; ones that are gone (moved, drive disconnected) are greyed
   out. Clear Recent Libraries empties the list.
 - The open library's name shows under My Photos at the top of the left panel and in the window title.
-- `lightcraft-cli --library` given a library's own file (`catalog.snap`) opens its folder instead of failing with
+- `LightWaraq-cli --library` given a library's own file (`catalog.snap`) opens its folder instead of failing with
   "File exists".
 - Agents use `app.newLibrary {path, name}`, `app.recentLibraries` and `app.clearRecentLibraries`.
 
@@ -2484,7 +2484,7 @@
   directives. See README → Quick start → Logs.
 - Help → Open Log Folder shows that log file in the file manager (Finder, Explorer, or the folder on Linux), so it
   can be attached to a report without hunting for the settings folder (issue #260).
-- `lightcraft-cli` logs warnings on stderr too (issue #168); `LIGHTCRAFT_LOG` or `RUST_LOG` picks another level.
+- `LightWaraq-cli` logs warnings on stderr too (issue #168); `LIGHTCRAFT_LOG` or `RUST_LOG` picks another level.
 - LightWaraq no longer crashes at launch on Windows PCs whose Vulkan driver is broken (issue #136, e.g. some Intel UHD
   630 drivers): on Windows the window and GPU rendering use DirectX 12 only and never load the Vulkan driver unless
   asked to. `LIGHTCRAFT_GPU_BACKEND=dx12 | vulkan | metal | off` (or wgpu's `WGPU_BACKEND`, which GPU rendering
@@ -2496,7 +2496,7 @@
   compiler built into Windows (FXC). `WGPU_DX12_COMPILER=dxc` uses a `dxcompiler.dll` instead.
 - Exports and renders never write over a photo's original (issue #93): exporting into the photo's own folder with
   the same name and "Overwrite" (or Export with Previous repeating it), an exact output path from the control
-  channel or MCP, a merge preview path or `lightcraft-cli render IMG.jpg -o IMG.jpg` is refused with a clear
+  channel or MCP, a merge preview path or `LightWaraq-cli render IMG.jpg -o IMG.jpg` is refused with a clear
   message, and the original is left byte for byte. Ordinary earlier exports are still overwritten when asked.
   Exported files are written to a temp file and then renamed into place, so a full disk or an unplugged drive
   never leaves a truncated file; the XMP sidecar of an "Original" export follows the "If file exists" choice too.
@@ -2616,7 +2616,7 @@
 - Smaller, faster catalogs: photos you only looked at in Local (never added, rated or edited) are forgotten once
   their folder has not been browsed for 30 days — your files and sidecars stay, and browsing the folder shows them
   again. Change the period (or turn it off) in Settings → Performance.
-- A library is open in one program at a time (issue #99): opening a library that LightWaraq or `lightcraft-cli` already
+- A library is open in one program at a time (issue #99): opening a library that LightWaraq or `LightWaraq-cli` already
   has open — on this computer or another one sharing the folder — says who has it ("already open in LightWaraq (process
   123 on studio-mac)") instead of letting both write and silently drop each other's edits. A crash never leaves the
   library locked: the lock is the operating system's and goes away with the program.
