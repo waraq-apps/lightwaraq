@@ -4373,8 +4373,7 @@ fn import_rename_tags_insert_at_the_cursor() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Help ▸ About: the About, Contributors and Models tabs switch and paint (credits are
-/// compiled in).
+/// Help ▸ About: the About and Models tabs switch and paint.
 #[test]
 fn about_dialog_tabs_show_the_credits() {
     // an empty library: the dialog needs no photos, and no decodes compete with other tests
@@ -4394,7 +4393,7 @@ fn about_dialog_tabs_show_the_credits() {
         let shown = h.view.ctx.data_mut(|d| d.get_temp::<u8>(egui::Id::unique("about_tab")));
         assert_eq!(shown.map(usize::from), Some(i), "{tab}");
     }
-    h.request("ui.clickWidget", json!({"id": "button:aboutTab-contributors"}), t);
+    h.request("ui.clickWidget", json!({"id": "button:aboutTab-models"}), t);
     let img = h.snapshot(SETTLE);
     assert_eq!(img.size, [1300, 820]);
     assert_eq!(h.app.ui.dialog, Some(crate::state::Dialog::About), "switching tabs keeps the dialog open");

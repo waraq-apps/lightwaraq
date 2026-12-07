@@ -47,7 +47,7 @@ pub mod slideshow_export;
 pub mod updates_ui;
 
 /// About dialog tabs: (widget id suffix, label). The credits come from `crate::credits`.
-pub const ABOUT_TABS: &[(&str, &str)] = &[("about", "About"), ("contributors", "Contributors"), ("models", "Models")];
+pub const ABOUT_TABS: &[(&str, &str)] = &[("about", "About"), ("models", "Models")];
 
 /// Help ▸ What's New (docs/whats-new.md).
 pub const WHATS_NEW: &str = include_str!("../../../docs/whats-new.md");
@@ -2097,8 +2097,7 @@ fn about_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut 
     ui.data_mut(|d| d.insert_temp(tab_id, tab));
     ui.separator();
     match tab {
-        1 => crate::credits::contributors_ui(app, ui),
-        2 => crate::credits::models_ui(ui),
+        1 => crate::credits::models_ui(ui),
         _ => {
             ui.label(egui::RichText::new(crate::channel::name()).font(t.semibold(20.0)).color(t.text));
             ui.label(crate::i18n::tr_format!(
@@ -2114,8 +2113,6 @@ fn about_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut 
                 "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
                 crate::theme::font_credits(app.chinese_font.is_some())
             ));
-            ui.add_space(6.0);
-            ui.label(crate::i18n::tr(ABOUT_UPSTREAM));
             ui.add_space(10.0);
             let r = crate::button::Button::new(crate::i18n::tr("Waraq Website"))
                 .primary()
@@ -2139,9 +2136,6 @@ fn about_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut 
         }
     }
 }
-
-/// The upstream credit the licences ask for.
-pub const ABOUT_UPSTREAM: &str = "LightWaraq is a modified version of LightCraft by storytold, licensed under Apache-2.0 or MIT.";
 
 /// The other programs of the Waraq family.
 pub const WARAQ_APPS: &[&str] =

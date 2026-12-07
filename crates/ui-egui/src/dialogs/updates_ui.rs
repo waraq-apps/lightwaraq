@@ -86,7 +86,7 @@ pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
     {
         if crate::channel::is_nightly() {
             // Also keeps a command-palette or shortcut invocation from asking the stable feed.
-            return Err("LightWaraq Nightly is updated by the ArtCraft Launcher".into());
+            return Err("LightWaraq Nightly is updated by Waraq Hub".into());
         }
         app.updates_rt.check_requested = true;
         if let Some(ctx) = &app.updates_rt.repaint {

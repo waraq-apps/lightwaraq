@@ -140,7 +140,6 @@ jobs:
           Copy-Item (Join-Path $Bin 'lightcraft.exe') (Join-Path $Dir 'LightWaraq.exe')
           Copy-Item (Join-Path $Bin 'lightcraft-cli.exe') (Join-Path $Dir 'LightWaraq-cli.exe')
           foreach ($f in 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'WARAQ-NOTICE.md') { Copy-Item $f $Dir }
-          Copy-Item assets\ATTRIBUTION.md $Dir
           Copy-Item packaging\windows\portable.txt $Dir
           . .\packaging\windows\font-licences.ps1
           Write-FontLicences (Join-Path $Dir 'FONT-LICENCES.txt') 'assets\fonts\OFL-Inter.txt' "$env:GITHUB_WORKSPACE\craft-fonts"

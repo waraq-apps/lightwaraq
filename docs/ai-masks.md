@@ -1,13 +1,13 @@
 # AI masks (Object and Describe)
 
-LightCraft selects objects with **SAM 3** (Segment Anything with Concepts, Meta 2025), run in
+LightWaraq selects objects with **SAM 3** (Segment Anything with Concepts, Meta 2025), run in
 pure Rust by `crates/segment` on [candle](https://github.com/huggingface/candle): on the GPU
 through Metal on macOS (if the Mac's GPU can't run it, it runs on the CPU, see the worker below); on Linux and Windows the image encoder (most of the work) runs on the GPU
 through wgpu (Vulkan / DX12), with the two necks and the text detector's DETR encoder and mask
 decoder, and the rest on the CPU, falling back to the CPU when there is no usable GPU
 ([Where it runs](#where-it-runs)).
 
-**The model is optional.** It is not part of LightCraft, and nothing requires it: without it,
+**The model is optional.** It is not part of LightWaraq, and nothing requires it: without it,
 Object, Describe and Lens Blur's **Find Subject** offer to download it, every other feature (and
 every existing mask, see below) works, and no render, export or command ever waits for it.
 
@@ -96,7 +96,7 @@ analyzed …`. What each GPU part takes: [gpu-pipeline.md](gpu-pipeline.md#sam-3
 **Falling back.** When the GPU can't be used (no adapter, a software one, the driver refuses the
 device, not enough memory) the model loads with the image encoder on the CPU. When the GPU fails
 on a photo (device lost, an output of the wrong size or with NaN), that photo is analyzed again on
-the CPU and the model stays there until it loads again (except while LightCraft is closing: then
+the CPU and the model stays there until it loads again (except while LightWaraq is closing: then
 the work ends with its error, and nothing starts on the CPU). Neither is an error: the log says why
 (`SAM 3 backbone accelerator unavailable (…)`, `SAM 3 backbone failed on … (…)`), and so do
 Settings and `segment.model.status`.
@@ -106,7 +106,7 @@ Settings and `segment.model.status`.
 CPU on every platform, macOS included (candle's CPU device instead of Metal), for a GPU that can't
 run the model, and leaves GPU rendering alone. The choice is kept in
 `<config>/models/sam3-settings.json` (`{"runOn": "cpu"}`) and `segment.model.status` reports it as
-`runOn`. Automatic also gives way to the switches every GPU compute in LightCraft follows (AI
+`runOn`. Automatic also gives way to the switches every GPU compute in LightWaraq follows (AI
 Denoise, faces): `LIGHTCRAFT_GPU=0` / `LIGHTCRAFT_GPU_BACKEND=off` at start (no GPU at all for the
 process) put SAM 3 on the CPU on every platform, macOS included; **Settings ▸ Performance ▸ Use the
 GPU for rendering** off (`app.gpu {"enabled": false}`) does so outside macOS, where it governs the
@@ -129,7 +129,7 @@ last photo took. `segment.model.status` → `backend` says the same for agents a
 ```
 
 `device` is what runs the image encoder (`null` until the model first loads), `runtime` `wgpu`
-(LightCraft's kernels) or `candle`, `heads` what runs the rest, `fallback` why the encoder is not on
+(LightWaraq's kernels) or `candle`, `heads` what runs the rest, `fallback` why the encoder is not on
 the GPU where it could be, `encodeMs` the last image encoder run and `analyzeMs` the last photo's
 analysis before its first click (encoder and click features). The log (info level) has each load
 (`SAM 3 loaded in …: the backbone on the …, the rest on the CPU; the necks, the DETR encoder and the
@@ -143,10 +143,10 @@ as described below, then run:
 
 ```sh
 cargo build --release --locked -p lightcraft-segment --bin lightcraft-sam3-worker
-target/release/lightcraft-sam3-worker "$HOME/Library/Application Support/LightCraft/models/sam3" 127.0.0.1:8793
+target/release/lightcraft-sam3-worker "$HOME/Library/Application Support/LightWaraq/models/sam3" 127.0.0.1:8793
 ```
 
-On the editing computer, start an SSH tunnel in one terminal and LightCraft in another:
+On the editing computer, start an SSH tunnel in one terminal and LightWaraq in another:
 
 ```sh
 ssh -N -T -o ExitOnForwardFailure=yes -L 127.0.0.1:8793:127.0.0.1:8793 user@your-mac
@@ -181,11 +181,11 @@ not RAW development, denoising, or upscaling. The model licence below still appl
 
 ### In the app (recommended)
 
-The first time you pick Object, Describe or Lens Blur's Find Subject without the model, LightCraft asks:
+The first time you pick Object, Describe or Lens Blur's Find Subject without the model, LightWaraq asks:
 
 > **Download the SAM 3 model?** Object, Describe and Lens Blur's Find Subject use SAM 3, Meta's segmentation model.
-> It isn't part of LightCraft, and everything else works without it. Download it once (about
-> 3.4 GB) · *folder*. Licence: SAM License (Meta) — Meta's terms, not LightCraft's. Downloading
+> It isn't part of LightWaraq, and everything else works without it. Download it once (about
+> 3.4 GB) · *folder*. Licence: SAM License (Meta) — Meta's terms, not LightWaraq's. Downloading
 > it means accepting them. [Read the SAM License] — **Not Now** / **Download**
 
 Nothing is downloaded until you choose **Download**. The download runs in the background (close
@@ -194,7 +194,7 @@ where it stopped if interrupted (also after quitting), and tries the next downlo
 one fails or stalls. Each file is written as `<name>.part` and moved into the model folder only
 when complete and verified — `model.safetensors` must have the exact size and SHA-256 of Meta's
 official checkpoint; a file that doesn't match is deleted, never used. If no location works, the
-dialog says why and LightCraft carries on without the model.
+dialog says why and LightWaraq carries on without the model.
 
 Agents and scripts use the same commands (control channel, `lightcraft-cli mcp --connect`):
 `segment.model.status`, `segment.model.download {"acknowledged": true}` (refused without the
@@ -207,12 +207,12 @@ The model is fetched from an ordered list of mirrors: base URLs where `<base>/mo
 `<base>/vocab.json` and `<base>/merges.txt` live. The list is, in order:
 
 1. `LIGHTCRAFT_SAM3_MIRRORS` (environment variable; URLs separated by commas or spaces);
-2. the file `models/sam3-mirrors.txt` in LightCraft's settings folder (one URL per line, `#`
-   comments) — `~/Library/Application Support/LightCraft/` (macOS), `%APPDATA%\LightCraft\`
+2. the file `models/sam3-mirrors.txt` in LightWaraq's settings folder (one URL per line, `#`
+   comments) — `~/Library/Application Support/LightWaraq/` (macOS), `%APPDATA%\LightWaraq\`
    (Windows), `~/.config/lightcraft/` (Linux);
 3. the built-in list, `DEFAULT_MIRRORS` in `crates/segment/src/fetch.rs`.
 
-> **Maintainers:** the built-in list is **empty** until LightCraft's own CDN locations exist
+> **Maintainers:** the built-in list is **empty** until LightWaraq's own CDN locations exist
 > (see the `TODO(maintainer)` there): add them in order of preference, host the three files
 > unchanged, and pin `vocab.json` / `merges.txt` (size + SHA-256) in `SAM3_FILES` at the same
 > time. Until then the in-app download needs a user-configured mirror, and the dialog says so:
@@ -240,7 +240,7 @@ the Mozilla root certificates; no OpenSSL, `ring` or `aws-lc`, nothing compiled 
 Put `model.safetensors`, `vocab.json` and `merges.txt` from `facebook/sam3` in the model folder:
 `models/sam3/` in the settings folder above, or the folder `LIGHTCRAFT_SAM3_DIR` names. It must be
 the Hugging Face format (3,439,938,512 bytes): `sam3.safetensors` from community mirrors, renamed, is
-Meta's original checkpoint, and LightCraft says so instead of loading it. Developers
+Meta's original checkpoint, and LightWaraq says so instead of loading it. Developers
 can use the installer scripts, which download from Hugging Face with your token and verify the
 weights:
 
@@ -255,7 +255,7 @@ $env:HF_TOKEN = "hf_..."; .\tools\install-sam3.ps1   # Windows
 
 ## Licence of the model
 
-LightCraft's code is MIT OR Apache-2.0; `crates/segment` (a port of Apache-2.0 code) is
+LightWaraq's code is MIT OR Apache-2.0; `crates/segment` (a port of Apache-2.0 code) is
 Apache-2.0. **The SAM 3 weights are neither**: they are Meta's, released under the **SAM
 License** (<https://github.com/facebookresearch/sam3/blob/main/LICENSE>), a custom licence that
 is not an OSI open-source licence. It grants a non-exclusive, worldwide, non-transferable,
@@ -298,7 +298,7 @@ build without AI masks.
 `download` is `{running, done, total, file, error, cancelled, finished}`: `cancelled` is true when the last
 download was cancelled (its `error` says so in words; decide on the flag). An AI mask command refused because
 the model is not installed (or still downloading) fails with an error that starts with "The SAM 3 model is
-not installed"; inside LightCraft it is `ErrorKind::ModelMissing(Sam3)`, which is what the app offers the
+not installed"; inside LightWaraq it is `ErrorKind::ModelMissing(Sam3)`, which is what the app offers the
 download on.
 
 Coordinates are normalized to the uncropped, oriented photo, like every mask shape. `seg` passes
@@ -339,7 +339,7 @@ wait and return the result (when built with the `sam` feature; the default CLI h
   error and the model is reloaded on the next request; busy counters are reset by drop guards.
 - GPU fallback (issue #1974): a job that fails on the GPU (a panic or a candle error, e.g. an
   AMD GPU in an Intel Mac whose Metal compiler crashes on a matmul kernel) frees the model and runs
-  once more on the CPU. If that works, the model stays on the CPU until LightCraft restarts and
+  once more on the CPU. If that works, the model stays on the CPU until LightWaraq restarts and
   the user is told once ("The GPU couldn't run the AI mask model…"); if the CPU fails too, the
   error is reported and the next job tries the GPU again. Missing or damaged model files and
   remote-worker errors are not retried. `LIGHTCRAFT_GPU=0` or `LIGHTCRAFT_GPU_BACKEND=off` keep

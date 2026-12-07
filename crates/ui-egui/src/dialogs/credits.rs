@@ -2,6 +2,8 @@
 //! with recorded consent) and the AI models that helped. The tables are baked into the binary by
 //! build.rs from contributors/contributors.json; nothing is
 //! read at run time.
+// Waraq builds show no contributors tab; the drawing code is kept, unused.
+#![allow(dead_code)]
 
 use std::cmp::Ordering;
 

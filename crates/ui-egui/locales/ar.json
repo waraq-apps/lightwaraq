@@ -1545,7 +1545,6 @@
   "LightWaraq couldn't find where to keep your library.": "لم يتمكن LightWaraq من العثور على مكان لحفظ مكتبتك.",
   "LightWaraq couldn't open the library at": "لم يتمكن LightWaraq من فتح المكتبة في",
   "LightWaraq does not know this model, so it assumed:": "لا يعرف LightWaraq هذا النموذج، لذا افترض:",
-  "LightWaraq is a modified version of LightCraft by storytold, licensed under Apache-2.0 or MIT.": "‏LightWaraq نسخة معدّلة من برنامج LightCraft من storytold، بترخيص Apache-2.0 أو MIT.",
   "LightWaraq no longer crashes at launch on Windows PCs whose Vulkan driver is broken (issue #136, e.g. some Intel UHD": "لم يعد LightWaraq يتعطل عند التشغيل على أجهزة Windows ذات مشغّل Vulkan المعطوب (المشكلة #136، مثل بعض Intel UHD",
   "LightWaraq on GitHub": "‏LightWaraq على GitHub",
   "LightWaraq opens the new library, then imports the catalog into it. Its folder must be new or empty.": "يفتح LightWaraq المكتبة الجديدة ثم يستورد الفهرس إليها. يجب أن يكون مجلدها جديدًا أو فارغًا.",
