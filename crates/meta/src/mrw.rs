@@ -1,7 +1,7 @@
-//! MRW container API retained for LightWaraq callers; framing is implemented by craft-raw.
+//! MRW container API retained for LightWaraq callers; framing is implemented by waraq-raw.
 //! The shared parser at the workspace pin preserves the original recovery and 64-record cap.
 
-pub use craft_raw::mrw::{Mrw, parse};
+pub use waraq_raw::mrw::{Mrw, parse};
 
 #[cfg(test)]
 mod tests {

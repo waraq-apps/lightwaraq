@@ -13,19 +13,19 @@ pub(crate) fn decode(_: &[u8], _: &DecodeOptions) -> Result<Decoded> {
 }
 
 #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
-fn err(e: craft_image_codecs::CodecError) -> Error {
+fn err(e: waraq_image_codecs::CodecError) -> Error {
     match e {
-        craft_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
-        craft_image_codecs::CodecError::Unsupported { .. } => Error::Unsupported(F, "unsupported AVIF"),
+        waraq_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
+        waraq_image_codecs::CodecError::Unsupported { .. } => Error::Unsupported(F, "unsupported AVIF"),
         other => Error::Malformed(F, other.to_string()),
     }
 }
 #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
 pub(crate) fn header(bytes: &[u8]) -> Result<(u32, u32, u16)> {
-    let (w, h) = craft_image_codecs::probe_size(bytes).map_err(err)?;
+    let (w, h) = waraq_image_codecs::probe_size(bytes).map_err(err)?;
     Ok((w, h, 1))
 }
-// Match craft-video's AV1 store: 128-sample superblocks plus 160 samples of edge padding,
+// Match waraq-video's AV1 store: 128-sample superblocks plus 160 samples of edge padding,
 // three u16 planes, eight references, the current picture, and at most eight workers + two
 // in-flight pictures. Keep a hard byte ceiling even when the caller permits many pixels.
 #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
@@ -57,8 +57,8 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     use crate::space::SourceSpace;
     let (w, h, _) = header(bytes)?;
     check_size(F, w as u64, h as u64, opts)?;
-    let options = craft_image_codecs::DecodeOptions {
-        limits: craft_image_codecs::Limits {
+    let options = waraq_image_codecs::DecodeOptions {
+        limits: waraq_image_codecs::Limits {
             max_width: u32::MAX,
             max_height: u32::MAX,
             max_pixels: opts.max_pixels,
@@ -66,13 +66,13 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
         },
         keep_orientation: false,
     };
-    let (img, bit_depth) = craft_image_codecs::decode_avif_with_depth(bytes, &options).map_err(err)?;
+    let (img, bit_depth) = waraq_image_codecs::decode_avif_with_depth(bytes, &options).map_err(err)?;
     let (w, h) = (img.width(), img.height());
     check_size(F, w as u64, h as u64, opts)?;
     let buf = match img.sample_type() {
-        craft_image_codecs::SampleType::U8 => Buf::U8(img.as_u8().ok_or_else(|| Error::Malformed(F, "expected 8-bit samples".into()))?.to_vec()),
-        craft_image_codecs::SampleType::U16 => Buf::U16(img.to_u16_samples().ok_or_else(|| Error::Malformed(F, "expected 16-bit samples".into()))?),
-        craft_image_codecs::SampleType::F32 => Buf::F32(img.to_f32_samples().ok_or_else(|| Error::Malformed(F, "expected float samples".into()))?),
+        waraq_image_codecs::SampleType::U8 => Buf::U8(img.as_u8().ok_or_else(|| Error::Malformed(F, "expected 8-bit samples".into()))?.to_vec()),
+        waraq_image_codecs::SampleType::U16 => Buf::U16(img.to_u16_samples().ok_or_else(|| Error::Malformed(F, "expected 16-bit samples".into()))?),
+        waraq_image_codecs::SampleType::F32 => Buf::F32(img.to_f32_samples().ok_or_else(|| Error::Malformed(F, "expected float samples".into()))?),
         _ => return Err(Error::Unsupported(F, "unsupported AVIF sample type")),
     };
     let hint = img.cicp.and_then(|c| SourceSpace::from_cicp(c.primaries, c.transfer));

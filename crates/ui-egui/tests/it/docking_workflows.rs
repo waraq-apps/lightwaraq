@@ -1,5 +1,5 @@
 //! Real library/tool panel moves preserve the selected tool and saved arrangement.
-use craft_ui::docking::{DockArea, Hit, Node, Side};
+use waraq_ui::docking::{DockArea, Hit, Node, Side};
 use egui::{Event, Modifiers, PointerButton, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
 use lightwaraq_ui_egui::{LightwaraqApp, Services, UiState, docking::Panel, state::RightPanel};

@@ -1,4 +1,4 @@
-//! Encoders: JPEG (`craft-jpeg`), PNG (`png`), TIFF (`tiff`), flat PSD (our own), lossless WebP (`image-webp`) and,
+//! Encoders: JPEG (`waraq-jpeg`), PNG (`png`), TIFF (`tiff`), flat PSD (our own), lossless WebP (`image-webp`) and,
 //! on native targets with the `avif` feature, AVIF (`ravif`/`rav1e`); JPEG XL is in `jxl_encode`.
 //! Metadata (ICC/EXIF/XMP) is embedded where the format allows.
 
@@ -80,7 +80,7 @@ pub enum ChromaSubsampling {
 /// The APP segments [`encode_jpeg`] writes for `meta` (marker byte, payload): JFIF density, EXIF,
 /// XMP and the ICC profile in chunks, in that order.
 pub(crate) fn jpeg_app_segments(meta: &EncodeMeta) -> Result<Vec<(u8, Vec<u8>)>> {
-    craft_image_codecs::raw_metadata::jpeg_segments(craft_image_codecs::raw_metadata::JpegMetadata {
+    waraq_image_codecs::raw_metadata::jpeg_segments(waraq_image_codecs::raw_metadata::JpegMetadata {
         exif: meta.exif,
         xmp: meta.xmp,
         icc: meta.icc,
@@ -91,7 +91,7 @@ pub(crate) fn jpeg_app_segments(meta: &EncodeMeta) -> Result<Vec<(u8, Vec<u8>)>>
 
 /// An APP1 XMP payload (namespace + packet), refusing packets larger than one segment.
 pub(crate) fn xmp_segment(xmp: &str) -> Result<Vec<u8>> {
-    craft_image_codecs::raw_metadata::jpeg_xmp(xmp).map_err(|e| Error::Encode(e.to_string()))
+    waraq_image_codecs::raw_metadata::jpeg_xmp(xmp).map_err(|e| Error::Encode(e.to_string()))
 }
 
 /// Encode baseline JPEG (8-bit; alpha is dropped). `quality` 1..=100.
@@ -111,29 +111,29 @@ pub fn encode_jpeg(img: &EncodeImage, quality: u8, subsampling: ChromaSubsamplin
         _ => (data[..pixels * 4].into(), 4),
     };
     let subsampling = match subsampling {
-        ChromaSubsampling::S444 => craft_jpeg::ChromaSubsampling::S444,
-        ChromaSubsampling::S422 => craft_jpeg::ChromaSubsampling::S422,
-        ChromaSubsampling::S420 => craft_jpeg::ChromaSubsampling::S420,
+        ChromaSubsampling::S444 => waraq_jpeg::ChromaSubsampling::S444,
+        ChromaSubsampling::S422 => waraq_jpeg::ChromaSubsampling::S422,
+        ChromaSubsampling::S420 => waraq_jpeg::ChromaSubsampling::S420,
     };
-    craft_jpeg::encode_baseline(&data, img.width as usize, img.height as usize, channels, quality, subsampling, &jpeg_app_segments(meta)?)
+    waraq_jpeg::encode_baseline(&data, img.width as usize, img.height as usize, channels, quality, subsampling, &jpeg_app_segments(meta)?)
         .map_err(|e| Error::Encode(e.to_string()))
 }
 
-/// `img` (already validated) as a `craft-image-codecs` image. `refuse_float` is the error for
+/// `img` (already validated) as a `waraq-image-codecs` image. `refuse_float` is the error for
 /// 32-bit float samples, for a format that cannot hold them; `None` converts them too.
-fn shared_image(img: &EncodeImage, refuse_float: Option<&str>) -> Result<craft_image_codecs::Image> {
+fn shared_image(img: &EncodeImage, refuse_float: Option<&str>) -> Result<waraq_image_codecs::Image> {
     let n = img.width as usize * img.height as usize * img.channels as usize;
     let layout = match img.channels {
-        1 => craft_image_codecs::ChannelLayout::Gray,
-        2 => craft_image_codecs::ChannelLayout::GrayA,
-        3 => craft_image_codecs::ChannelLayout::Rgb,
-        _ => craft_image_codecs::ChannelLayout::Rgba,
+        1 => waraq_image_codecs::ChannelLayout::Gray,
+        2 => waraq_image_codecs::ChannelLayout::GrayA,
+        3 => waraq_image_codecs::ChannelLayout::Rgb,
+        _ => waraq_image_codecs::ChannelLayout::Rgba,
     };
     match (img.samples, refuse_float) {
-        (Samples::U8(s), _) => craft_image_codecs::Image::from_u8(img.width, img.height, layout, s[..n].to_vec()),
-        (Samples::U16(s), _) => craft_image_codecs::Image::from_u16(img.width, img.height, layout, &s[..n]),
+        (Samples::U8(s), _) => waraq_image_codecs::Image::from_u8(img.width, img.height, layout, s[..n].to_vec()),
+        (Samples::U16(s), _) => waraq_image_codecs::Image::from_u16(img.width, img.height, layout, &s[..n]),
         (Samples::F32(_), Some(refusal)) => return Err(Error::Encode(refusal.into())),
-        (Samples::F32(s), None) => craft_image_codecs::Image::from_f32(img.width, img.height, layout, &s[..n]),
+        (Samples::F32(s), None) => waraq_image_codecs::Image::from_f32(img.width, img.height, layout, &s[..n]),
     }
     .map_err(|e| Error::Encode(e.to_string()))
 }
@@ -146,10 +146,10 @@ pub fn encode_png(img: &EncodeImage, meta: &EncodeMeta) -> Result<Vec<u8>> {
     ic_img.meta.exif = meta.exif.map(|b| b.to_vec());
     ic_img.meta.xmp = meta.xmp.map(|x| x.to_string());
     ic_img.meta.dpi = meta.ppi.filter(|p| *p > 0).map(|p| (p as f32, p as f32));
-    let ic_opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    let mut out = craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Png, &ic_opts).map_err(|e| Error::Encode(e.to_string()))?;
+    let ic_opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    let mut out = waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Png, &ic_opts).map_err(|e| Error::Encode(e.to_string()))?;
     if let Some(exif) = meta.exif {
-        craft_image_codecs::raw_metadata::replace_png_exif(&mut out, exif).map_err(|e| Error::Encode(e.to_string()))?;
+        waraq_image_codecs::raw_metadata::replace_png_exif(&mut out, exif).map_err(|e| Error::Encode(e.to_string()))?;
     }
     Ok(out)
 }
@@ -165,7 +165,7 @@ pub enum TiffCompression {
 }
 
 /// Encode TIFF: 8/16-bit integer or 32-bit float, gray/RGB with optional (unassociated) alpha.
-/// ICC and XMP are embedded; EXIF is not (write it through the TIFF writer in `craft-tiff`).
+/// ICC and XMP are embedded; EXIF is not (write it through the TIFF writer in `waraq-tiff`).
 pub fn encode_tiff(img: &EncodeImage, compression: TiffCompression, meta: &EncodeMeta) -> Result<Vec<u8>> {
     img.validate()?;
     let mut ic_img = shared_image(img, None)?;
@@ -173,13 +173,13 @@ pub fn encode_tiff(img: &EncodeImage, compression: TiffCompression, meta: &Encod
     ic_img.meta.xmp = meta.xmp.map(|x| x.to_string());
     ic_img.meta.dpi = meta.ppi.filter(|p| *p > 0).map(|p| (p as f32, p as f32));
     let tiff_compression = match compression {
-        TiffCompression::None => craft_image_codecs::TiffCompression::None,
-        TiffCompression::Lzw => craft_image_codecs::TiffCompression::Lzw,
-        TiffCompression::Deflate => craft_image_codecs::TiffCompression::Deflate,
-        TiffCompression::PackBits => craft_image_codecs::TiffCompression::PackBits,
+        TiffCompression::None => waraq_image_codecs::TiffCompression::None,
+        TiffCompression::Lzw => waraq_image_codecs::TiffCompression::Lzw,
+        TiffCompression::Deflate => waraq_image_codecs::TiffCompression::Deflate,
+        TiffCompression::PackBits => waraq_image_codecs::TiffCompression::PackBits,
     };
-    let ic_opts = craft_image_codecs::EncodeOptions { tiff_compression, ..Default::default() };
-    craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Tiff, &ic_opts).map_err(|e| Error::Encode(e.to_string()))
+    let ic_opts = waraq_image_codecs::EncodeOptions { tiff_compression, ..Default::default() };
+    waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Tiff, &ic_opts).map_err(|e| Error::Encode(e.to_string()))
 }
 
 /// Encode a flat PSD (8/16-bit gray or RGB, no layers; alpha dropped): the hand-off an image
@@ -196,19 +196,19 @@ pub fn encode_webp_lossless(img: &EncodeImage, meta: &EncodeMeta) -> Result<Vec<
     };
     let n = img.width as usize * img.height as usize * img.channels as usize;
     let layout = match img.channels {
-        1 => craft_image_codecs::ChannelLayout::Gray,
-        2 => craft_image_codecs::ChannelLayout::GrayA,
-        3 => craft_image_codecs::ChannelLayout::Rgb,
-        _ => craft_image_codecs::ChannelLayout::Rgba,
+        1 => waraq_image_codecs::ChannelLayout::Gray,
+        2 => waraq_image_codecs::ChannelLayout::GrayA,
+        3 => waraq_image_codecs::ChannelLayout::Rgb,
+        _ => waraq_image_codecs::ChannelLayout::Rgba,
     };
-    let mut ic_img = craft_image_codecs::Image::from_u8(img.width, img.height, layout, s[..n].to_vec()).map_err(|e| Error::Encode(e.to_string()))?;
+    let mut ic_img = waraq_image_codecs::Image::from_u8(img.width, img.height, layout, s[..n].to_vec()).map_err(|e| Error::Encode(e.to_string()))?;
     ic_img.icc = meta.icc.map(|b| b.to_vec());
     ic_img.meta.exif = meta.exif.map(|b| b.to_vec());
     ic_img.meta.xmp = meta.xmp.map(|x| x.to_string());
-    let ic_opts = craft_image_codecs::EncodeOptions { webp_lossless: true, ..Default::default() };
-    let mut out = craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::WebP, &ic_opts).map_err(|e| Error::Encode(e.to_string()))?;
+    let ic_opts = waraq_image_codecs::EncodeOptions { webp_lossless: true, ..Default::default() };
+    let mut out = waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::WebP, &ic_opts).map_err(|e| Error::Encode(e.to_string()))?;
     if let Some(exif) = meta.exif {
-        craft_image_codecs::raw_metadata::replace_webp_exif(&mut out, exif).map_err(|e| Error::Encode(e.to_string()))?;
+        waraq_image_codecs::raw_metadata::replace_webp_exif(&mut out, exif).map_err(|e| Error::Encode(e.to_string()))?;
     }
     Ok(out)
 }
@@ -224,7 +224,7 @@ pub fn encode_avif(img: &EncodeImage, quality: u8, speed: u8, meta: &EncodeMeta)
     {
         let mut ic_img = shared_image(img, Some("AVIF encoder needs 8- or 16-bit samples"))?;
         ic_img.meta.exif = meta.exif.map(|e| e.to_vec());
-        craft_image_codecs::encode_avif_with_speed(&ic_img, quality, speed).map_err(|e| Error::Encode(e.to_string()))
+        waraq_image_codecs::encode_avif_with_speed(&ic_img, quality, speed).map_err(|e| Error::Encode(e.to_string()))
     }
     #[cfg(not(all(feature = "avif", not(target_arch = "wasm32"))))]
     {
@@ -302,10 +302,10 @@ pub fn encode_avif_hdr(width: u32, height: u32, rgb: &[f32], quality: u8, speed:
     {
         let _ = (w, h, n);
         let t = match transfer {
-            HdrTransfer::Pq => craft_image_codecs::HdrTransfer::Pq,
-            HdrTransfer::Hlg => craft_image_codecs::HdrTransfer::Hlg,
+            HdrTransfer::Pq => waraq_image_codecs::HdrTransfer::Pq,
+            HdrTransfer::Hlg => waraq_image_codecs::HdrTransfer::Hlg,
         };
-        craft_image_codecs::encode_avif_hdr(width, height, rgb, quality, speed, meta.exif, t).map_err(|e| Error::Encode(e.to_string()))
+        waraq_image_codecs::encode_avif_hdr(width, height, rgb, quality, speed, meta.exif, t).map_err(|e| Error::Encode(e.to_string()))
     }
     #[cfg(not(all(feature = "avif", not(target_arch = "wasm32"))))]
     {
@@ -328,18 +328,18 @@ pub fn encode_png_pq(width: u32, height: u32, rgb: &[f32], meta: &EncodeMeta) ->
     if n == 0 || rgb.len() < samples {
         return Err(Error::Encode("HDR PNG: sample buffer too short".into()));
     }
-    let mut image = craft_image_codecs::Image::from_f32(
+    let mut image = waraq_image_codecs::Image::from_f32(
         width,
         height,
-        craft_image_codecs::ChannelLayout::Rgb,
+        waraq_image_codecs::ChannelLayout::Rgb,
         rgb.get(..samples).ok_or_else(|| Error::Encode("HDR PNG: sample buffer too short".into()))?,
     )
     .map_err(|e| Error::Encode(e.to_string()))?;
     image.meta.exif = meta.exif.map(ToOwned::to_owned);
     image.meta.xmp = meta.xmp.map(ToOwned::to_owned);
     image.meta.dpi = meta.ppi.filter(|&ppi| ppi > 0).map(|ppi| (f32::from(ppi), f32::from(ppi)));
-    let options = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    craft_image_codecs::encode_png_pq(&image, &options).map_err(|e| Error::Encode(e.to_string()))
+    let options = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    waraq_image_codecs::encode_png_pq(&image, &options).map_err(|e| Error::Encode(e.to_string()))
 }
 
 #[cfg(test)]

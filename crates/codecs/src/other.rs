@@ -1,4 +1,4 @@
-//! GIF through `craft-gif` and BMP through `craft-image-codecs`.
+//! GIF through `waraq-gif` and BMP through `waraq-image-codecs`.
 
 use crate::convert::{Buf, Meta, Model, Raw, check_size, finish};
 use crate::{DecodeOptions, Decoded, Error, Format, Result};
@@ -13,11 +13,11 @@ const HEADER_DECODE_MAX_PIXELS: u64 = 4_000_000;
 /// decoded (to catch truncation). Orientation is always 1: neither format carries EXIF here.
 pub(crate) fn header(bytes: &[u8], format: Format) -> Result<(u32, u32, u16)> {
     if format == Format::Gif {
-        let info = craft_gif::scan(bytes, 1).ok_or_else(|| Error::Malformed(format, "invalid GIF header".into()))?;
+        let info = waraq_gif::scan(bytes, 1).ok_or_else(|| Error::Malformed(format, "invalid GIF header".into()))?;
         let (w, h) = (u32::from(info.width), u32::from(info.height));
         check_size(format, u64::from(w), u64::from(h), &DecodeOptions::default())?;
         check_fillable(format, bytes, w, h)?;
-        if craft_gif::palette(bytes).is_none() {
+        if waraq_gif::palette(bytes).is_none() {
             return Err(Error::Malformed(format, "GIF has no readable colour table".into()));
         }
         if u64::from(w).saturating_mul(u64::from(h)) <= HEADER_DECODE_MAX_PIXELS {
@@ -27,14 +27,14 @@ pub(crate) fn header(bytes: &[u8], format: Format) -> Result<(u32, u32, u16)> {
         return Ok((w, h, 1));
     }
     if format == Format::Bmp {
-        let (w, h) = craft_image_codecs::bmp_probe::dimensions(bytes).ok_or_else(|| Error::Malformed(format, "invalid BMP header".into()))?;
+        let (w, h) = waraq_image_codecs::bmp_probe::dimensions(bytes).ok_or_else(|| Error::Malformed(format, "invalid BMP header".into()))?;
         if w == 0 || h == 0 {
             return Err(Error::Malformed(format, "zero dimension".into()));
         }
         check_fillable(format, bytes, w, h)?;
     }
     let (w, h) = match format {
-        Format::Bmp => craft_image_codecs::probe_size(bytes).map_err(|e| Error::Malformed(format, e.to_string()))?,
+        Format::Bmp => waraq_image_codecs::probe_size(bytes).map_err(|e| Error::Malformed(format, e.to_string()))?,
         _ => return Err(Error::Unsupported(format, "not handled by this decoder")),
     };
     if w == 0 || h == 0 {
@@ -75,24 +75,24 @@ fn check_fillable(format: Format, bytes: &[u8], w: u32, h: u32) -> Result<()> {
         Format::Gif => {
             // A frame's compressed data must cover its declared raster before it can justify the
             // logical screen. This retains the old "can hold" refusal for truncated/empty frames.
-            let info = craft_gif::scan(bytes, 1).ok_or_else(|| Error::Malformed(format, "no readable first frame".into()))?;
+            let info = waraq_gif::scan(bytes, 1).ok_or_else(|| Error::Malformed(format, "no readable first frame".into()))?;
             let Some(frame) = info.frames.first() else {
                 return Err(Error::Malformed(format, "no readable first frame".into()));
             };
             let frame_width = u32::from(frame.width);
             let frame_height = u32::from(frame.height);
             let compressed_bytes =
-                craft_gif::first_frame_compressed_bytes(bytes).ok_or_else(|| Error::Malformed(format, "no readable first frame".into()))?;
+                waraq_gif::first_frame_compressed_bytes(bytes).ok_or_else(|| Error::Malformed(format, "no readable first frame".into()))?;
             if area(frame_width, frame_height) > (compressed_bytes as u64).saturating_mul(2_731) {
                 return Err(Error::Malformed(
                     format,
                     format!("a {frame_width} × {frame_height} frame is far larger than its {compressed_bytes} bytes of pixel data can hold"),
                 ));
             }
-            craft_gif::first_frame_decoded_pixels(bytes).unwrap_or(0)
+            waraq_gif::first_frame_decoded_pixels(bytes).unwrap_or(0)
         }
         _ => {
-            let coverage = craft_image_codecs::bmp_probe::coverage(bytes, w, h);
+            let coverage = waraq_image_codecs::bmp_probe::coverage(bytes, w, h);
             if let Some((held, needed)) = coverage.row_bytes
                 && held < needed
             {
@@ -122,12 +122,12 @@ pub(crate) fn decode(bytes: &[u8], format: Format, opts: &DecodeOptions) -> Resu
     if format != Format::Bmp {
         return Err(Error::Unsupported(format, "not handled by this decoder"));
     }
-    let (w, h) = craft_image_codecs::bmp_probe::dimensions(bytes).ok_or_else(|| Error::Malformed(format, "invalid BMP header".into()))?;
+    let (w, h) = waraq_image_codecs::bmp_probe::dimensions(bytes).ok_or_else(|| Error::Malformed(format, "invalid BMP header".into()))?;
     check_size(format, w as u64, h as u64, opts)?;
     check_fillable(format, bytes, w, h)?;
-    let (w, h) = craft_image_codecs::probe_size(bytes).map_err(|e| Error::Malformed(format, e.to_string()))?;
-    let ic_opts = craft_image_codecs::DecodeOptions {
-        limits: craft_image_codecs::Limits {
+    let (w, h) = waraq_image_codecs::probe_size(bytes).map_err(|e| Error::Malformed(format, e.to_string()))?;
+    let ic_opts = waraq_image_codecs::DecodeOptions {
+        limits: waraq_image_codecs::Limits {
             max_width: u32::MAX,
             max_height: u32::MAX,
             max_pixels: opts.max_pixels,
@@ -135,8 +135,8 @@ pub(crate) fn decode(bytes: &[u8], format: Format, opts: &DecodeOptions) -> Resu
         },
         keep_orientation: true,
     };
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Bmp, bytes, &ic_opts).map_err(|e| match e {
-        craft_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(w as u64, h as u64),
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Bmp, bytes, &ic_opts).map_err(|e| match e {
+        waraq_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(w as u64, h as u64),
         other => Error::Malformed(format, other.to_string()),
     })?;
     let (w, h) = (img.width(), img.height());
@@ -149,7 +149,7 @@ pub(crate) fn decode(bytes: &[u8], format: Format, opts: &DecodeOptions) -> Resu
 
 fn decode_gif(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     let format = Format::Gif;
-    let Some(info) = craft_gif::scan(bytes, 1) else {
+    let Some(info) = waraq_gif::scan(bytes, 1) else {
         return Err(Error::Malformed(format, "invalid GIF header".into()));
     };
     let (width, height) = (u32::from(info.width), u32::from(info.height));
@@ -160,12 +160,12 @@ fn decode_gif(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     check_size(format, u64::from(frame.width), u64::from(frame.height), opts)?;
     check_fillable(format, bytes, width, height)?;
     let max_bytes = opts.max_pixels.saturating_mul(4);
-    let mut limits = craft_gif::frames::FrameLimits::default();
+    let mut limits = waraq_gif::frames::FrameLimits::default();
     limits.max_frames = 1;
     limits.max_bytes = max_bytes;
     limits.max_canvas_bytes = max_bytes;
     limits.max_decode_bytes = Some(max_bytes);
-    let animation = craft_gif::frames::read_frames(bytes, &limits).map_err(|e| Error::Malformed(format, e.to_string()))?;
+    let animation = waraq_gif::frames::read_frames(bytes, &limits).map_err(|e| Error::Malformed(format, e.to_string()))?;
     let Some(decoded) = animation.frames.into_iter().next() else {
         return Err(Error::Malformed(format, "no decoded frame".into()));
     };
@@ -178,7 +178,7 @@ fn decode_gif(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
         buf: Buf::U8(decoded.rgba),
         bit_depth: 8,
     };
-    let icc = craft_gif::frames::icc_profile(bytes);
+    let icc = waraq_gif::frames::icc_profile(bytes);
     finish(format, raw, Meta { icc, ..Default::default() }, (animation.width, animation.height), opts)
 }
 
@@ -245,8 +245,8 @@ mod tests {
             (seed >> 24) as u8
         };
         let encode_gif = |rgba: Vec<u8>| -> Vec<u8> {
-            let img = craft_image_codecs::Image::from_u8(w, h, craft_image_codecs::ChannelLayout::Rgba, rgba).unwrap();
-            craft_image_codecs::encode(&img, craft_image_codecs::Format::Gif, &craft_image_codecs::EncodeOptions::default()).unwrap()
+            let img = waraq_image_codecs::Image::from_u8(w, h, waraq_image_codecs::ChannelLayout::Rgba, rgba).unwrap();
+            waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Gif, &waraq_image_codecs::EncodeOptions::default()).unwrap()
         };
         let solid = [90, 90, 90, 255].repeat((w * h) as usize);
         let mut gradient = Vec::with_capacity((w * h * 4) as usize);
@@ -259,17 +259,17 @@ mod tests {
         }
         for (name, rgba) in [("solid", solid), ("gradient", gradient), ("noise", noise_buf)] {
             let gif = encode_gif(rgba);
-            let first = craft_gif::scan(&gif, 1).unwrap().frames.remove(0);
+            let first = waraq_gif::scan(&gif, 1).unwrap().frames.remove(0);
             assert_eq!((u32::from(first.width), u32::from(first.height)), (w, h), "{name}");
-            assert_eq!(craft_gif::first_frame_decoded_pixels(&gif), Some(u64::from(w * h)), "{name}");
+            assert_eq!(waraq_gif::first_frame_decoded_pixels(&gif), Some(u64::from(w * h)), "{name}");
         }
     }
 
     #[test]
     fn gif_icc_profile_is_preserved_by_the_codec_adapter() {
-        let img = craft_image_codecs::Image::from_u8(2, 2, craft_image_codecs::ChannelLayout::Rgba, [80, 120, 160, 255].repeat(4)).unwrap();
-        let mut bytes = craft_image_codecs::encode(&img, craft_image_codecs::Format::Gif, &craft_image_codecs::EncodeOptions::default()).unwrap();
-        let frame = craft_gif::scan(&bytes, 1).unwrap().frames[0];
+        let img = waraq_image_codecs::Image::from_u8(2, 2, waraq_image_codecs::ChannelLayout::Rgba, [80, 120, 160, 255].repeat(4)).unwrap();
+        let mut bytes = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Gif, &waraq_image_codecs::EncodeOptions::default()).unwrap();
+        let frame = waraq_gif::scan(&bytes, 1).unwrap().frames[0];
         let profile = [1, 2, 3, 4, 5];
         let mut extension = vec![0x21, 0xff, 0x0b];
         extension.extend_from_slice(b"ICCRGBG1012");
@@ -290,11 +290,11 @@ mod tests {
                 pixels.extend_from_slice(&[(x * 13) as u8, (y * 17) as u8, 91, if (x + y) % 3 == 0 { 127 } else { 255 }]);
             }
         }
-        let img = craft_image_codecs::Image::from_u8(16, 12, craft_image_codecs::ChannelLayout::Rgba, pixels).unwrap();
-        let bytes = craft_image_codecs::encode(&img, craft_image_codecs::Format::Gif, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let img = waraq_image_codecs::Image::from_u8(16, 12, waraq_image_codecs::ChannelLayout::Rgba, pixels).unwrap();
+        let bytes = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Gif, &waraq_image_codecs::EncodeOptions::default()).unwrap();
 
-        let decoded = craft_image_codecs::decode_as(craft_image_codecs::Format::Gif, &bytes).unwrap();
-        let shared = craft_gif::frames::read_frames(&bytes, &craft_gif::frames::FrameLimits::default()).unwrap();
+        let decoded = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Gif, &bytes).unwrap();
+        let shared = waraq_gif::frames::read_frames(&bytes, &waraq_gif::frames::FrameLimits::default()).unwrap();
         assert_eq!(shared.frames[0].rgba, decoded.as_u8().unwrap());
     }
 }

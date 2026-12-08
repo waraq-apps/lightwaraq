@@ -9,11 +9,11 @@ description = "LightWaraq RAW decoding, demosaicing and DNG colour model (L1)"
 workspace = true
 
 [dependencies]
-craft-tiff = { workspace = true }
-craft-raw = { workspace = true }
-craft-develop = { workspace = true }
-craft-color = { workspace = true }
-craft-color-transform = { workspace = true }
+waraq-tiff = { workspace = true }
+waraq-raw = { workspace = true }
+waraq-develop = { workspace = true }
+waraq-color = { workspace = true }
+waraq-color-transform = { workspace = true }
 lightwaraq-meta = { workspace = true }
 lightwaraq-raster = { workspace = true }
 lightwaraq-color = { workspace = true }
@@ -23,13 +23,13 @@ chrono = { workspace = true }
 thiserror = { workspace = true }
 rayon = { workspace = true }
 miniz_oxide = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
 lightwaraq-testkit = { workspace = true }
 proptest = { workspace = true }
-craft-jxl = { workspace = true }
+waraq-jxl = { workspace = true }
 jixel = { workspace = true }
 # Pinned CC0 corpus identities; not a product dependency.
 sha2 = { version = "0.10", default-features = false, features = ["std"] }

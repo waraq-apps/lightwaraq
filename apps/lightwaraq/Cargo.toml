@@ -13,7 +13,7 @@ workspace = true
 default = ["denoise"]
 denoise = ["lightwaraq-engine/denoise"]
 rawnind-model = ["denoise", "lightwaraq-engine/rawnind-model"]
-# Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
+# Open HEIC/HEIF photos (the optional waraq-heif crate). Not default so distributors choose
 # it (HEVC patents); build with `--features heif` to include it.
 heif = ["lightwaraq-codecs/heif"]
 
@@ -58,7 +58,7 @@ objc2-foundation = { workspace = true }
 lightwaraq-testkit = { workspace = true }
 
 [target.'cfg(windows)'.dependencies]
-craft-update = { workspace = true }
+waraq-update = { workspace = true }
 # the explicit Nightly AppUserModelID, before any window exists (`process_identity`)
 winsafe = { version = "0.0.29", features = ["shell"] }
 # the colour profile of the monitor showing the window (`win_screen_profile`)

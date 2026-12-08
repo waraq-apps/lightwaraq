@@ -9,7 +9,7 @@ description = "LightWaraq color (L0)"
 workspace = true
 
 [dependencies]
-craft-color-transform = { workspace = true }
+waraq-color-transform = { workspace = true }
 serde = { workspace = true }
 lightwaraq-geom = { workspace = true }
 

@@ -11,4 +11,4 @@ workspace = true
 [dependencies]
 lightwaraq-develop = { workspace = true }
 lightwaraq-geom = { workspace = true }
-craft-xml = { workspace = true }
+waraq-xml = { workspace = true }

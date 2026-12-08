@@ -1,9 +1,9 @@
-//! DNG OpcodeList1/2/3 execution, backed by `craft_develop::sensor::opcodes`.
+//! DNG OpcodeList1/2/3 execution, backed by `waraq_develop::sensor::opcodes`.
 
 use crate::Rgb32f;
 
-pub use craft_develop::sensor::opcodes::{apply_list, is_applied};
-pub use craft_raw::opcodes::{Area, Opcode, OpcodeLists, WR2_LEN, applied_ops, parse_list, wr2_factor, write_list};
+pub use waraq_develop::sensor::opcodes::{apply_list, is_applied};
+pub use waraq_raw::opcodes::{Area, Opcode, OpcodeLists, WR2_LEN, applied_ops, parse_list, wr2_factor, write_list};
 
 #[cfg(test)]
 use crate::Cfa;
@@ -20,16 +20,16 @@ pub(crate) fn max_radius(cx: f64, cy: f64, w: f64, h: f64) -> f64 {
 
 pub fn apply_list3(list: &[Opcode], img: &mut Rgb32f) {
     let mut waraq = crate::bridge::take_waraq_rgb32f(img);
-    craft_develop::sensor::opcodes::apply_list3(list, &mut waraq);
+    waraq_develop::sensor::opcodes::apply_list3(list, &mut waraq);
     crate::bridge::put_waraq_rgb32f(img, waraq);
 }
 
 pub fn warp_rectilinear(img: &Rgb32f, planes: &[[f64; 6]], center: [f64; 2]) -> Rgb32f {
-    crate::bridge::from_shared_rgb32f(craft_develop::sensor::opcodes::warp_rectilinear(&crate::bridge::to_shared_rgb32f(img), planes, center))
+    crate::bridge::from_shared_rgb32f(waraq_develop::sensor::opcodes::warp_rectilinear(&crate::bridge::to_shared_rgb32f(img), planes, center))
 }
 
 pub fn warp_rectilinear2(img: &Rgb32f, planes: &[[f64; WR2_LEN]], center: [f64; 2], reciprocal: bool) -> Rgb32f {
-    crate::bridge::from_shared_rgb32f(craft_develop::sensor::opcodes::warp_rectilinear2(
+    crate::bridge::from_shared_rgb32f(waraq_develop::sensor::opcodes::warp_rectilinear2(
         &crate::bridge::to_shared_rgb32f(img),
         planes,
         center,

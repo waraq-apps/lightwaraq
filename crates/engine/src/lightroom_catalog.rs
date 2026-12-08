@@ -431,11 +431,11 @@ fn decode_compressed(bytes: &[u8], what: &str) -> Result<String, String> {
 }
 
 // SQLite file format §4: validate the live checksum chain in constant space, then overlay
-// only its last committed prefix (shared in craft-sqlite). The forensic timeline materializes
+// only its last committed prefix (shared in waraq-sqlite). The forensic timeline materializes
 // EVERY historical database snapshot; it must never be used to validate a large, actively used
 // catalog.
 fn committed_wal_len(main: &[u8], wal: &[u8]) -> Result<usize, String> {
-    craft_sqlite::wal::committed_prefix_len(main, wal).map_err(String::from)
+    waraq_sqlite::wal::committed_prefix_len(main, wal).map_err(String::from)
 }
 
 /// Where a root folder is when its `absolutePath` isn't a folder here (the catalog came from

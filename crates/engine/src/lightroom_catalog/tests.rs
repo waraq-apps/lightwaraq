@@ -1230,7 +1230,7 @@ fn deferred_auto_tone_sentinels_never_become_real_slider_values() {
     assert_eq!(partial["light"]["contrast"], -100.0);
 }
 
-/// SQLite WAL checksum (file format §4.2) for building fixtures; the reader is craft-sqlite's.
+/// SQLite WAL checksum (file format §4.2) for building fixtures; the reader is waraq-sqlite's.
 fn wal_checksum(bytes: &[u8], big: bool, mut sum: (u32, u32)) -> (u32, u32) {
     for pair in bytes.as_chunks::<8>().0 {
         let first = [pair[0], pair[1], pair[2], pair[3]];

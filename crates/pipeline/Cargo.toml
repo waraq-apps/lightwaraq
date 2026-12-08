@@ -9,12 +9,12 @@ description = "LightWaraq develop pipeline: scene-referred, float, resolution in
 workspace = true
 
 [dependencies]
-craft-cms-profile = { workspace = true }
-craft-color = { workspace = true }
-craft-color-transform = { workspace = true }
-craft-develop = { workspace = true }
-craft-develop-model = { workspace = true }
-craft-geom = { workspace = true }
+waraq-cms-profile = { workspace = true }
+waraq-color = { workspace = true }
+waraq-color-transform = { workspace = true }
+waraq-develop = { workspace = true }
+waraq-develop-model = { workspace = true }
+waraq-geom = { workspace = true }
 lightwaraq-geom = { workspace = true }
 lightwaraq-color = { workspace = true }
 lightwaraq-raster = { workspace = true }
@@ -28,5 +28,5 @@ serde = { workspace = true }
 dhat = { workspace = true }
 lightwaraq-scenes = { workspace = true }
 proptest = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 serde_json = { workspace = true }

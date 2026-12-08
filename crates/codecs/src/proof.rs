@@ -12,9 +12,9 @@
 //! - Each entry carries a gamut flag: how far the relative-colorimetric round trip moved the colour.
 //!
 //! Sources: ICC.1:2022 (rendering intents, media white point, absolute colorimetric scaling);
-//! the transforms are `craft-cms`'s. Own design otherwise.
+//! the transforms are `waraq-cms`'s. Own design otherwise.
 
-use craft_cms::{ColorSpace, Intent, Profile, Transform, TransformOptions};
+use waraq_cms::{ColorSpace, Intent, Profile, Transform, TransformOptions};
 use lightwaraq_color::{D50, D65, REC2020, bradford};
 
 use crate::display::MAX_PROFILE_BYTES;

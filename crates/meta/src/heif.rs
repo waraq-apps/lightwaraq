@@ -1,16 +1,16 @@
 //! HEIF, HEIC and AVIF metadata through the shared decoder-independent item reader.
 use crate::Embedded;
-pub use craft_heif::items::is_heif;
+pub use waraq_heif::items::is_heif;
 
 /// EXIF and XMP of the primary image, or empty metadata when no readable items exist.
 pub fn metadata(bytes: &[u8]) -> Embedded {
-    let (exif, xmp) = craft_heif::items::read(bytes).unwrap_or_default();
+    let (exif, xmp) = waraq_heif::items::read(bytes).unwrap_or_default();
     Embedded { exif, xmp, ..Default::default() }
 }
 
 /// Whether any HEIF metadata item contains location; uncertain items count as location.
 pub(crate) fn embeds_location(bytes: &[u8]) -> Option<bool> {
-    use craft_heif::items::{Kind, exif_tiff, scan};
+    use waraq_heif::items::{Kind, exif_tiff, scan};
     let scan = scan(bytes).ok()?;
     if !scan.complete() {
         return Some(true);
@@ -40,7 +40,7 @@ pub(crate) fn embeds_location(bytes: &[u8]) -> Option<bool> {
 /// IFD pointer whose directory can't be read counts too, and so does any directory the reader
 /// couldn't read in full: an entry past its entry limit can be the GPS pointer.
 fn exif_has_location(tiff: &[u8]) -> bool {
-    use craft_tiff::{ParseOptions, Tiff, tags as t};
+    use waraq_tiff::{ParseOptions, Tiff, tags as t};
     let Ok((parsed, complete)) = Tiff::parse_with_status(tiff, &ParseOptions::default()) else { return true };
     if !complete {
         return true;
@@ -65,7 +65,7 @@ mod upstream_tests {
     use super::*;
     // the whole routing, not just this module: a HEIC must reach the HEIF branch of `embedded`
     use crate::embedded;
-    use craft_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value, tags as t};
+    use waraq_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value, tags as t};
 
     /// One box: its own size, its four-letter kind, then its payload.
     fn bx(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
@@ -257,14 +257,14 @@ mod upstream_tests {
         assert!(embedded(&lying).exif.is_none());
     }
 
-    /// The real container writer of `craft-heif`, so the reader is proved against the layout
+    /// The real container writer of `waraq-heif`, so the reader is proved against the layout
     /// a HEIF encoder produces and not only against this module's own test builder.
     #[test]
     fn a_synthetic_heif_file_carries_its_exif() {
         let tiff = iphone_exif("2026:10:18 13:00:00", "-05:00");
-        let mut spec = craft_heif::testdata::Spec::new(64, 64, &|x, _| [x as u16 * 4, 0, 0]);
+        let mut spec = waraq_heif::testdata::Spec::new(64, 64, &|x, _| [x as u16 * 4, 0, 0]);
         spec.exif = Some(tiff.clone());
-        let file = craft_heif::testdata::build(&spec);
+        let file = waraq_heif::testdata::build(&spec);
         assert!(is_heif(&file));
         assert_eq!(embedded(&file).exif.as_deref(), Some(tiff.as_slice()));
         assert_eq!(crate::extract(&file).capture_time.map(|d| d.to_iso()).as_deref(), Some("2026-10-18T13:00:00-05:00"));
@@ -274,7 +274,7 @@ mod upstream_tests {
 #[cfg(test)]
 #[allow(clippy::arithmetic_side_effects, clippy::indexing_slicing, dead_code)]
 mod location_tests {
-    use craft_heif::items::MAX_ITEM;
+    use waraq_heif::items::MAX_ITEM;
     fn bx(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
         let mut v = ((payload.len() + 8) as u32).to_be_bytes().to_vec();
         v.extend_from_slice(kind);
@@ -517,7 +517,7 @@ mod location_tests {
     /// (#4315 review).
     #[test]
     fn a_lone_gps_latitude_in_a_thumbnail_is_seen() {
-        use craft_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value, tags as t};
+        use waraq_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value, tags as t};
         let tiff = |gps: Option<IfdBuilder>| {
             let mut ifd0 = IfdBuilder::new();
             ifd0.set(t::MODEL, Value::Ascii("Thumbnail".into()));

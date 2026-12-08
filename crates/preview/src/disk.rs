@@ -516,9 +516,9 @@ pub fn encode_jpeg(img: &Rgba8) -> Option<Vec<u8>> {
     for p in &img.data {
         rgb.extend_from_slice(&p[..3]);
     }
-    let ic_img = craft_image_codecs::Image::from_u8(img.width as u32, img.height as u32, craft_image_codecs::ChannelLayout::Rgb, rgb).ok()?;
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: QUALITY, jpeg_chroma_subsampling: true, ..Default::default() };
-    craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Jpeg, &opts).ok()
+    let ic_img = waraq_image_codecs::Image::from_u8(img.width as u32, img.height as u32, waraq_image_codecs::ChannelLayout::Rgb, rgb).ok()?;
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: QUALITY, jpeg_chroma_subsampling: true, ..Default::default() };
+    waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Jpeg, &opts).ok()
 }
 
 /// How much of a cached file [`DiskCache::dims`] reads: the JPEG headers this cache writes come
@@ -566,13 +566,13 @@ pub fn jpeg_dims(bytes: &[u8]) -> Option<(usize, usize)> {
 
 /// Decode a cached thumbnail (see [`encode_jpeg`]).
 pub fn decode_jpeg(bytes: &[u8]) -> Option<Rgba8> {
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, bytes, &craft_image_codecs::DecodeOptions::default()).ok()?;
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Jpeg, bytes, &waraq_image_codecs::DecodeOptions::default()).ok()?;
     let (w, h) = (img.width() as usize, img.height() as usize);
     let px = img.as_u8()?;
     let data = match img.layout() {
-        craft_image_codecs::ChannelLayout::Gray => px.iter().take(w * h).map(|&y| [y, y, y, 255]).collect(),
-        craft_image_codecs::ChannelLayout::Rgb => px.as_chunks::<3>().0.iter().take(w * h).map(|c| [c[0], c[1], c[2], 255]).collect(),
-        craft_image_codecs::ChannelLayout::Rgba => px.as_chunks::<4>().0.iter().take(w * h).copied().collect(),
+        waraq_image_codecs::ChannelLayout::Gray => px.iter().take(w * h).map(|&y| [y, y, y, 255]).collect(),
+        waraq_image_codecs::ChannelLayout::Rgb => px.as_chunks::<3>().0.iter().take(w * h).map(|c| [c[0], c[1], c[2], 255]).collect(),
+        waraq_image_codecs::ChannelLayout::Rgba => px.as_chunks::<4>().0.iter().take(w * h).copied().collect(),
         _ => return None,
     };
     Some(Rgba8 { width: w, height: h, data })

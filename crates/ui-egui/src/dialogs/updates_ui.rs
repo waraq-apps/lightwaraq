@@ -9,9 +9,9 @@ use serde_json::Value;
 use crate::LightwaraqApp;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::dialog::{CheckResultDialog, CheckResultResponse};
+use waraq_update::dialog::{CheckResultDialog, CheckResultResponse};
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::updater::{Action, Status, Updater};
+use waraq_update::updater::{Action, Status, Updater};
 
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
@@ -209,7 +209,7 @@ mod tests {
     /// repaint goes to another context. The test fails when the launcher manages this copy or
     /// when the answered offer opens no prompt.
     #[cfg(not(target_arch = "wasm32"))]
-    fn offer_and_wait(updater: &mut Updater, release: craft_update::Release) {
+    fn offer_and_wait(updater: &mut Updater, release: waraq_update::Release) {
         let ctx = egui::Context::default();
         let (answered, wait) = std::sync::mpsc::channel();
         ctx.set_repaint_observer(move |info| {
@@ -233,9 +233,9 @@ mod tests {
     fn startup_prompt_shows_and_closes() {
         let mut app = LightwaraqApp::new(Session::new(), Default::default());
         let ctx = egui::Context::default();
-        let release = craft_update::Release {
+        let release = waraq_update::Release {
             tag: "v99.0.0".into(),
-            version: craft_update::parse_version("99.0.0"),
+            version: waraq_update::parse_version("99.0.0"),
             name: "LightWaraq 99.0.0".into(),
             html_url: "https://github.com/waraq-apps/lightwaraq/releases/tag/v99.0.0".into(),
             ..Default::default()

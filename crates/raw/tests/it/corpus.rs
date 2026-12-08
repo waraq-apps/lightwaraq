@@ -22,7 +22,7 @@ const KNOWN_UNSUPPORTED: &[&str] = &[
     "cr3-",                       // Unverified CRX coding variants; exact supported cases live in cr3_corpus.rs.
     "-he.nef",                    // Nikon High Efficiency (HE / HE★) NEF, issue #193
     "sraw",                       // Canon sRAW / mRAW
-    "crw-canon-powershot-g5.crw", // Canon PowerShot G5 CRW: entropy coding anomaly (craft-libs crates/crw/clean-room/02-crw-format.md §4)
+    "crw-canon-powershot-g5.crw", // Canon PowerShot G5 CRW: entropy coding anomaly (waraq-libs crates/crw/clean-room/02-crw-format.md §4)
 ];
 
 #[test]
@@ -626,7 +626,7 @@ fn corpus_sony_16x9_crops() {
         let c = img.crop;
         assert_eq!((c.x, c.y, c.width, c.height), (x, y, w, h), "{name}: crop");
         let jpeg = embedded_preview(&bytes).unwrap_or_else(|| panic!("{name}: no preview"));
-        let (jw, jh) = craft_image_codecs::probe_size(&jpeg).unwrap();
+        let (jw, jh) = waraq_image_codecs::probe_size(&jpeg).unwrap();
         let (aspect, preview) = (c.width as f64 / c.height as f64, jw as f64 / jh as f64);
         assert!((aspect / preview - 1.0).abs() < 0.02, "{name}: crop aspect {aspect} vs camera JPEG {preview}");
         seen += 1;
@@ -717,7 +717,7 @@ fn corpus_sony_lens_tables_become_opcodes() {
 
 /// The embedded JPEG as linear RGB, reduced to `gw × gh` cells.
 fn jpeg_cells(jpeg: &[u8], gw: usize, gh: usize) -> Vec<[f64; 3]> {
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, jpeg, &craft_image_codecs::DecodeOptions::default()).unwrap();
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Jpeg, jpeg, &waraq_image_codecs::DecodeOptions::default()).unwrap();
     let (w, h) = (img.width() as usize, img.height() as usize);
     let px = img.as_u8().unwrap();
     let (mut sum, mut n) = (vec![[0f64; 3]; gw * gh], vec![0f64; gw * gh]);
@@ -1373,7 +1373,7 @@ fn a7cr_enabled_distortion_agrees_in_header_full_and_dng() {
         let Some(mut bytes) = pinned_sony(&root, name) else { continue };
         let original = probe_info(&bytes).unwrap();
         assert!(original.opcodes.list3.is_empty(), "Off files must remain uncorrected");
-        let tiff = craft_tiff::Tiff::parse(&bytes).unwrap();
+        let tiff = waraq_tiff::Tiff::parse(&bytes).unwrap();
         let at = tiff.find(0x7036).unwrap().offset as usize;
         let mut enabled = Vec::new();
         tiff.order.put_u16(&mut enabled, 17);

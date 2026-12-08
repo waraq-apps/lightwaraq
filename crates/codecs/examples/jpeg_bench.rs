@@ -62,7 +62,7 @@ fn main() {
                 .collect::<Vec<_>>()
         };
         println!(
-            "{w}x{h} {sub:?} q90: craft-jpeg {t_ours:.0} ms, {} KB, PSNR {:.2} dB | jpeg-encoder {t_theirs:.0} ms, {} KB, PSNR {:.2} dB",
+            "{w}x{h} {sub:?} q90: waraq-jpeg {t_ours:.0} ms, {} KB, PSNR {:.2} dB | jpeg-encoder {t_theirs:.0} ms, {} KB, PSNR {:.2} dB",
             ours.len() / 1024,
             psnr(&rgb, &dec(&ours)),
             theirs.len() / 1024,

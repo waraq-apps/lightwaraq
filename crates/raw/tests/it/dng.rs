@@ -1,8 +1,8 @@
 //! Synthetic DNG round trips: every storage variant we decode is written with our own TIFF writer (and LJ92
 //! encoder) and must decode bit-exactly.
 
-use craft_tiff::tags::{self as t, compression, photometric};
-use craft_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter, Value};
+use waraq_tiff::tags::{self as t, compression, photometric};
+use waraq_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter, Value};
 use lightwaraq_color::{D65, Mat3, Xy};
 use lightwaraq_raw::opcodes::{Area, Opcode};
 use lightwaraq_raw::{
@@ -120,7 +120,7 @@ fn writer_camera_identity_tags_roundtrip() {
         raw.metadata.model = model.map(str::to_owned);
         for order in [ByteOrder::Little, ByteOrder::Big] {
             let bytes = write_dng(&raw, &DngWriteOptions { compression: DngCompression::Uncompressed, order, xmp: None }).unwrap();
-            let tiff = craft_tiff::Tiff::parse(&bytes).unwrap();
+            let tiff = waraq_tiff::Tiff::parse(&bytes).unwrap();
             let ifd = &tiff.ifds[0];
             assert_eq!(ifd.value(t::UNIQUE_CAMERA_MODEL), Some(&Value::Ascii(unique.into())), "{make:?} / {model:?}, {order:?}");
             for (tag, original) in [(t::MAKE, make), (t::MODEL, model)] {
@@ -632,7 +632,7 @@ fn malformed_profile_look_tags_are_ignored() {
 /// Lossless JPEG XL codestream of `px` (`w × h × cpp` interleaved), 16-bit unless `eight`.
 fn jxl_encode(px: &[u16], w: usize, h: usize, cpp: usize, eight: bool) -> Vec<u8> {
     if cpp == 1 {
-        // craft-jxl's public image encoder deliberately widens Gray to RGB. DNG RAW tiles need
+        // waraq-jxl's public image encoder deliberately widens Gray to RGB. DNG RAW tiles need
         // a genuine single-plane codestream, so use jixel's grayscale encoder for these fixtures.
         let config = jixel::EncodeConfig::default().with_lossless(true);
         let u8_buf: Vec<u8> = if eight { px.iter().map(|&v| v as u8).collect() } else { Vec::new() };
@@ -642,12 +642,12 @@ fn jxl_encode(px: &[u16], w: usize, h: usize, cpp: usize, eight: bool) -> Vec<u8
             jixel::encode_image_gray_16bit(px, w, h, &config).unwrap()
         };
     }
-    let layout = craft_jxl::Layout::Rgb;
+    let layout = waraq_jxl::Layout::Rgb;
     let u8_buf: Vec<u8> = if eight { px.iter().map(|&v| v as u8).collect() } else { Vec::new() };
-    let samples = if eight { craft_jxl::Samples::U8(&u8_buf) } else { craft_jxl::Samples::U16(px) };
-    let img = craft_jxl::ImageRef { width: w as u32, height: h as u32, layout, samples };
-    let opts = craft_jxl::EncodeOptions { lossless: true, ..Default::default() };
-    craft_jxl::encode(&img, opts, &craft_jxl::Metadata::default()).unwrap()
+    let samples = if eight { waraq_jxl::Samples::U8(&u8_buf) } else { waraq_jxl::Samples::U16(px) };
+    let img = waraq_jxl::ImageRef { width: w as u32, height: h as u32, layout, samples };
+    let opts = waraq_jxl::EncodeOptions { lossless: true, ..Default::default() };
+    waraq_jxl::encode(&img, opts, &waraq_jxl::Metadata::default()).unwrap()
 }
 
 /// The encoder may return an ISO-BMFF container for a level-10 codestream. Extract its `jxlc`
@@ -805,7 +805,7 @@ fn jpeg_xl_tiles_beyond_their_decode_budget_are_errors() {
     let (w, h) = (512, 512);
     let grey: Vec<u16> = (0..w * h).map(|i| ((i % w) * 97 + (i / w) * 31) as u16 & 0x0fff).collect();
     let with_alpha: Vec<u16> = grey.iter().flat_map(|&v| [v, 4095 - v]).collect();
-    // The public craft-jxl image encoder widens GrayAlpha to RGBA. This budget fixture
+    // The public waraq-jxl image encoder widens GrayAlpha to RGBA. This budget fixture
     // specifically needs two encoded planes, not a four-plane layout mismatch.
     let config = jixel::EncodeConfig::default().with_lossless(true);
     let tile = jixel::encode_image_gray_alpha_16bit(&with_alpha, w, h, &config).unwrap();
@@ -1165,7 +1165,7 @@ fn legacy_lightwaraq_dng_keeps_the_sensor_anchored_pattern() {
     assert_ne!(lightwaraq_raw::dngwrite::SOFTWARE, "LightWaraq");
 }
 
-/// The DJI compatibility fix in craft-raw #2042 must reach the application decoder,
+/// The DJI compatibility fix in waraq-raw #2042 must reach the application decoder,
 /// without making a genuinely truncated raster acceptable.
 #[test]
 fn active_width_strip_count_keeps_the_full_sensor_raster() {

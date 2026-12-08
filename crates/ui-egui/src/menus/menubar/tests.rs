@@ -392,7 +392,7 @@ fn select_by_offers_exact_ratings() {
 }
 
 /// #3311: an exact-rating row is labelled apart from the "and higher" row for the same stars, through
-/// the translatable "{} only" key (its translations follow in storytold/craft-i18n).
+/// the translatable "{} only" key (its translations follow in waraq-apps/waraq-i18n).
 #[test]
 fn select_by_exact_rating_rows_are_labelled_apart_from_and_higher() {
     fn label_of(nodes: &[MenuNode], want: &serde_json::Value) -> Option<String> {

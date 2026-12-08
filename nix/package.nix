@@ -5,7 +5,7 @@
 #
 # Kept in step with the release workflow (.github/workflows/release.yml) and packaging/env.sh:
 #   * `Cargo.lock` drives the dependencies (`cargoLock`), so there is no vendorHash to bump. The git
-#     source (storytold/craft-libs) is fetched at the revision the lock file pins;
+#     source (waraq-apps/waraq-libs) is fetched at the revision the lock file pins;
 #   * `EXTRA_FONTS_DIR` embeds the CJK fonts from storytold/craft-fonts (the `extra-fonts`
 #     flake input); without it everything builds and runs, but Japanese and Chinese text have no glyphs;
 #   * the desktop file, hicolor icons and AppStream metadata are the same files the .deb/.rpm ship
@@ -106,7 +106,7 @@ rustPlatform.buildRustPackage {
 
   cargoLock = {
     lockFile = root + "/Cargo.lock";
-    # The git dependency (storytold/craft-libs) is pinned by revision in Cargo.lock.
+    # The git dependency (waraq-apps/waraq-libs) is pinned by revision in Cargo.lock.
     allowBuiltinFetchGit = true;
   };
 

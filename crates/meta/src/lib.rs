@@ -23,21 +23,21 @@ pub mod mrw;
 mod psd;
 mod xmp;
 
-pub use craft_metadata::DateTime;
-pub use craft_metadata::cr3;
-pub use craft_metadata::{Embedded, jpeg_segments, png_chunks, webp_chunks};
-pub use craft_metadata::{Flash, Gps, RegionKind};
-pub use craft_metadata::{GpxError, Match, TrackPoint, Tracklog, parse_gpx};
-pub use craft_metadata::{TagRow, tag_rows};
+pub use waraq_metadata::DateTime;
+pub use waraq_metadata::cr3;
+pub use waraq_metadata::{Embedded, jpeg_segments, png_chunks, webp_chunks};
+pub use waraq_metadata::{Flash, Gps, RegionKind};
+pub use waraq_metadata::{GpxError, Match, TrackPoint, Tracklog, parse_gpx};
+pub use waraq_metadata::{TagRow, tag_rows};
 
 /// Collect all EXIF/TIFF tag rows from a file (including PSD/PSB and HEIF containers).
 pub fn file_tag_rows(bytes: &[u8]) -> Vec<TagRow> {
     if bytes.starts_with(b"8BPS") || heif::is_heif(bytes) {
         let Some(exif) = embedded(bytes).exif else { return Vec::new() };
         let data = strip_exif_header(&exif);
-        return craft_tiff::Tiff::parse(data).map(|t| tag_rows(&t)).unwrap_or_default();
+        return waraq_tiff::Tiff::parse(data).map(|t| tag_rows(&t)).unwrap_or_default();
     }
-    craft_metadata::file_tag_rows(bytes)
+    waraq_metadata::file_tag_rows(bytes)
 }
 
 /// Sniff the container and collect its metadata blocks. Unknown containers yield an empty result.
@@ -48,7 +48,7 @@ pub fn embedded(bytes: &[u8]) -> Embedded {
     if heif::is_heif(bytes) {
         return heif::metadata(bytes);
     }
-    craft_metadata::embedded(bytes)
+    waraq_metadata::embedded(bytes)
 }
 pub use exif::{from_tiff, read_exif, strip_exif_header, try_read_exif, try_read_exif_with, write_exif};
 pub use focus::FocusPoint;
@@ -67,11 +67,11 @@ pub struct MergeRules<'a> {
 
 /// Merge `fresh` into `existing` following `rules`.
 pub fn merge_xmp(existing: &str, fresh: &str, rules: MergeRules) -> Result<String, XmpError> {
-    let namespaces = [craft_metadata::XmpNamespace { prefix: "lc", uri: LC_NS }];
-    craft_metadata::merge_xmp(
+    let namespaces = [waraq_metadata::XmpNamespace { prefix: "lc", uri: LC_NS }];
+    waraq_metadata::merge_xmp(
         existing,
         fresh,
-        craft_metadata::MergeRules { owned: rules.owned, owned_if_present: rules.owned_if_present, namespaces: &namespaces },
+        waraq_metadata::MergeRules { owned: rules.owned, owned_if_present: rules.owned_if_present, namespaces: &namespaces },
     )
 }
 
@@ -640,11 +640,11 @@ mod tests {
                 j.extend(payload);
             };
             // orientation 6, 6000 × 4000 as stored
-            let mut ifd0 = craft_tiff::IfdBuilder::new();
-            ifd0.set(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![6000]));
-            ifd0.set(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![4000]));
-            ifd0.set(craft_tiff::tags::ORIENTATION, craft_tiff::Value::Short(vec![6]));
-            let sample_exif = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[ifd0]).unwrap();
+            let mut ifd0 = waraq_tiff::IfdBuilder::new();
+            ifd0.set(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![6000]));
+            ifd0.set(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![4000]));
+            ifd0.set(waraq_tiff::tags::ORIENTATION, waraq_tiff::Value::Short(vec![6]));
+            let sample_exif = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[ifd0]).unwrap();
             seg([b"Exif\0\0".as_slice(), &sample_exif].concat());
             seg([b"http://ns.adobe.com/xap/1.0/\0".as_slice(), packet.as_bytes()].concat());
             j.extend([0xff, 0xd9]);
@@ -690,10 +690,10 @@ mod tests {
         assert!(near(m.regions[0].rect, DRAWN), "{:?}", m.regions[0].rect);
         assert_eq!(try_extract(&j).unwrap().regions, m.regions);
         // a TIFF-based file: the whole file is the Exif block, with the XMP in its first IFD
-        let mut ifd0 = craft_tiff::IfdBuilder::new();
-        ifd0.set(craft_tiff::tags::ORIENTATION, craft_tiff::Value::Short(vec![6]));
-        ifd0.set(craft_tiff::tags::XMP, craft_tiff::Value::Byte(packet.into_bytes()));
-        let m = extract(&craft_tiff::TiffWriter::default().write(&[ifd0]).unwrap());
+        let mut ifd0 = waraq_tiff::IfdBuilder::new();
+        ifd0.set(waraq_tiff::tags::ORIENTATION, waraq_tiff::Value::Short(vec![6]));
+        ifd0.set(waraq_tiff::tags::XMP, waraq_tiff::Value::Byte(packet.into_bytes()));
+        let m = extract(&waraq_tiff::TiffWriter::default().write(&[ifd0]).unwrap());
         assert_eq!((m.orientation, m.width, m.height), (Some(Orientation::Rotate90), Some(4000), Some(6000)));
         assert!(near(m.regions[0].rect, DRAWN), "TIFF: {:?}", m.regions[0].rect);
     }
@@ -705,14 +705,14 @@ mod tests {
     fn an_orientation_only_the_xmp_states_turns_no_regions() {
         // 6000 × 4000 in the Exif, and no orientation
         let size_ifd = || {
-            let mut sub = craft_tiff::IfdBuilder::new();
-            sub.set(craft_tiff::tags::PIXEL_X_DIMENSION, craft_tiff::Value::Long(vec![6000]));
-            sub.set(craft_tiff::tags::PIXEL_Y_DIMENSION, craft_tiff::Value::Long(vec![4000]));
+            let mut sub = waraq_tiff::IfdBuilder::new();
+            sub.set(waraq_tiff::tags::PIXEL_X_DIMENSION, waraq_tiff::Value::Long(vec![6000]));
+            sub.set(waraq_tiff::tags::PIXEL_Y_DIMENSION, waraq_tiff::Value::Long(vec![4000]));
             sub
         };
-        let mut exif_ifd0 = craft_tiff::IfdBuilder::new();
-        exif_ifd0.set_child(craft_tiff::tags::EXIF_IFD, size_ifd());
-        let exif = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[exif_ifd0]).unwrap();
+        let mut exif_ifd0 = waraq_tiff::IfdBuilder::new();
+        exif_ifd0.set_child(waraq_tiff::tags::EXIF_IFD, size_ifd());
+        let exif = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[exif_ifd0]).unwrap();
         let packet = regions_packet(6000, 4000, "")
             .replace(r#"rdf:about="""#, r#"rdf:about="" xmlns:tiff="http://ns.adobe.com/tiff/1.0/" tiff:Orientation="6""#);
         let mut j = vec![0xff, 0xd8];
@@ -731,10 +731,10 @@ mod tests {
         assert!(near(m.regions[0].rect, DRAWN), "turned by an orientation the Exif doesn't state: {:?}", m.regions[0].rect);
         assert_eq!(try_extract(&j).unwrap().regions, m.regions);
         // a TIFF-based file: the first IFD has no orientation, its XMP (tag 700) has
-        let mut ifd0 = craft_tiff::IfdBuilder::new();
-        ifd0.set(craft_tiff::tags::XMP, craft_tiff::Value::Byte(packet.into_bytes()));
-        ifd0.set_child(craft_tiff::tags::EXIF_IFD, size_ifd());
-        let m = extract(&craft_tiff::TiffWriter::default().write(&[ifd0]).unwrap());
+        let mut ifd0 = waraq_tiff::IfdBuilder::new();
+        ifd0.set(waraq_tiff::tags::XMP, waraq_tiff::Value::Byte(packet.into_bytes()));
+        ifd0.set_child(waraq_tiff::tags::EXIF_IFD, size_ifd());
+        let m = extract(&waraq_tiff::TiffWriter::default().write(&[ifd0]).unwrap());
         assert_eq!(m.orientation, Some(Orientation::Rotate90));
         assert!(near(m.regions[0].rect, DRAWN), "TIFF: {:?}", m.regions[0].rect);
     }

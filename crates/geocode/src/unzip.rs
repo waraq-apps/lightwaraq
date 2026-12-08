@@ -1,6 +1,6 @@
 //! Read the city-list entry from a GeoNames ZIP within a caller-owned output limit.
 
-use craft_zip::{Archive, Limits};
+use waraq_zip::{Archive, Limits};
 
 use crate::GeocodeError;
 
@@ -47,8 +47,8 @@ pub fn extract(zip: &[u8], name: &str, max: usize) -> Result<Vec<u8>, GeocodeErr
 /// gives an empty archive, which [`extract`] refuses.
 #[doc(hidden)]
 pub fn make(name: &str, data: &[u8]) -> Vec<u8> {
-    let mut writer = craft_zip::Writer::new();
-    if writer.add(name, data, craft_zip::Compression::Deflated).is_err() {
+    let mut writer = waraq_zip::Writer::new();
+    if writer.add(name, data, waraq_zip::Compression::Deflated).is_err() {
         return Vec::new();
     }
     writer.finish().unwrap_or_default()
@@ -57,7 +57,7 @@ pub fn make(name: &str, data: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_zip::{Compression, Writer};
+    use waraq_zip::{Compression, Writer};
 
     #[test]
     fn round_trip_and_junk() {

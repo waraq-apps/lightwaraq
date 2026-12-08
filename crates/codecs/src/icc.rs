@@ -1,8 +1,8 @@
-//! ICC profiles: parsing (via `craft-cms`), matrix/TRC extraction, CMS fallback for LUT/CMYK profiles,
+//! ICC profiles: parsing (via `waraq-cms`), matrix/TRC extraction, CMS fallback for LUT/CMYK profiles,
 //! and writing matrix/TRC profiles for export embedding.
 
 use crate::space::{NamedSpace, Trc, rgb_to_xyz_d50};
-use craft_cms::{Builtin, ColorSpace, Curve, Intent, Pcs, Profile, Transform, TransformOptions};
+use waraq_cms::{Builtin, ColorSpace, Curve, Intent, Pcs, Profile, Transform, TransformOptions};
 use lightwaraq_color::{D50, Mat3, RgbSpace, bradford};
 use serde::{Deserialize, Serialize};
 
@@ -132,7 +132,7 @@ pub fn write_matrix_trc(space: &RgbSpace, trc: &Trc) -> Vec<u8> {
     };
     p.copyright = "No copyright, use freely".to_string();
     let encoded = p.with_encoded_bytes();
-    craft_cms::normalize_for_embedding(encoded.to_bytes().to_vec())
+    waraq_cms::normalize_for_embedding(encoded.to_bytes().to_vec())
 }
 
 /// A profile for one of the well-known spaces with its standard curve.

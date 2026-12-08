@@ -1,6 +1,6 @@
 //! Scene-linear preparation: white balance + exposure, and the spatial planes the per-pixel stage
 //! needs (edge-aware base layer for highlights/shadows, clarity/texture bands, dehaze veil),
-//! backed by `craft_develop::local`.
+//! backed by `waraq_develop::local`.
 
 use std::sync::Arc;
 
@@ -12,7 +12,7 @@ use lightwaraq_raster::{Plane, Rgb32f, par_join};
 use crate::geometry::Frame;
 use crate::{Prepared, Quality, SourceInfo, masks, timed};
 
-pub use craft_develop::local::{
+pub use waraq_develop::local::{
     AIRLIGHT_STEP, BASE_COARSE_STEP, BASE_DETAIL, BASE_DETAIL_MAX, BASE_EPS, BaseKey, CHROMA_SIGMA, CLARITY_EPS, NRC_SAMPLES, NrColor, NrLum,
     NrcNoise, NrcParams, NrcPass, PlaneSigmas, SHARPEN_SIGMA_MAX, SHARPEN_SIGMA_MIN, SharpenKey, airlight_of, base_detail_radius, dark_of,
     detail_scale, fit_nonneg_line, guided_fast_step, log_lum, plane_at, sharpen_gain, sharpen_sigma, texture_sigma,
@@ -49,40 +49,40 @@ fn wb_gain(img: &mut Rgb32f, info: &SourceInfo, s: &DevelopSettings, gain: f32) 
 /// Whether `s` uses the checked Bradford white-balance adaptation (`Process::V10` on) instead
 /// of the legacy matrix (V1 to V9, which stay frozen).
 pub fn checked_wb(s: &DevelopSettings) -> bool {
-    craft_develop::local::checked_wb(&crate::bridge::to_shared_settings(s))
+    waraq_develop::local::checked_wb(&crate::bridge::to_shared_settings(s))
 }
 
 /// The white-balance matrix (linear Rec.2020) for the settings, or `None` when the as-shot white
 /// is kept.
 pub fn wb_matrix_for(info: &SourceInfo, s: &DevelopSettings) -> Option<[[f32; 3]; 3]> {
-    let rebalance = |target: craft_color_transform::Xy| {
+    let rebalance = |target: waraq_color_transform::Xy| {
         let cc = info.camera_color.as_deref()?;
         lightwaraq_raw::color::rebalance(&cc.tags, cc.developed_for, crate::bridge::from_shared_xy(target)).map(crate::bridge::to_shared_mat3)
     };
-    let cb: Option<&dyn Fn(craft_color_transform::Xy) -> Option<craft_color_transform::Mat3>> =
+    let cb: Option<&dyn Fn(waraq_color_transform::Xy) -> Option<waraq_color_transform::Mat3>> =
         (info.camera_color.is_some() && info.raw && !info.relative_wb).then_some(&rebalance);
-    craft_develop::local::wb_matrix_for_with(&crate::bridge::to_shared_wb_source(info), &crate::bridge::to_shared_settings(s), cb)
+    waraq_develop::local::wb_matrix_for_with(&crate::bridge::to_shared_wb_source(info), &crate::bridge::to_shared_settings(s), cb)
 }
 
 pub fn effective_wb(info: &SourceInfo, s: &DevelopSettings) -> (f64, f64) {
-    craft_develop::local::effective_wb(&crate::bridge::to_shared_wb_source(info), &crate::bridge::to_shared_settings(s))
+    waraq_develop::local::effective_wb(&crate::bridge::to_shared_wb_source(info), &crate::bridge::to_shared_settings(s))
 }
 
 pub fn legacy_white(temp: f64, tint: f64, as_shot: (f64, f64)) -> Option<Xy> {
-    craft_develop::local::legacy_white(temp, tint, as_shot).map(crate::bridge::from_shared_xy)
+    waraq_develop::local::legacy_white(temp, tint, as_shot).map(crate::bridge::from_shared_xy)
 }
 
 pub fn legacy_to_kelvin(temp: f64, tint: f64, as_shot: (f64, f64)) -> (f64, f64) {
-    craft_develop::local::legacy_to_kelvin(temp, tint, as_shot)
+    waraq_develop::local::legacy_to_kelvin(temp, tint, as_shot)
 }
 
 pub fn kelvin_to_legacy(temp: f64, tint: f64, as_shot: (f64, f64)) -> Option<(f64, f64)> {
-    craft_develop::local::kelvin_to_legacy(temp, tint, as_shot)
+    waraq_develop::local::kelvin_to_legacy(temp, tint, as_shot)
 }
 
 pub fn normalize_wb(d: &mut DevelopSettings, info: &SourceInfo) {
     let mut waraq = crate::bridge::to_shared_settings(d);
-    craft_develop::local::normalize_wb(&mut waraq, &crate::bridge::to_shared_wb_source(info));
+    waraq_develop::local::normalize_wb(&mut waraq, &crate::bridge::to_shared_wb_source(info));
     d.wb.mode = crate::bridge::from_shared_wb_mode(waraq.wb.mode);
     d.wb.temp = waraq.wb.temp;
     d.wb.tint = waraq.wb.tint;
@@ -90,51 +90,51 @@ pub fn normalize_wb(d: &mut DevelopSettings, info: &SourceInfo) {
 }
 
 pub fn guided(p: &Plane, sigma: f32, eps: f32) -> Plane {
-    crate::bridge::from_shared_plane(craft_develop::local::guided(&crate::bridge::to_shared_plane(p), sigma, eps))
+    crate::bridge::from_shared_plane(waraq_develop::local::guided(&crate::bridge::to_shared_plane(p), sigma, eps))
 }
 
 pub fn guided_fast(p: &Plane, sigma: f32, eps: f32) -> Plane {
-    crate::bridge::from_shared_plane(craft_develop::local::guided_fast(&crate::bridge::to_shared_plane(p), sigma, eps))
+    crate::bridge::from_shared_plane(waraq_develop::local::guided_fast(&crate::bridge::to_shared_plane(p), sigma, eps))
 }
 
 pub fn median_hv(p: &Plane, r: usize) -> Plane {
-    crate::bridge::from_shared_plane(craft_develop::local::median_hv(&crate::bridge::to_shared_plane(p), r))
+    crate::bridge::from_shared_plane(waraq_develop::local::median_hv(&crate::bridge::to_shared_plane(p), r))
 }
 
 pub fn tone_base_detail(s: &DevelopSettings, px_per_long: f64) -> usize {
-    craft_develop::local::tone_base_detail(&crate::bridge::to_shared_settings(s), px_per_long)
+    waraq_develop::local::tone_base_detail(&crate::bridge::to_shared_settings(s), px_per_long)
 }
 
 pub fn tone_base(l: &Plane, sigma: f32, detail: usize, keeps_gaps: bool) -> Plane {
-    crate::bridge::from_shared_plane(craft_develop::local::tone_base(&crate::bridge::to_shared_plane(l), sigma, detail, keeps_gaps))
+    crate::bridge::from_shared_plane(waraq_develop::local::tone_base(&crate::bridge::to_shared_plane(l), sigma, detail, keeps_gaps))
 }
 
 pub fn detail_free(l: &Plane, r: usize) -> Plane {
-    crate::bridge::from_shared_plane(craft_develop::local::detail_free(&crate::bridge::to_shared_plane(l), r))
+    crate::bridge::from_shared_plane(waraq_develop::local::detail_free(&crate::bridge::to_shared_plane(l), r))
 }
 
 pub fn nr_params(s: &DevelopSettings, scale: f32) -> (Option<NrLum>, Option<NrColor>) {
-    craft_develop::local::nr_params(&crate::bridge::to_shared_settings(s), scale)
+    waraq_develop::local::nr_params(&crate::bridge::to_shared_settings(s), scale)
 }
 
 pub fn denoise(img: &mut Rgb32f, s: &DevelopSettings, scale: f32, colour_noise: Option<&crate::nrc_joint::JointNoise>) {
     let mut waraq = crate::bridge::take_waraq_rgb32f(img);
-    craft_develop::local::denoise(&mut waraq, &crate::bridge::to_shared_settings(s), scale, colour_noise);
+    waraq_develop::local::denoise(&mut waraq, &crate::bridge::to_shared_settings(s), scale, colour_noise);
     crate::bridge::put_waraq_rgb32f(img, waraq);
 }
 
 pub fn apply_nr(img: &mut Rgb32f, lum: Option<NrLum>, col: Option<NrColor>) {
     let mut waraq = crate::bridge::take_waraq_rgb32f(img);
-    craft_develop::local::apply_nr(&mut waraq, lum, col);
+    waraq_develop::local::apply_nr(&mut waraq, lum, col);
     crate::bridge::put_waraq_rgb32f(img, waraq);
 }
 
 pub fn nrc_params(s: &DevelopSettings, scale: f32) -> Option<NrcParams> {
-    craft_develop::local::nrc_params(&crate::bridge::to_shared_settings(s), scale)
+    waraq_develop::local::nrc_params(&crate::bridge::to_shared_settings(s), scale)
 }
 
 pub fn joint_colour_nr(s: &DevelopSettings) -> bool {
-    craft_develop::local::joint_colour_nr(&crate::bridge::to_shared_settings(s))
+    waraq_develop::local::joint_colour_nr(&crate::bridge::to_shared_settings(s))
 }
 
 #[derive(Clone, Default)]
@@ -157,27 +157,27 @@ impl Planes {
 }
 
 pub fn sharpen_key(s: &DevelopSettings, sigma: f32) -> SharpenKey {
-    craft_develop::local::sharpen_key(&crate::bridge::to_shared_settings(s), sigma)
+    waraq_develop::local::sharpen_key(&crate::bridge::to_shared_settings(s), sigma)
 }
 
 pub fn base_keeps_gaps(s: &DevelopSettings) -> bool {
-    craft_develop::local::base_keeps_gaps(&crate::bridge::to_shared_settings(s))
+    waraq_develop::local::base_keeps_gaps(&crate::bridge::to_shared_settings(s))
 }
 
 pub fn pixel_sharpen(s: &DevelopSettings) -> bool {
-    craft_develop::local::pixel_sharpen(&crate::bridge::to_shared_settings(s))
+    waraq_develop::local::pixel_sharpen(&crate::bridge::to_shared_settings(s))
 }
 
 pub fn base_key(s: &DevelopSettings, sigma: f32, detail: usize) -> BaseKey {
-    craft_develop::local::base_key(&crate::bridge::to_shared_settings(s), sigma, detail)
+    waraq_develop::local::base_key(&crate::bridge::to_shared_settings(s), sigma, detail)
 }
 
 pub fn sharpen_sigma_raw(s: &DevelopSettings, px_per_long: f64, native_long: f64) -> f32 {
-    craft_develop::local::sharpen_sigma_raw(&crate::bridge::to_shared_settings(s), px_per_long, native_long)
+    waraq_develop::local::sharpen_sigma_raw(&crate::bridge::to_shared_settings(s), px_per_long, native_long)
 }
 
 pub fn plane_sigmas(s: &DevelopSettings, px_per_long: f64, native_long: f64, q: Quality) -> PlaneSigmas {
-    craft_develop::local::plane_sigmas(&crate::bridge::to_shared_settings(s), px_per_long, native_long, crate::bridge::to_shared_quality(q))
+    waraq_develop::local::plane_sigmas(&crate::bridge::to_shared_settings(s), px_per_long, native_long, crate::bridge::to_shared_quality(q))
 }
 
 /// The spatial planes the per-pixel stage needs for `img` (white-balanced, before exposure),
@@ -285,5 +285,5 @@ fn frame_proxy(src: &Rgb32f, frame: &Frame, w: usize, h: usize) -> Arc<Rgb32f> {
 
 /// Airlight estimate: bright end of the dark channel.
 pub fn airlight(dark: &Plane) -> f32 {
-    craft_develop::local::airlight(&crate::bridge::to_shared_plane(dark))
+    waraq_develop::local::airlight(&crate::bridge::to_shared_plane(dark))
 }

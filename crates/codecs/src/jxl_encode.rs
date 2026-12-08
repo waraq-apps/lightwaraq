@@ -1,4 +1,4 @@
-//! JPEG XL encoder adapter to the shared `craft-jxl` codec.
+//! JPEG XL encoder adapter to the shared `waraq-jxl` codec.
 
 #[cfg(feature = "jxl")]
 use crate::encode::Samples;
@@ -66,39 +66,39 @@ impl Default for JxlOptions {
 pub fn encode_jxl(image: &EncodeImage, options: &JxlOptions, metadata: &EncodeMeta) -> Result<Vec<u8>> {
     image.validate()?;
     let layout = match image.channels {
-        1 => craft_jxl::Layout::Gray,
-        2 => craft_jxl::Layout::GrayAlpha,
-        3 => craft_jxl::Layout::Rgb,
-        4 => craft_jxl::Layout::Rgba,
+        1 => waraq_jxl::Layout::Gray,
+        2 => waraq_jxl::Layout::GrayAlpha,
+        3 => waraq_jxl::Layout::Rgb,
+        4 => waraq_jxl::Layout::Rgba,
         _ => return Err(Error::Encode(format!("unsupported channel count {}", image.channels))),
     };
     let samples = match image.samples {
-        Samples::U8(samples) => craft_jxl::Samples::U8(samples),
-        Samples::U16(samples) => craft_jxl::Samples::U16(samples),
-        Samples::F32(samples) => craft_jxl::Samples::F32(samples),
+        Samples::U8(samples) => waraq_jxl::Samples::U8(samples),
+        Samples::U16(samples) => waraq_jxl::Samples::U16(samples),
+        Samples::F32(samples) => waraq_jxl::Samples::F32(samples),
     };
-    let image = craft_jxl::ImageRef { width: image.width, height: image.height, layout, samples };
-    let options = craft_jxl::EncodeOptions {
+    let image = waraq_jxl::ImageRef { width: image.width, height: image.height, layout, samples };
+    let options = waraq_jxl::EncodeOptions {
         quality: options.quality,
         lossless: options.lossless,
         effort: match options.effort {
-            JxlEffort::Fast => craft_jxl::Effort::Fast,
-            JxlEffort::Normal => craft_jxl::Effort::Normal,
+            JxlEffort::Fast => waraq_jxl::Effort::Fast,
+            JxlEffort::Normal => waraq_jxl::Effort::Normal,
         },
         progressive: options.progressive,
         colour: match options.colour {
-            JxlColour::Srgb => craft_jxl::JxlColour::Srgb,
-            JxlColour::DisplayP3 => craft_jxl::JxlColour::DisplayP3,
-            JxlColour::Rec2020 => craft_jxl::JxlColour::Rec2020,
-            JxlColour::Rec2020Pq => craft_jxl::JxlColour::Rec2020Pq,
+            JxlColour::Srgb => waraq_jxl::JxlColour::Srgb,
+            JxlColour::DisplayP3 => waraq_jxl::JxlColour::DisplayP3,
+            JxlColour::Rec2020 => waraq_jxl::JxlColour::Rec2020,
+            JxlColour::Rec2020Pq => waraq_jxl::JxlColour::Rec2020Pq,
         },
     };
-    let metadata = craft_jxl::Metadata {
+    let metadata = waraq_jxl::Metadata {
         icc: metadata.icc.map(<[u8]>::to_vec),
         exif: metadata.exif.map(<[u8]>::to_vec),
         xmp: metadata.xmp.map(|packet| packet.as_bytes().to_vec()),
     };
-    craft_jxl::encode(&image, options, &metadata).map_err(|error| Error::Encode(error.to_string()))
+    waraq_jxl::encode(&image, options, &metadata).map_err(|error| Error::Encode(error.to_string()))
 }
 
 /// Return an encoding error when the JPEG XL codec was disabled at build time.

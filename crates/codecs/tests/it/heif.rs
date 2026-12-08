@@ -1,8 +1,8 @@
 //! HEIC/HEIF through the codec API (feature `heif`), on lossless synthetic files from
-//! `craft_heif::testdata`: an iPhone-like grid with a Display P3 profile, rotation, EXIF, a
+//! `waraq_heif::testdata`: an iPhone-like grid with a Display P3 profile, rotation, EXIF, a
 //! thumbnail and an HDR gain map; `nclx`-only colour; 10-bit; and hostile input.
 
-use craft_heif::testdata::{Prop, Spec, build};
+use waraq_heif::testdata::{Prop, Spec, build};
 use lightwaraq_codecs::*;
 
 fn grey(x: u32, y: u32) -> [u16; 3] {

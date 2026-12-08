@@ -3,7 +3,7 @@
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 /// Encode bytes as padded standard base64.
-pub use craft_mime::transfer::base64 as base64_encode;
+pub use waraq_mime::transfer::base64 as base64_encode;
 
 /// Decode padded or unpadded standard base64 (whitespace ignored). `None` on invalid input.
 pub fn base64_decode(text: &str) -> Option<Vec<u8>> {

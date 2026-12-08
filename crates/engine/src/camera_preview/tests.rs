@@ -1142,8 +1142,8 @@ fn profile_geometry_raw(scene: &Rgb32f, wb: [f32; 3]) -> RawImage {
     raw
 }
 
-fn profile_geometry_file(target: &Rgb32f, mut ifd: craft_tiff::IfdBuilder) -> Vec<u8> {
-    use craft_tiff::{TiffWriter, Value};
+fn profile_geometry_file(target: &Rgb32f, mut ifd: waraq_tiff::IfdBuilder) -> Vec<u8> {
+    use waraq_tiff::{TiffWriter, Value};
     let to_srgb = lightwaraq_color::SRGB.from_xyz().mul(&REC2020.to_xyz());
     let srgb = |v: f32| if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
     let pixels: Vec<u8> = target.data.iter().flat_map(|p| to_srgb.apply_f32(*p).map(|v| (srgb(v).clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
@@ -1176,7 +1176,7 @@ fn rejected_file_warp_cannot_reenter_as_external_geometry() {
     let mut sensor = sensor_proxy(&raw, 2, 384).unwrap();
     sensor.map_in_place(|p| transform.matrix.apply_f32(p));
     let target = profile_geometry_target(&sensor, &file_lens, Cr3Framing::IDENTITY);
-    let file = profile_geometry_file(&target, craft_tiff::IfdBuilder::new());
+    let file = profile_geometry_file(&target, waraq_tiff::IfdBuilder::new());
     let samples = |correction: Option<&lightwaraq_develop::EmbeddedLens>| {
         let samples = profile_samples(&raw, &file, file_geometry.as_ref(), correction).unwrap();
         (samples.colour, samples.tone)
@@ -1214,7 +1214,7 @@ fn configured_lens_geometry_reaches_pool_add_after_raw_decode() {
 
     // A complete, bounded uncompressed NEF: production decode reads a real Bayer strip,
     // EXIF lens identity and an embedded JPEG. No corpus or injected RawImage is involved.
-    use craft_tiff::{IfdBuilder, ImageData, TiffWriter, Value, tags};
+    use waraq_tiff::{IfdBuilder, ImageData, TiffWriter, Value, tags};
     let (w, h) = (768, 512);
     let scene = profile_geometry_scene(w, h);
     let samples: Vec<u8> = scene
@@ -1294,7 +1294,7 @@ fn assert_external_dng_vignette_contract(raw: &RawImage, sensor: &Rgb32f, lens: 
     correct_vignetting(&mut corrected, Some(&vignetted), raw.orientation);
     let mut jpeg = profile_geometry_target(&corrected, lens, Cr3Framing { scale: 0.95, offset: [0.006, -0.004] });
     jpeg.map_in_place(|p| p.map(|v| v.powf(0.7)));
-    let file = profile_geometry_file(&jpeg, craft_tiff::IfdBuilder::new());
+    let file = profile_geometry_file(&jpeg, waraq_tiff::IfdBuilder::new());
     let tags = |correction| {
         let mut opened = raw.clone();
         let (_, transform, look) = starting_colour(&mut opened, &file, None, Some(correction));
@@ -1390,7 +1390,7 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
     let lens = crate::lens_profiles::lookup(&db, &metadata, 384.0, 256.0, raw.orientation).unwrap();
     let mut target = profile_geometry_target(&sensor, &lens, Cr3Framing { scale: 0.95, offset: [0.006, -0.004] });
     target.map_in_place(|p| p.map(|v| v.powf(0.7)));
-    use craft_tiff::{IfdBuilder, Value, tags};
+    use waraq_tiff::{IfdBuilder, Value, tags};
     let mut ifd = IfdBuilder::new();
     ifd.set(tags::MAKE, Value::Ascii("Synthetic".into()));
     ifd.set(tags::MODEL, Value::Ascii("Uncalibrated".into()));
@@ -3455,7 +3455,7 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
             target.data.iter().filter(|p| p.iter().all(|v| v.is_finite())).flat_map(|p| to_srgb.apply_f32(*p)).all(|v| (0.0..=1.0).contains(&v)),
             "the synthetic JPEG must have headroom"
         );
-        let file = profile_geometry_file(&target, craft_tiff::IfdBuilder::new());
+        let file = profile_geometry_file(&target, waraq_tiff::IfdBuilder::new());
         let mut wrong_order = profile_geometry_target(&sensor, &lens, framing);
         shade(&mut wrong_order, share);
         for &exif in orientations {

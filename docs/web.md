@@ -213,7 +213,7 @@ are the same in every version, so serve them with `Cache-Control: no-cache` (not
 - **Preset files** (import/export `.json`) aren't wired to browser pickers yet.
 - **Control channel / MCP.** These are desktop-only, because they need a TCP socket.
 - **AVIF export** is untested in the browser; it's the one encoder that may not be wasm-safe.
-- **JPEG XL export** is native only: the shared `craft-jxl` encoder is not available on wasm32; the
+- **JPEG XL export** is native only: the shared `waraq-jxl` encoder is not available on wasm32; the
   web build reports "not available in this build". JPEG XL import works.
 
 ## Measuring

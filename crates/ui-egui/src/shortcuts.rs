@@ -353,7 +353,7 @@ fn keyboard_owned(app: &LightwaraqApp, ctx: &egui::Context) -> bool {
     }
     let chrome =
         app.ui.docking.as_ref().is_some_and(|workspace| {
-            craft_ui::docking::DockArea::new(egui::Id::unique("lightwaraq-docking")).chrome_has_focus(ctx, &workspace.layout)
+            waraq_ui::docking::DockArea::new(egui::Id::unique("lightwaraq-docking")).chrome_has_focus(ctx, &workspace.layout)
         });
     if !chrome {
         return true;

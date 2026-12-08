@@ -5,7 +5,7 @@
 //! `UniqueCameraModel`, `ProfileName`, the colour/forward matrices and calibration illuminants, the
 //! hue/saturation map, look table and tone curve. Nothing here ships a profile.
 
-use craft_tiff::{ByteOrder, Ifd, ParseOptions, Tiff, tags as t};
+use waraq_tiff::{ByteOrder, Ifd, ParseOptions, Tiff, tags as t};
 use lightwaraq_color::Xy;
 
 use crate::gaintable::GainTableMap;
@@ -121,8 +121,8 @@ pub fn parse_dcp(bytes: &[u8]) -> Result<DcpProfile, DcpError> {
 /// Write `p` as a `.dcp` file (little-endian): its name, camera, illuminants, matrices, hue/saturation
 /// map, look table, tone curve and baseline exposure offset.
 pub fn write_dcp(p: &DcpProfile) -> Result<Vec<u8>, DcpError> {
-    use craft_tiff::writer::srational;
-    use craft_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value};
+    use waraq_tiff::writer::srational;
+    use waraq_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value};
     let c = &p.color;
     let mut ifd = IfdBuilder::new();
     ifd.set(t::UNIQUE_CAMERA_MODEL, Value::Ascii(p.camera_model.clone()));
@@ -174,7 +174,7 @@ pub fn write_dcp(p: &DcpProfile) -> Result<Vec<u8>, DcpError> {
     Ok(out)
 }
 
-// The colour tags a profile shares with DNG, read as DNG reads them (a DNG's own are read by `craft-raw`).
+// The colour tags a profile shares with DNG, read as DNG reads them (a DNG's own are read by `waraq-raw`).
 
 fn mat3(v: Option<Vec<f64>>) -> Option<Mat3> {
     let v = v?;

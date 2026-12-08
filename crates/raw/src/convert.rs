@@ -1,4 +1,4 @@
-//! The makers `craft-raw` decodes (DNG, Hasselblad, CRW, CR2, NEF / NRW, PEF, SRW, MRW, ERF, MEF, Kodak DCS), mapped
+//! The makers `waraq-raw` decodes (DNG, Hasselblad, CRW, CR2, NEF / NRW, PEF, SRW, MRW, ERF, MEF, Kodak DCS), mapped
 //! onto this crate's [`RawImage`]: the colour tags into LightWaraq's colour types, and what the format layer leaves
 //! to the developer added here:
 //!
@@ -9,7 +9,7 @@
 //! - Nikon bodies whose files record no white-balance presets get LightWaraq's built-in ones
 //!   ([`crate::kelvin_builtin`]).
 
-use craft_tiff::{Tiff, tags as t};
+use waraq_tiff::{Tiff, tags as t};
 use lightwaraq_color::Xy;
 use lightwaraq_meta::{DateTime, Metadata};
 
@@ -20,11 +20,11 @@ pub(crate) fn decode(bytes: &[u8], mode: Mode) -> Result<RawImage> {
     // the white balance of these two is measured from the samples, so the probe decodes them too
     let estimate_wb = matches!(format, Some(RawFormat::Erf | RawFormat::Mef));
     let mut img = if mode == Mode::Full || estimate_wb {
-        let raw = craft_raw::decode(bytes)?;
+        let raw = waraq_raw::decode(bytes)?;
         let metadata = metadata(bytes, raw.format, &raw.camera, raw.info().developed_size());
         image(raw, metadata)
     } else {
-        let info = craft_raw::probe_info(bytes)?;
+        let info = waraq_raw::probe_info(bytes)?;
         let metadata = metadata(bytes, info.format, &info.camera, info.developed_size());
         header_image(info, metadata)
     };
@@ -32,16 +32,16 @@ pub(crate) fn decode(bytes: &[u8], mode: Mode) -> Result<RawImage> {
         img.wb_multipliers = estimated_wb(bytes, &img);
     }
     if mode == Mode::Header {
-        img.data = craft_raw::RawData::U16(Vec::new());
+        img.data = waraq_raw::RawData::U16(Vec::new());
     }
     finish(&mut img);
     Ok(img)
 }
 
 pub(crate) fn decode_reduced(bytes: &[u8], min_long: usize) -> Result<Option<RawImage>> {
-    let Some(raw) = craft_raw::decode_reduced(bytes, min_long, &craft_raw::Limits::default())? else { return Ok(None) };
+    let Some(raw) = waraq_raw::decode_reduced(bytes, min_long, &waraq_raw::Limits::default())? else { return Ok(None) };
     // the developed size of the whole picture, which the metadata reports whatever copy the samples come from
-    let full = craft_raw::probe_info(bytes)?;
+    let full = waraq_raw::probe_info(bytes)?;
     let metadata = metadata(bytes, full.format, &full.camera, full.developed_size());
     let mut img = image(raw, metadata);
     finish(&mut img);
@@ -66,7 +66,7 @@ fn finish(img: &mut RawImage) {
 
 /// The file's Exif as [`Metadata`], with `size` (the developed size) as its width and height. A CRW has no Exif:
 /// its make, model and capture time come from its own records.
-fn metadata(bytes: &[u8], format: RawFormat, camera: &craft_raw::Camera, size: (usize, usize)) -> Metadata {
+fn metadata(bytes: &[u8], format: RawFormat, camera: &waraq_raw::Camera, size: (usize, usize)) -> Metadata {
     let mut m = if format == RawFormat::Crw {
         Metadata {
             make: camera.make.clone(),
@@ -85,7 +85,7 @@ fn metadata(bytes: &[u8], format: RawFormat, camera: &craft_raw::Camera, size: (
                 .as_ref()
                 .map(lightwaraq_meta::from_tiff)
                 .unwrap_or_default(),
-            _ => Tiff::parse_with(bytes, &craft_tiff::ParseOptions { max_ifds: 256, ..Default::default() })
+            _ => Tiff::parse_with(bytes, &waraq_tiff::ParseOptions { max_ifds: 256, ..Default::default() })
                 .ok()
                 .as_ref()
                 .map(lightwaraq_meta::from_tiff)
@@ -116,12 +116,12 @@ fn datetime_from_unix(t: i64) -> Option<DateTime> {
     ((1970..=2200).contains(&dt.year)).then_some(dt)
 }
 
-fn orientation(o: craft_raw::Orientation) -> Orientation {
+fn orientation(o: waraq_raw::Orientation) -> Orientation {
     Orientation::from_exif(o.to_exif())
 }
 
-pub(crate) fn color(c: craft_raw::ColorData) -> ColorData {
-    let m = |p: [Option<craft_raw::Matrix3>; 2]| p.map(|m| m.map(Mat3));
+pub(crate) fn color(c: waraq_raw::ColorData) -> ColorData {
+    let m = |p: [Option<waraq_raw::Matrix3>; 2]| p.map(|m| m.map(Mat3));
     ColorData {
         illuminant: c.illuminant,
         color_matrix: m(c.color_matrix),
@@ -137,16 +137,16 @@ pub(crate) fn color(c: craft_raw::ColorData) -> ColorData {
     }
 }
 
-/// `craft-raw`'s presets as LightWaraq's Kelvin scale. A file that records only its neutral multipliers for
+/// `waraq-raw`'s presets as LightWaraq's Kelvin scale. A file that records only its neutral multipliers for
 /// Illuminant A and D65 (Fujifilm RAF) comes with no points: the points between them are worked out here.
-fn kelvin_presets(k: &craft_raw::kelvin::KelvinPresets) -> Option<crate::kelvin_presets::KelvinPresets> {
+fn kelvin_presets(k: &waraq_raw::kelvin::KelvinPresets) -> Option<crate::kelvin_presets::KelvinPresets> {
     match k.neutral_pair() {
         Some([a, d65]) => crate::kelvin_presets::KelvinPresets::from_neutral_pair(a, d65),
         None => crate::kelvin_presets::KelvinPresets::new(k.points().iter().copied()),
     }
 }
 
-fn image(r: craft_raw::RawImage, metadata: Metadata) -> RawImage {
+fn image(r: waraq_raw::RawImage, metadata: Metadata) -> RawImage {
     RawImage {
         format: r.format,
         width: r.width,
@@ -171,13 +171,13 @@ fn image(r: craft_raw::RawImage, metadata: Metadata) -> RawImage {
 }
 
 /// An image without samples from a header probe; only [`RawImage::into_info`] looks at it.
-fn header_image(i: craft_raw::RawInfo, metadata: Metadata) -> RawImage {
+fn header_image(i: waraq_raw::RawInfo, metadata: Metadata) -> RawImage {
     RawImage {
         format: i.format,
         width: i.width,
         height: i.height,
         cpp: i.cpp,
-        data: craft_raw::RawData::U16(Vec::new()),
+        data: waraq_raw::RawData::U16(Vec::new()),
         cfa: i.cfa,
         bits: i.bits,
         black: Default::default(),
@@ -198,7 +198,7 @@ fn header_image(i: craft_raw::RawInfo, metadata: Metadata) -> RawImage {
 /// The as-shot white balance of an ERF or MEF, from its preview's neutral pixels (an MEF's uncompressed RGB
 /// preview, an ERF's JPEG), else grey world.
 fn estimated_wb(bytes: &[u8], img: &RawImage) -> Option<[f32; 3]> {
-    let craft_raw::RawData::U16(data) = &img.data else { return None };
+    let waraq_raw::RawData::U16(data) = &img.data else { return None };
     let (a, c) = (img.active_area, img.crop);
     let crop = Rect::new(a.x.checked_add(c.x)?, a.y.checked_add(c.y)?, c.width, c.height);
     let cfa = img.cfa.as_ref()?;
@@ -223,7 +223,7 @@ fn rgb_preview(bytes: &[u8]) -> Option<(&[u8], usize, usize)> {
             let (w, h) = (info.width as usize, info.height as usize);
             let chunks = info.chunks(bytes.len() as u64);
             let [c] = chunks.as_slice() else { return None };
-            let px = craft_tiff::image::chunk_bytes(bytes, c)?;
+            let px = waraq_tiff::image::chunk_bytes(bytes, c)?;
             (ok && px.len() >= w.checked_mul(h)?.checked_mul(3)?).then_some((px, w, h))
         })
         .max_by_key(|(_, w, h)| w * h)
@@ -239,9 +239,9 @@ mod tests {
 
     #[test]
     fn a_neutral_pair_keeps_its_kelvin_scale() {
-        let pair = craft_raw::kelvin::KelvinPresets::from_neutral_pair(A, D65);
-        assert!(pair.as_ref().is_some_and(|k| k.points().is_empty()), "craft-raw keeps a pair without points");
-        let c = color(craft_raw::ColorData { kelvin_presets: pair, ..Default::default() });
+        let pair = waraq_raw::kelvin::KelvinPresets::from_neutral_pair(A, D65);
+        assert!(pair.as_ref().is_some_and(|k| k.points().is_empty()), "waraq-raw keeps a pair without points");
+        let c = color(waraq_raw::ColorData { kelvin_presets: pair, ..Default::default() });
         assert_eq!(c.kelvin_presets, crate::kelvin_presets::KelvinPresets::from_neutral_pair(A, D65));
         assert!(c.kelvin_presets.is_some());
     }
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn listed_presets_keep_their_points() {
         let points = [(2500.0, [1.0, 1.0, 3.0]), (5000.0, [1.6, 1.0, 2.0]), (7500.0, [2.0, 1.0, 1.5])];
-        let c = color(craft_raw::ColorData { kelvin_presets: craft_raw::kelvin::KelvinPresets::new(points), ..Default::default() });
+        let c = color(waraq_raw::ColorData { kelvin_presets: waraq_raw::kelvin::KelvinPresets::new(points), ..Default::default() });
         assert_eq!(c.kelvin_presets, crate::kelvin_presets::KelvinPresets::new(points));
         assert!(c.kelvin_presets.is_some());
     }

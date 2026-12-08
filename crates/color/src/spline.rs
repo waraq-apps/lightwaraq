@@ -1,10 +1,10 @@
 //! Curves for tone mapping: monotone cubic Hermite splines (Fritsch–Carlson) and lookup tables.
 //!
-//! `Lut1` is re-exported from `craft_color_transform::curve` (for `compose_len` / `resample` at
+//! `Lut1` is re-exported from `waraq_color_transform::curve` (for `compose_len` / `resample` at
 //! `CURVE_N = 1024`), while `MonotoneCurve` preserves the legacy constructor that keeps every
 //! finite control point before sorting (so saved curves with > 1024 points keep their endpoints).
 
-pub use craft_color_transform::curve::{Lut1, MAX_LUT};
+pub use waraq_color_transform::curve::{Lut1, MAX_LUT};
 use serde::{Deserialize, Serialize};
 
 /// A curve through control points in `0..1 × 0..1` (x strictly increasing after normalization).

@@ -2,7 +2,7 @@
 //!
 //! Quick visual check: develop → as-shot WB + camera matrix → sRGB, oriented, box-downscaled, 8-bit TIFF.
 
-use craft_tiff::{IfdBuilder, ImageData, TiffWriter, Value, tags};
+use waraq_tiff::{IfdBuilder, ImageData, TiffWriter, Value, tags};
 use lightwaraq_color::{REC2020, SRGB, transfer::encode_srgb8};
 use lightwaraq_raw::{Method, color, decode};
 

@@ -1,14 +1,14 @@
 // Frozen application writer, test-only parity oracle.
-// Source: storytold/lightcraft main 2dcb258ba40738230a07484a95eb27dc84ed66fe.
+// Source: waraq-apps/lightwaraq main 2dcb258ba40738230a07484a95eb27dc84ed66fe.
 // Original DNG writer: Brandon Thomas (05450c79); lossy/rendered paths:
 // Andrew Frahn (cc3eb1c8, a1d7c488), with subsequent fixes preserved verbatim.
 //! Writing DNG files from a [`RawImage`] (uncompressed or lossless-JPEG tiles), used for DNG export and for
 //! bit-exact decoder round-trip tests. The raw image is stored in IFD0 (allowed by DNG 1.7 §"File Structure").
 
 use crate::{RawData, RawError, RawImage, Result, ljpeg, opcodes};
-use craft_tiff::tags::{self as t, compression, photometric};
-use craft_tiff::writer::{rational, srational};
-use craft_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter, Value};
+use waraq_tiff::tags::{self as t, compression, photometric};
+use waraq_tiff::writer::{rational, srational};
+use waraq_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter, Value};
 use lightwaraq_color::Mat3;
 use rayon::prelude::*;
 
@@ -361,10 +361,10 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
                             }
                         }
                     }
-                    let ic_img = craft_image_codecs::Image::from_u8(tile as u32, tile as u32, craft_image_codecs::ChannelLayout::Rgb, buf)
+                    let ic_img = waraq_image_codecs::Image::from_u8(tile as u32, tile as u32, waraq_image_codecs::ChannelLayout::Rgb, buf)
                         .map_err(|e| RawError::Corrupt(format!("lossy JPEG tile: {e}")))?;
-                    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: quality, ..Default::default() };
-                    craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Jpeg, &opts)
+                    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: quality, ..Default::default() };
+                    waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Jpeg, &opts)
                         .map_err(|e| RawError::Corrupt(format!("lossy JPEG tile: {e}")))
                 })
                 .collect::<Result<_>>()?;

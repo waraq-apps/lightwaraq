@@ -282,8 +282,8 @@ impl Database {
         let page = self.page(page_id)?;
         let usable = self.page_size.checked_sub(self.reserved).ok_or("invalid usable page size")?;
         let content = page.get(..usable).ok_or("truncated usable SQLite page")?;
-        let hdr = craft_sqlite::parse_btree_page_header(content, page_id == 1).map_err(|err| match err {
-            craft_sqlite::Error::UnsupportedBtreePageType(other) => format!("unsupported SQLite B-tree page type 0x{other:02x}"),
+        let hdr = waraq_sqlite::parse_btree_page_header(content, page_id == 1).map_err(|err| match err {
+            waraq_sqlite::Error::UnsupportedBtreePageType(other) => format!("unsupported SQLite B-tree page type 0x{other:02x}"),
             _ => "truncated B-tree header".into(),
         })?;
         if matches!(hdr.kind, 0x02 | 0x0a) {
@@ -296,7 +296,7 @@ impl Database {
         match hdr.kind {
             0x0d => {
                 for i in 0..cells {
-                    let cell = craft_sqlite::btree_cell_offset(content, &hdr, i).map_err(|_| "invalid B-tree cell pointer")?;
+                    let cell = waraq_sqlite::btree_cell_offset(content, &hdr, i).map_err(|_| "invalid B-tree cell pointer")?;
                     let mut at = cell;
                     let payload_len = usize_from_u64(read_varint(content, &mut at)?, "payload length")?;
                     if payload_len > MAX_PAYLOAD {
@@ -326,7 +326,7 @@ impl Database {
             }
             0x05 => {
                 for i in 0..cells {
-                    let cell = craft_sqlite::btree_cell_offset(content, &hdr, i).map_err(|_| "invalid interior B-tree cell pointer")?;
+                    let cell = waraq_sqlite::btree_cell_offset(content, &hdr, i).map_err(|_| "invalid interior B-tree cell pointer")?;
                     let child = be_u32_at(content, cell)?;
                     if child == 0 {
                         return Err("interior B-tree cell has null child".into());
@@ -351,7 +351,7 @@ impl Database {
             return Err("SQLite usable page size is too small".into());
         }
         let usable_u32 = u32::try_from(usable).map_err(|_| "SQLite usable page size is too small")?;
-        let local = craft_sqlite::local_payload_len(usable_u32, payload_len as u64, craft_sqlite::PayloadKind::TableLeaf)
+        let local = waraq_sqlite::local_payload_len(usable_u32, payload_len as u64, waraq_sqlite::PayloadKind::TableLeaf)
             .map(|len| len as usize)
             .ok_or("SQLite usable page size is too small")?;
         let local_end = cell_at.checked_add(local).ok_or("SQLite cell payload overflow")?;
@@ -458,8 +458,8 @@ fn validate_header_fields(header: &[u8], page_size: usize) -> Result<usize, Stri
     }
     let reserved = *header.get(20).ok_or("truncated SQLite header")?;
     let page_size_u32 = u32::try_from(page_size).map_err(|_| "invalid SQLite reserved-byte count")?;
-    let usable = craft_sqlite::usable_page_size(page_size_u32, reserved).map_err(|err| match err {
-        craft_sqlite::Error::UsablePageSizeTooSmall(_) => "SQLite usable page size is below 480 bytes",
+    let usable = waraq_sqlite::usable_page_size(page_size_u32, reserved).map_err(|err| match err {
+        waraq_sqlite::Error::UsablePageSizeTooSmall(_) => "SQLite usable page size is below 480 bytes",
         _ => "invalid SQLite reserved-byte count",
     })?;
     let _ = usable;
@@ -515,8 +515,8 @@ fn parse_wal(wal: &[u8], page_size: usize) -> Result<WalOverlay, String> {
 }
 
 fn decode_record(payload: &[u8], ncols: usize, encoding: TextEncoding) -> Result<Vec<Value>, String> {
-    let (header, data) = craft_sqlite::split_record(payload).map_err(|err| match err {
-        craft_sqlite::Error::InvalidRecordHeaderLength(_) => "invalid SQLite record header length".into(),
+    let (header, data) = waraq_sqlite::split_record(payload).map_err(|err| match err {
+        waraq_sqlite::Error::InvalidRecordHeaderLength(_) => "invalid SQLite record header length".into(),
         other => other.to_string(),
     })?;
     let mut serials = Vec::new();
@@ -541,13 +541,13 @@ fn decode_record(payload: &[u8], ncols: usize, encoding: TextEncoding) -> Result
 }
 
 fn serial_value(payload: &[u8], body: &mut usize, serial: u64, encoding: TextEncoding) -> Result<(Value, usize), String> {
-    let len_u64 = craft_sqlite::serial_type_len(serial).map_err(|_| "reserved SQLite serial type")?;
+    let len_u64 = waraq_sqlite::serial_type_len(serial).map_err(|_| "reserved SQLite serial type")?;
     let len = usize_from_u64(len_u64, "SQLite field length")?;
     let end = body.checked_add(len).ok_or("SQLite record body offset overflow")?;
     let bytes = payload.get(*body..end).ok_or("SQLite record body is truncated")?;
     let value = match serial {
         0 => Value::Null,
-        1..=6 => Value::Integer(craft_sqlite::decode_signed_be_int(bytes).map_err(|_| "truncated integer")?),
+        1..=6 => Value::Integer(waraq_sqlite::decode_signed_be_int(bytes).map_err(|_| "truncated integer")?),
         7 => {
             let n = f64::from_be_bytes(bytes.try_into().map_err(|_| "truncated real")?);
             if !n.is_finite() {
@@ -853,13 +853,13 @@ fn tokenize_sql(sql: &str) -> Result<Vec<Token>, String> {
 }
 
 fn sqlite_page_size(value: u16) -> Result<usize, String> {
-    let size = craft_sqlite::page_size_from_raw(value).map_err(|_| "invalid SQLite page size")?;
+    let size = waraq_sqlite::page_size_from_raw(value).map_err(|_| "invalid SQLite page size")?;
     usize::try_from(size).map_err(|_| "invalid SQLite page size".into())
 }
 
 fn read_varint(bytes: &[u8], at: &mut usize) -> Result<u64, String> {
     let rest = bytes.get(*at..).ok_or("truncated SQLite varint")?;
-    let (value, len) = craft_sqlite::read_varint(rest).map_err(|_| "truncated SQLite varint")?;
+    let (value, len) = waraq_sqlite::read_varint(rest).map_err(|_| "truncated SQLite varint")?;
     *at = (*at).checked_add(len).ok_or("SQLite varint offset overflow")?;
     Ok(value)
 }

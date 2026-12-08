@@ -11,14 +11,14 @@
 //! is removed by the next extraction there.
 //!
 //! ZIP/ZIP64 parsing, metadata bounds, size-cap enforcement, and CRC-32 verification are handled
-//! by [`craft_zip::SeekableArchive`].
+//! by [`waraq_zip::SeekableArchive`].
 
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use craft_zip::{SeekableArchive, SeekableLimits};
+use waraq_zip::{SeekableArchive, SeekableLimits};
 
 /// The largest catalog a backup may unpack to: the SQLite reader's cap on a database file.
 pub const MAX_CATALOG_BYTES: u64 = 16 << 30;

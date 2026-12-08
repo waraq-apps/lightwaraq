@@ -10,40 +10,40 @@ rust-version = "1.95"
 repository = "https://github.com/waraq-apps/lightwaraq"
 
 [workspace.dependencies]
-craft-cms-profile = { package = "craft-cms", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-plist = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-pdf-print = { package = "craft-pdf", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false, features = ["write-raster"] }
-craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", features = ["serde"] }
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+waraq-cms-profile = { package = "waraq-cms", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-plist = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-pdf-print = { package = "waraq-pdf", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["write-raster"] }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["serde"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
 # Canon CRW decoder shared with the other Waraq apps
-craft-crw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-color-transform = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-color = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-develop-model = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-geom = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", version = "0.1.0" }
-craft-gif = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", features = ["frames"] }
-craft-jxl = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false, features = ["decode", "encode"] }
+waraq-crw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-color-transform = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", version = "0.1.0" }
+waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["frames"] }
+waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["decode", "encode"] }
 jixel = "=0.3.4"
-# Photo metadata: EXIF, IPTC-IIM, XMP packets and GPX track logs (craft-libs#949)
-craft-metadata = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-jpeg = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-image-codecs = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-sniff = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-media = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false, features = ["isobmff", "matroska"] }
-craft-video = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", features = ["av1", "av1-large-encode", "threads"] }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-# craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", features = ["egui"] }
-craft-window = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", features = ["egui"] }
-# HDR gain maps: ISO 21496-1 and hdrgm metadata, compute and apply (moved from crates/codecs; craft-libs#904).
-craft-gainmap = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-# PSD/PSB: the header, colour mode data and image resources (craft-libs#885).
-craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-sqlite = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-zip = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+# Photo metadata: EXIF, IPTC-IIM, XMP packets and GPX track logs
+waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-sniff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["isobmff", "matroska"] }
+waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["av1", "av1-large-encode", "threads"] }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+# waraq-update: app-specific pretend versions apply to startup and manual checks.
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.0-lightwaraq", features = ["egui"] }
+waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["egui"] }
+# HDR gain maps: ISO 21496-1 and hdrgm metadata, compute and apply (moved from crates/codecs).
+waraq-gainmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+# PSD/PSB: the header, colour mode data and image resources.
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-sqlite = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
 jpeg-encoder = { version = "0.7", default-features = false, features = ["std"] }
 # internal
 lightwaraq-denoise-core = { path = "crates/denoise-core" }
@@ -54,9 +54,9 @@ lightwaraq-sysmem = { path = "crates/sysmem" }
 lightwaraq-wincolor = { path = "crates/wincolor" }
 lightwaraq-color = { path = "crates/color" }
 lightwaraq-raster = { path = "crates/raster" }
-# TIFF/IFD: the shared reader and writer (moved from crates/tiff; craft-libs#783).
-craft-tiff = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+# TIFF/IFD: the shared reader and writer (moved from crates/tiff).
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
 lightwaraq-raw = { path = "crates/raw" }
 lightwaraq-codecs = { path = "crates/codecs" }
 lightwaraq-meta = { path = "crates/meta" }
@@ -74,8 +74,8 @@ lightwaraq-engine = { path = "crates/engine" }
 lightwaraq-ui-egui = { path = "crates/ui-egui" }
 lightwaraq-mcp = { path = "crates/mcp" }
 lightwaraq-fetch = { path = "crates/fetch" }
-# HEIC/HEIF: the shared decoder (moved from crates/heif; craft-libs#784).
-craft-heif = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39", default-features = false }
+# HEIC/HEIF: the shared decoder (moved from crates/heif).
+waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false }
 lightwaraq-segment = { path = "crates/segment" }
 lightwaraq-geocode = { path = "crates/geocode" }
 lightwaraq-slideshow = { path = "crates/slideshow" }
@@ -199,7 +199,7 @@ lightwaraq-color = { opt-level = 3 }
 lightwaraq-develop = { opt-level = 3 }
 lightwaraq-geom = { opt-level = 3 }
 lightwaraq-raw = { opt-level = 3 }
-craft-raw = { opt-level = 3 }
+waraq-raw = { opt-level = 3 }
 lightwaraq-codecs = { opt-level = 3 }
 lightwaraq-scenes = { opt-level = 3 }
 lightwaraq-preview = { opt-level = 3 }

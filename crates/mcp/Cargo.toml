@@ -9,7 +9,7 @@ description = "LightWaraq MCP server (L5): JSON-RPC 2.0 over stdio, driving a ru
 workspace = true
 
 [dependencies]
-craft-mime = { workspace = true }
+waraq-mime = { workspace = true }
 lightwaraq-engine = { workspace = true }
 lightwaraq-codecs = { workspace = true }
 lightwaraq-raster = { workspace = true }

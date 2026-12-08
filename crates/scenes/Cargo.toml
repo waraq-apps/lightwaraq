@@ -15,4 +15,4 @@ serde = { workspace = true }
 rayon = { workspace = true }
 
 [dev-dependencies]
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }

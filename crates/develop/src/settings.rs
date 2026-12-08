@@ -103,7 +103,7 @@ pub enum Process {
     /// between a fine and a 3× wider median), so gaps in dark lettering aren't lifted into bright blocks.
     V8,
     /// V8, with the checked Bradford white-balance fallback (`Mat3::IDENTITY` when a source
-    /// illuminant's Bradford blue cone response is `<= 0.0`, `craft-libs#587`).
+    /// illuminant's Bradford blue cone response is `<= 0.0`, `waraq-libs#587`).
     /// `ProcessVersion(9)` names no process: a saved 9 renders as V8.
     V10,
     /// V10, calibrated against Lightroom exports of real edits: global Shadows answers large amounts

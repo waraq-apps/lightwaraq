@@ -34,8 +34,8 @@ fn main() {
             }
         }
     }
-    let img = craft_image_codecs::Image::from_u8(sw as u32, sh as u32, craft_image_codecs::ChannelLayout::Rgb, sheet).unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &Default::default()).unwrap();
+    let img = waraq_image_codecs::Image::from_u8(sw as u32, sh as u32, waraq_image_codecs::ChannelLayout::Rgb, sheet).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &Default::default()).unwrap();
     std::fs::write(&out, png).unwrap();
     println!("{out}");
 }

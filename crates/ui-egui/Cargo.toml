@@ -10,8 +10,8 @@ description = "LightWaraq egui frontend (Lightroom-style UI); swappable — noth
 workspace = true
 
 [dependencies]
-craft-ui = { workspace = true }
-craft-window = { workspace = true }
+waraq-ui = { workspace = true }
+waraq-window = { workspace = true }
 lightwaraq-geom = { workspace = true }
 lightwaraq-meta = { workspace = true }
 lightwaraq-color = { workspace = true }
@@ -50,4 +50,4 @@ serde_json = { workspace = true }
 toml = "1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-craft-update = { workspace = true }
+waraq-update = { workspace = true }

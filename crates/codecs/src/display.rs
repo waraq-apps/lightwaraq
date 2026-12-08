@@ -11,7 +11,7 @@
 
 use crate::icc;
 use crate::space::Trc;
-use craft_cms::{Builtin, ColorSpace, Intent, Pcs, Profile, Transform, TransformOptions};
+use waraq_cms::{Builtin, ColorSpace, Intent, Pcs, Profile, Transform, TransformOptions};
 use lightwaraq_color::{D50, D65, Mat3, REC2020, bradford};
 use lightwaraq_raster::Rgba8;
 
@@ -341,9 +341,9 @@ mod tests {
     /// Display P3 panel with a gamma 2.2 response): the primaries are measured through the tables
     /// and every preview goes through the CMS.
     fn lut_only_p3_gamma22() -> Vec<u8> {
-        use craft_cms::Curve;
-        use craft_cms::pipeline::Stage;
-        use craft_cms::profile::{Lut, LutKind};
+        use waraq_cms::Curve;
+        use waraq_cms::pipeline::Stage;
+        use waraq_cms::profile::{Lut, LutKind};
         let m = crate::space::rgb_to_xyz_d50(&DISPLAY_P3).0;
         let inv = crate::space::rgb_to_xyz_d50(&DISPLAY_P3).inverse().unwrap().0;
         let flat = |m: [[f64; 3]; 3], scale: f64| -> Vec<f64> { m.iter().flatten().map(|&v| v * scale).collect() };
@@ -370,7 +370,7 @@ mod tests {
             ],
         };
         let mut p = Builtin::Srgb.profile().clone();
-        p.class = craft_cms::ProfileClass::Display;
+        p.class = waraq_cms::ProfileClass::Display;
         p.matrix = None;
         p.trc = None;
         p.a2b[0] = Some(a2b.clone());

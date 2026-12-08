@@ -1,7 +1,7 @@
-//! Adapters between `lightwaraq_*` types and `waraq_*` types for delegating to `craft_develop::sensor`.
+//! Adapters between `lightwaraq_*` types and `waraq_*` types for delegating to `waraq_develop::sensor`.
 
-use craft_color_transform::{Mat3 as SharedMat3, Xy as SharedXy};
-use craft_develop::raster::Rgb32f as SharedRgb32f;
+use waraq_color_transform::{Mat3 as SharedMat3, Xy as SharedXy};
+use waraq_develop::raster::Rgb32f as SharedRgb32f;
 use lightwaraq_color::{Mat3, Xy};
 use lightwaraq_raster::Rgb32f;
 
@@ -37,8 +37,8 @@ pub fn put_waraq_rgb32f(img: &mut Rgb32f, waraq: SharedRgb32f) {
     img.data = waraq.data;
 }
 
-pub fn to_shared_color_data(c: &ColorData) -> craft_raw::ColorData {
-    craft_raw::ColorData {
+pub fn to_shared_color_data(c: &ColorData) -> waraq_raw::ColorData {
+    waraq_raw::ColorData {
         illuminant: c.illuminant,
         color_matrix: c.color_matrix.map(|m| m.map(|m| m.0)),
         forward_matrix: c.forward_matrix.map(|m| m.map(|m| m.0)),
@@ -53,8 +53,8 @@ pub fn to_shared_color_data(c: &ColorData) -> craft_raw::ColorData {
     }
 }
 
-pub fn to_shared_raw_header(raw: &RawImage) -> craft_raw::RawImage {
-    craft_raw::RawImage {
+pub fn to_shared_raw_header(raw: &RawImage) -> waraq_raw::RawImage {
+    waraq_raw::RawImage {
         format: raw.format,
         width: raw.width,
         height: raw.height,
@@ -66,7 +66,7 @@ pub fn to_shared_raw_header(raw: &RawImage) -> craft_raw::RawImage {
         white: raw.white.clone(),
         active_area: raw.active_area,
         crop: raw.crop,
-        orientation: craft_raw::Orientation::Normal,
+        orientation: waraq_raw::Orientation::Normal,
         color: to_shared_color_data(&raw.color),
         wb_multipliers: raw.wb_multipliers,
         linearized: raw.linearized,

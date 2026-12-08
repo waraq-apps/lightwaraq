@@ -735,7 +735,7 @@ pub fn hdr_histogram(src: &Rgb32f, info: &SourceInfo, s: &DevelopSettings, req: 
     };
     let deep = render(src, info, s, &hreq).deep?;
     let DeepSamples::F32(v) = &deep.samples else { return None };
-    let shared = craft_develop::raster::Histogram::of_hdr(v.as_chunks::<3>().0, lightwaraq_develop::Hdr::MAX_EV_LIMIT as f32);
+    let shared = waraq_develop::raster::Histogram::of_hdr(v.as_chunks::<3>().0, lightwaraq_develop::Hdr::MAX_EV_LIMIT as f32);
     Some(Histogram {
         r: shared.r,
         g: shared.g,

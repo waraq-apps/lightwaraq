@@ -9,7 +9,7 @@ description = "LightWaraq develop settings: the non-destructive edit model, cont
 workspace = true
 
 [dependencies]
-craft-mime = { workspace = true }
+waraq-mime = { workspace = true }
 lightwaraq-geom = { workspace = true }
 lightwaraq-color = { workspace = true }
 serde = { workspace = true }

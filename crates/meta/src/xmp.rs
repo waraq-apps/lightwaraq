@@ -1,8 +1,8 @@
-//! XMP packets (ISO 16684-1 / Adobe XMP Specification Part 1–2): read and write via `craft-metadata`.
+//! XMP packets (ISO 16684-1 / Adobe XMP Specification Part 1–2): read and write via `waraq-metadata`.
 
 use crate::Metadata;
 use crate::convert::{to_shared, xmp_from_shared};
-pub use craft_metadata::{CRS_NS, XmpError, XmpNamespace, XmpValue, XmpWrite, parse_xmp_with, write_xmp_with};
+pub use waraq_metadata::{CRS_NS, XmpError, XmpNamespace, XmpValue, XmpWrite, parse_xmp_with, write_xmp_with};
 use std::collections::BTreeMap;
 
 /// LightWaraq's XMP namespace URI (prefix `lc`).

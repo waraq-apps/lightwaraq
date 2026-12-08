@@ -1,4 +1,4 @@
-//! PNG decode via `craft-image-codecs` (8/16-bit, palette, tRNS, iCCP, eXIf, iTXt XMP, sRGB/cICP/cHRM/gAMA).
+//! PNG decode via `waraq-image-codecs` (8/16-bit, palette, tRNS, iCCP, eXIf, iTXt XMP, sRGB/cICP/cHRM/gAMA).
 
 use crate::convert::{Buf, Meta, Model, Raw, check_size, finish};
 use crate::space::{NamedSpace, SourceSpace, SpaceOrigin, Trc};
@@ -16,11 +16,11 @@ fn err(e: impl std::fmt::Display) -> Error {
 }
 
 pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
-    if let Some((w, h)) = craft_image_codecs::png_probe::declared_dimensions(bytes) {
+    if let Some((w, h)) = waraq_image_codecs::png_probe::declared_dimensions(bytes) {
         check_size(F, w as u64, h as u64, opts)?;
     }
-    let ic_opts = craft_image_codecs::DecodeOptions {
-        limits: craft_image_codecs::Limits {
+    let ic_opts = waraq_image_codecs::DecodeOptions {
+        limits: waraq_image_codecs::Limits {
             max_width: u32::MAX,
             max_height: u32::MAX,
             max_pixels: opts.max_pixels,
@@ -28,8 +28,8 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
         },
         keep_orientation: true,
     };
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Png, bytes, &ic_opts).map_err(|e| match e {
-        craft_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Png, bytes, &ic_opts).map_err(|e| match e {
+        waraq_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
         other => err(other),
     })?;
     let (w, h) = (img.width(), img.height());
@@ -37,7 +37,7 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     let model = if img.layout().is_gray() { Model::Gray } else { Model::Rgb };
     let alpha = img.layout().has_alpha();
     let (samples, depth) = match img.sample_type() {
-        craft_image_codecs::SampleType::U16 => (Buf::U16(img.to_u16_samples().ok_or_else(|| err("expected 16-bit samples"))?), 16),
+        waraq_image_codecs::SampleType::U16 => (Buf::U16(img.to_u16_samples().ok_or_else(|| err("expected 16-bit samples"))?), 16),
         _ => (Buf::U8(img.as_u8().ok_or_else(|| err("expected 8-bit samples"))?.to_vec()), 8),
     };
     let raw = Raw { width: w as usize, height: h as usize, model, alpha, premultiplied: false, buf: samples, bit_depth: depth };
@@ -53,9 +53,9 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
 /// Stored dimensions and EXIF orientation without inflating pixels.
 pub(crate) fn header(b: &[u8]) -> Result<(u32, u32, u16)> {
     let (w, h, orientation) =
-        craft_image_codecs::png_probe::header_with_max_pixels(b, DecodeOptions::default().max_pixels).map_err(|error| match error {
-            craft_image_codecs::CodecError::LimitExceeded(_) => {
-                let (w, h) = craft_image_codecs::png_probe::declared_dimensions(b).unwrap_or((0, 0));
+        waraq_image_codecs::png_probe::header_with_max_pixels(b, DecodeOptions::default().max_pixels).map_err(|error| match error {
+            waraq_image_codecs::CodecError::LimitExceeded(_) => {
+                let (w, h) = waraq_image_codecs::png_probe::declared_dimensions(b).unwrap_or((0, 0));
                 Error::TooLarge(w as u64, h as u64)
             }
             other => err(other),
@@ -64,7 +64,7 @@ pub(crate) fn header(b: &[u8]) -> Result<(u32, u32, u16)> {
 }
 
 fn container_hint_from_chunks(b: &[u8]) -> Option<SourceSpace> {
-    let chunks = craft_image_codecs::png_probe::color_chunks(b)?;
+    let chunks = waraq_image_codecs::png_probe::color_chunks(b)?;
     let has_srgb = chunks.srgb;
     let gamma = chunks.gamma;
     let chrm = chunks.chromaticities;
@@ -110,8 +110,8 @@ mod tests {
     /// the same reader, so they agree on the orientation.
     #[test]
     fn header_and_decode_agree_on_conflicting_orientation_entries() {
-        let image = craft_image_codecs::Image::from_u8(2, 3, craft_image_codecs::ChannelLayout::Gray, vec![0; 6]).unwrap();
-        let base = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let image = waraq_image_codecs::Image::from_u8(2, 3, waraq_image_codecs::ChannelLayout::Gray, vec![0; 6]).unwrap();
+        let base = waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
         let mut exif = b"II*\0\x08\0\0\0\x02\0".to_vec();
         for value in [1u16, 6] {
             exif.extend_from_slice(&0x0112u16.to_le_bytes());
@@ -132,8 +132,8 @@ mod tests {
 
     #[test]
     fn exif_orientation_mutation_parity() {
-        let image = craft_image_codecs::Image::from_u8(1, 1, craft_image_codecs::ChannelLayout::Gray, vec![0]).unwrap();
-        let base = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let image = waraq_image_codecs::Image::from_u8(1, 1, waraq_image_codecs::ChannelLayout::Gray, vec![0]).unwrap();
+        let base = waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
         let exif = crate::exif::minimal_exif(6);
         for at in 0..exif.len() {
             for value in [0, 255] {
@@ -171,8 +171,8 @@ mod tests {
 
     /// A little-endian PNG with one compressed iTXt chunk carrying `payload` as XMP.
     fn png_with_compressed_xmp(payload: &str) -> Vec<u8> {
-        let img = craft_image_codecs::Image::from_u8(1, 1, craft_image_codecs::ChannelLayout::Gray, vec![0x7F]).unwrap();
-        let base = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let img = waraq_image_codecs::Image::from_u8(1, 1, waraq_image_codecs::ChannelLayout::Gray, vec![0x7F]).unwrap();
+        let base = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
         // Build a valid zlib stream using uncompressed DEFLATE stored blocks (<= 65535 bytes each).
         let raw = payload.as_bytes();
         let mut z = vec![0x78u8, 0x01];

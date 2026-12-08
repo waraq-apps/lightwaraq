@@ -41,16 +41,16 @@ pub mod highlight;
 mod hotpixel;
 pub mod kelvin_builtin;
 pub mod kelvin_presets;
-pub use craft_raw::lens_metadata;
+pub use waraq_raw::lens_metadata;
 pub mod opcodes;
 pub mod profile;
 mod saturation;
 pub mod semantic;
-pub use craft_raw::sparse;
+pub use waraq_raw::sparse;
 pub mod spectral;
 mod wb_estimate;
 
-pub use craft_raw::{
+pub use waraq_raw::{
     BlackLevel, Cfa, MAX_SAMPLES, PREVIEW_PREFIX, PreviewColorSpace, PreviewRange, RawData, RawError, RawFormat, Rect, Result, SemanticMask,
     bounded_preview, embedded_preview, embedded_preview_color_space, embedded_preview_covering, embedded_preview_dynamic_range_optimized,
     embedded_preview_from_range, ljpeg, probe, semantic_masks, stretched_height,
@@ -77,7 +77,7 @@ pub(crate) fn checked_pixel_count(width: u64, height: u64) -> Option<u64> {
     width.checked_mul(height).filter(|&n| n > 0 && n <= MAX_SAMPLES as u64)
 }
 
-/// Whether [`decode`] reads this container (possibly not every compression inside it): `craft-raw`'s makers and
+/// Whether [`decode`] reads this container (possibly not every compression inside it): `waraq-raw`'s makers and
 /// the ones still decoded here (Canon CR3, Sony ARW, Fujifilm RAF, Panasonic RW2).
 pub fn is_supported(format: RawFormat) -> bool {
     format.is_supported()
@@ -251,7 +251,7 @@ pub struct RawImage {
     pub lens_metadata: LensMetadata,
 }
 
-pub use craft_develop::sensor::Normalized;
+pub use waraq_develop::sensor::Normalized;
 
 impl RawImage {
     /// The description without the samples (what [`probe_info`] returns for the same file).
@@ -397,14 +397,14 @@ impl RawImage {
     pub fn develop_balanced(&self, method: Method, wb: [f32; 3]) -> Result<Rgb32f> {
         let mut waraq = bridge::to_shared_raw_header(self);
         waraq.data = self.data.clone();
-        craft_develop::sensor::RawDevelopExt::develop_balanced(&waraq, method, wb).map(bridge::from_shared_rgb32f)
+        waraq_develop::sensor::RawDevelopExt::develop_balanced(&waraq, method, wb).map(bridge::from_shared_rgb32f)
     }
 
     /// [`Self::develop_balanced`] with a per-pixel sensor clip mask for [`highlight::reconstruct_masked`].
     pub fn develop_balanced_masked(&self, method: Method, wb: [f32; 3], clip: f32) -> Result<(Rgb32f, Option<Vec<u8>>)> {
         let mut waraq = bridge::to_shared_raw_header(self);
         waraq.data = self.data.clone();
-        let (rgb, mask) = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip)?;
+        let (rgb, mask) = waraq_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip)?;
         Ok((bridge::from_shared_rgb32f(rgb), mask))
     }
 
@@ -412,7 +412,7 @@ impl RawImage {
     pub fn take_develop_balanced_masked(&mut self, method: Method, wb: [f32; 3], clip: f32) -> Result<(Rgb32f, Option<Vec<u8>>)> {
         let mut waraq = bridge::to_shared_raw_header(self);
         waraq.data = std::mem::replace(&mut self.data, RawData::U16(Vec::new()));
-        let res = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip);
+        let res = waraq_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip);
         self.data = waraq.data;
         let (rgb, mask) = res?;
         Ok((bridge::from_shared_rgb32f(rgb), mask))

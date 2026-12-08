@@ -124,17 +124,17 @@ fn system_icc_profiles() {
         assert_eq!(info.model, IccColorModel::Cmyk);
         assert_eq!(info.kind, IccKind::NeedsCms);
         // CMYK TIFF tagged with it: paper white stays near white, 100% K near black.
-        let mut ifd = craft_tiff::IfdBuilder::new()
-            .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![2]))
-            .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![1]))
-            .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![8, 8, 8, 8]))
-            .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![5]))
-            .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![4]))
-            .with(craft_tiff::tags::PLANAR_CONFIGURATION, craft_tiff::Value::Short(vec![1]))
-            .with(craft_tiff::tags::ICC_PROFILE, craft_tiff::Value::Undefined(b.clone()));
-        ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![vec![0u8, 0, 0, 0, 0, 0, 0, 255]] });
-        let tif = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
+        let mut ifd = waraq_tiff::IfdBuilder::new()
+            .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![2]))
+            .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![1]))
+            .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![8, 8, 8, 8]))
+            .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![5]))
+            .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![4]))
+            .with(waraq_tiff::tags::PLANAR_CONFIGURATION, waraq_tiff::Value::Short(vec![1]))
+            .with(waraq_tiff::tags::ICC_PROFILE, waraq_tiff::Value::Undefined(b.clone()));
+        ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![vec![0u8, 0, 0, 0, 0, 0, 0, 255]] });
+        let tif = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
         let d = decode(&tif, DecodeOptions::default()).unwrap();
         assert_eq!(d.space.origin, SpaceOrigin::IccCms);
         let w = d.image.get(0, 0);

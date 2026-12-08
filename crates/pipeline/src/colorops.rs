@@ -1,19 +1,19 @@
-//! Colour tools in OkLCh on display-linear Rec.2020 values, backed by `craft_develop::colorops`.
+//! Colour tools in OkLCh on display-linear Rec.2020 values, backed by `waraq_develop::colorops`.
 
 use std::ops::Deref;
 
 use lightwaraq_develop::{Calibration, DevelopSettings, Process};
 
-pub use craft_develop::colorops::{
+pub use waraq_develop::colorops::{
     CALIB_HUE, CALIB_SAT, POINT_WORDS, PointK, SHADOW_TINT, WheelK, band_hues, band_weights, calibrate, oklch_hue_of_srgb_hue,
 };
 
 /// The colour tools' parameters, resolved once per render (fields are read by the GPU kernel).
 #[derive(Clone, Debug)]
-pub struct ColorOps(pub craft_develop::colorops::ColorOps);
+pub struct ColorOps(pub waraq_develop::colorops::ColorOps);
 
 impl Deref for ColorOps {
-    type Target = craft_develop::colorops::ColorOps;
+    type Target = waraq_develop::colorops::ColorOps;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -22,7 +22,7 @@ impl Deref for ColorOps {
 
 impl ColorOps {
     pub fn new(s: &DevelopSettings) -> ColorOps {
-        let mut ops = craft_develop::colorops::ColorOps::new(&crate::bridge::to_shared_settings(s));
+        let mut ops = waraq_develop::colorops::ColorOps::new(&crate::bridge::to_shared_settings(s));
         if let Some((wheels, _, _)) = ops.grading.as_mut() {
             wheels[3] = global_wheel(wheels[3], s.process.process());
         }
@@ -44,7 +44,7 @@ fn global_wheel(k: WheelK, process: Process) -> WheelK {
 
 /// The calibration panel's primaries as a white-preserving 3×3 matrix on linear Rec.2020.
 pub fn calibration_matrix(c: &Calibration) -> Option<[[f32; 3]; 3]> {
-    craft_develop::colorops::calibration_matrix(&crate::bridge::to_shared_calibration(c))
+    waraq_develop::colorops::calibration_matrix(&crate::bridge::to_shared_calibration(c))
 }
 
 #[cfg(test)]

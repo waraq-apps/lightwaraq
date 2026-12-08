@@ -196,7 +196,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Standard padded base64 (for an image returned in the reply).
-use craft_mime::transfer::base64;
+use waraq_mime::transfer::base64;
 
 // ------------------------------------------------------------------------------- templates
 

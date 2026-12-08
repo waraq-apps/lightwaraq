@@ -7,7 +7,7 @@
 //! - fmt, layers, assets, roots: always (seconds);
 //! - clippy on the whole workspace (check builds only; catches callers broken by an API change);
 //! - the tests of the changed packages only (not their dependents);
-//! - heif when `lightwaraq-codecs` changed (or the workspace files, which pin craft-heif);
+//! - heif when `lightwaraq-codecs` changed (or the workspace files, which pin waraq-heif);
 //! - parity when the tracker docs, a command/control crate, or a file's path changed (renames and
 //!   deletions: the tracker cites paths);
 //! - the wasm check of the changed packages that must build for wasm32.

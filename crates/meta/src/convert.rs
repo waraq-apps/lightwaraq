@@ -1,38 +1,38 @@
 use crate::{FocusPoint, Metadata, Orientation, Rect, Region, XmpData};
 
-pub(crate) fn rect_from_shared(r: craft_metadata::Rect) -> Rect {
+pub(crate) fn rect_from_shared(r: waraq_metadata::Rect) -> Rect {
     Rect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }
 }
 
-pub(crate) fn rect_to_shared(r: Rect) -> craft_metadata::Rect {
-    craft_metadata::Rect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }
+pub(crate) fn rect_to_shared(r: Rect) -> waraq_metadata::Rect {
+    waraq_metadata::Rect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }
 }
 
-pub(crate) fn orientation_from_shared(o: craft_metadata::Orientation) -> Orientation {
+pub(crate) fn orientation_from_shared(o: waraq_metadata::Orientation) -> Orientation {
     Orientation::from_exif(o.to_exif())
 }
 
-pub(crate) fn orientation_to_shared(o: Orientation) -> craft_metadata::Orientation {
-    craft_metadata::Orientation::from_exif(o.to_exif())
+pub(crate) fn orientation_to_shared(o: Orientation) -> waraq_metadata::Orientation {
+    waraq_metadata::Orientation::from_exif(o.to_exif())
 }
 
-pub(crate) fn focus_from_shared(f: craft_metadata::FocusPoint) -> FocusPoint {
+pub(crate) fn focus_from_shared(f: waraq_metadata::FocusPoint) -> FocusPoint {
     FocusPoint { rect: rect_from_shared(f.rect), mode: f.mode, area: f.area, tracking: f.tracking }
 }
 
-pub(crate) fn focus_to_shared(f: &FocusPoint) -> craft_metadata::FocusPoint {
-    craft_metadata::FocusPoint { rect: rect_to_shared(f.rect), mode: f.mode.clone(), area: f.area.clone(), tracking: f.tracking.clone() }
+pub(crate) fn focus_to_shared(f: &FocusPoint) -> waraq_metadata::FocusPoint {
+    waraq_metadata::FocusPoint { rect: rect_to_shared(f.rect), mode: f.mode.clone(), area: f.area.clone(), tracking: f.tracking.clone() }
 }
 
-pub(crate) fn region_from_shared(r: craft_metadata::Region) -> Region {
+pub(crate) fn region_from_shared(r: waraq_metadata::Region) -> Region {
     Region { rect: rect_from_shared(r.rect), kind: r.kind, name: r.name, description: r.description }
 }
 
-pub(crate) fn region_to_shared(r: &Region) -> craft_metadata::Region {
-    craft_metadata::Region { rect: rect_to_shared(r.rect), kind: r.kind.clone(), name: r.name.clone(), description: r.description.clone() }
+pub(crate) fn region_to_shared(r: &Region) -> waraq_metadata::Region {
+    waraq_metadata::Region { rect: rect_to_shared(r.rect), kind: r.kind.clone(), name: r.name.clone(), description: r.description.clone() }
 }
 
-pub(crate) fn from_shared(m: craft_metadata::Metadata) -> Metadata {
+pub(crate) fn from_shared(m: waraq_metadata::Metadata) -> Metadata {
     Metadata {
         make: m.make,
         model: m.model,
@@ -79,8 +79,8 @@ pub(crate) fn from_shared(m: craft_metadata::Metadata) -> Metadata {
     }
 }
 
-pub(crate) fn to_shared(m: &Metadata) -> craft_metadata::Metadata {
-    craft_metadata::Metadata {
+pub(crate) fn to_shared(m: &Metadata) -> waraq_metadata::Metadata {
+    waraq_metadata::Metadata {
         make: m.make.clone(),
         model: m.model.clone(),
         serial_number: m.serial_number.clone(),
@@ -127,7 +127,7 @@ pub(crate) fn to_shared(m: &Metadata) -> craft_metadata::Metadata {
     }
 }
 
-pub(crate) fn xmp_from_shared(d: craft_metadata::XmpData) -> XmpData {
+pub(crate) fn xmp_from_shared(d: waraq_metadata::XmpData) -> XmpData {
     let lc_settings = d.properties.get("lc:settings").and_then(|v| v.first()).cloned();
     XmpData { metadata: from_shared(d.metadata), lc_settings, properties: d.properties, values: d.values }
 }

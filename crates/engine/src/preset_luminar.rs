@@ -69,15 +69,15 @@ pub fn parse_plist(bytes: &[u8]) -> Result<Plist, String> {
     }
     // The existing wrapped-plist limit counts the <plist> wrapper and root value.
     // ZIP expansion remains charged separately by preset_import before this parser runs.
-    let limits = craft_plist::Limits {
+    let limits = waraq_plist::Limits {
         max_input_bytes: MAX_ZIP_ENTRY,
         max_expanded_bytes: MAX_ZIP_ENTRY.saturating_mul(2),
         max_depth: 62,
-        ..craft_plist::Limits::default()
+        ..waraq_plist::Limits::default()
     };
     let value =
-        craft_plist::parse_xml_with_options(bytes, limits, craft_plist::XmlOptions { trim_date_text: false }).map_err(|error| match error {
-            craft_plist::FormatError::TooLarge(_) => format!("property list: nested too deeply or exceeds resource limits: {error}"),
+        waraq_plist::parse_xml_with_options(bytes, limits, waraq_plist::XmlOptions { trim_date_text: false }).map_err(|error| match error {
+            waraq_plist::FormatError::TooLarge(_) => format!("property list: nested too deeply or exceeds resource limits: {error}"),
             _ => format!("property list: {error}"),
         })?;
     map_plist(value)
@@ -85,8 +85,8 @@ pub fn parse_plist(bytes: &[u8]) -> Result<Plist, String> {
 
 // Luminar mapping deliberately keeps its existing value policy: dates are strings, integer
 // settings are f64, and data is a presence marker rather than an app-owned binary payload.
-fn map_plist(value: craft_plist::Value) -> Result<Plist, String> {
-    use craft_plist::{DateValue, Value};
+fn map_plist(value: waraq_plist::Value) -> Result<Plist, String> {
+    use waraq_plist::{DateValue, Value};
     Ok(match value {
         Value::Dict(entries) => {
             Plist::Dict(entries.into_iter().map(|(key, value)| map_plist(value).map(|value| (key, value))).collect::<Result<_, _>>()?)

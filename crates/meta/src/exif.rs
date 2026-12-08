@@ -1,33 +1,33 @@
 use crate::convert::{from_shared, to_shared};
 use crate::{Metadata, Orientation};
-use craft_tiff::{ParseOptions, Tiff, TiffError};
+use waraq_tiff::{ParseOptions, Tiff, TiffError};
 
 pub fn strip_exif_header(b: &[u8]) -> &[u8] {
-    craft_metadata::strip_exif_header(b)
+    waraq_metadata::strip_exif_header(b)
 }
 
 pub fn read_exif(bytes: &[u8]) -> Metadata {
-    from_shared(craft_metadata::read_exif(bytes))
+    from_shared(waraq_metadata::read_exif(bytes))
 }
 
 pub fn try_read_exif(bytes: &[u8]) -> Result<Metadata, TiffError> {
-    craft_metadata::try_read_exif(bytes).map(from_shared)
+    waraq_metadata::try_read_exif(bytes).map(from_shared)
 }
 
 pub fn try_read_exif_with(bytes: &[u8], opts: &ParseOptions) -> Result<Metadata, TiffError> {
-    craft_metadata::try_read_exif_with(bytes, opts).map(from_shared)
+    waraq_metadata::try_read_exif_with(bytes, opts).map(from_shared)
 }
 
 pub fn from_tiff(tiff: &Tiff) -> Metadata {
-    from_shared(craft_metadata::from_tiff(tiff))
+    from_shared(waraq_metadata::from_tiff(tiff))
 }
 
 pub fn write_exif(meta: &Metadata) -> Vec<u8> {
-    craft_metadata::write_exif(&to_shared(meta))
+    waraq_metadata::write_exif(&to_shared(meta))
 }
 
 pub(crate) fn ifd0_orientation(bytes: &[u8]) -> Option<Orientation> {
-    craft_metadata::ifd0_orientation_compat(bytes).map(crate::convert::orientation_from_shared)
+    waraq_metadata::ifd0_orientation_compat(bytes).map(crate::convert::orientation_from_shared)
 }
 
 #[cfg(test)]

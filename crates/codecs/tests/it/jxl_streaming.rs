@@ -84,7 +84,7 @@ fn progressive_truncation_matches_shared_decoder() {
         // post-header feed-boundary cases instead of requiring every truncation to fail.
         for cut in [4095, 4096, 4097, raw.len() / 2, raw.len() - 1, raw.len()] {
             let bytes = &raw[..cut];
-            let shared_ok = craft_jxl::decode_with_color(bytes, craft_jxl::DecodeLimits::default(), craft_jxl::OutputColor::LinearRec2020).is_ok();
+            let shared_ok = waraq_jxl::decode_with_color(bytes, waraq_jxl::DecodeLimits::default(), waraq_jxl::OutputColor::LinearRec2020).is_ok();
             assert_eq!(decode(bytes, DecodeOptions::default()).is_ok(), shared_ok, "lossless={lossless}, cut={cut}/{}", raw.len());
         }
         assert!(decode(&raw, DecodeOptions::default()).is_ok(), "lossless={lossless}");

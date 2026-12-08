@@ -1241,9 +1241,9 @@ fn remove_location_refuses_heic_with_unresolved_iloc() {
 
     // Ordinary files without GPS still export, with and without an EXIF item.
     for exif in [None, Some(lightwaraq_meta::write_exif(&lightwaraq_meta::Metadata { model: Some("Synthetic".into()), ..Default::default() }))] {
-        let mut spec = craft_heif::testdata::Spec::new(32, 32, &|_, _| [0, 0, 0]);
+        let mut spec = waraq_heif::testdata::Spec::new(32, 32, &|_, _| [0, 0, 0]);
         spec.exif = exif;
-        let bytes = craft_heif::testdata::build(&spec);
+        let bytes = waraq_heif::testdata::build(&spec);
         std::fs::write(&path, &bytes).unwrap();
         assert_eq!(export_photo(&mut s, id, &opts(true), 1).unwrap().bytes, bytes);
     }
@@ -1427,7 +1427,7 @@ fn hdr_jxl_export_is_pq_rec2020() {
     s.execute("develop.hdr", &json!({"enabled": true, "maxEv": 2})).unwrap();
     let hdr = export_photo(&mut s, id, &o, 1).unwrap();
     let encoding = |b: &[u8]| {
-        let dec = craft_jxl::decode(b, craft_jxl::DecodeLimits::default()).unwrap();
+        let dec = waraq_jxl::decode(b, waraq_jxl::DecodeLimits::default()).unwrap();
         (dec.rendered_cicp, dec.bit_depth)
     };
     let (cicp, bits) = encoding(&hdr.bytes);

@@ -1,13 +1,13 @@
-//! Adapters between `lightwaraq_*` types and `waraq_*` types for delegating to `craft_develop`.
+//! Adapters between `lightwaraq_*` types and `waraq_*` types for delegating to `waraq_develop`.
 
-use craft_color_transform::{Mat3 as SharedMat3, Xy as SharedXy};
-use craft_develop::local::{Quality as SharedQuality, WbSource};
-use craft_develop::raster::{Plane as SharedPlane, Rgb32f as SharedRgb32f};
-use craft_develop_model::{
+use waraq_color_transform::{Mat3 as SharedMat3, Xy as SharedXy};
+use waraq_develop::local::{Quality as SharedQuality, WbSource};
+use waraq_develop::raster::{Plane as SharedPlane, Rgb32f as SharedRgb32f};
+use waraq_develop_model::{
     BwMix, Calibration, ColorAdj, ColorGrading, Detail, DevelopSettings, Effects, Grain, Hsl, Light, LocalAdjustments, Mask, MaskComponent, MaskOp,
     MaskShape, Mixer, PointColor, ProcessVersion, Profile, ToneCurve, Treatment, WbMode, WbScale, Wheel, WhiteBalance,
 };
-use craft_geom::Point as SharedPoint;
+use waraq_geom::Point as SharedPoint;
 use lightwaraq_color::{Mat3, Xy};
 use lightwaraq_develop as lc;
 use lightwaraq_raster::{Plane, Rgb32f};

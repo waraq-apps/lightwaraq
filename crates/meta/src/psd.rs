@@ -2,11 +2,11 @@
 
 use crate::Embedded;
 
-/// The EXIF (1058) and XMP (1060) resources of the head `craft-psd` reads (header, colour mode data, image
+/// The EXIF (1058) and XMP (1060) resources of the head `waraq-psd` reads (header, colour mode data, image
 /// resources). `None` for a head that does not parse, a second EXIF or XMP resource, or XMP that is not UTF-8.
 pub(crate) fn parse(bytes: &[u8]) -> Option<Embedded> {
-    let head = craft_psd::Head::from_bytes(bytes).ok()?;
-    let (exif, xmp) = craft_psd::resources::unique_exif_xmp(&head.resources)?;
+    let head = waraq_psd::Head::from_bytes(bytes).ok()?;
+    let (exif, xmp) = waraq_psd::resources::unique_exif_xmp(&head.resources)?;
     Some(Embedded { exif: exif.map(crate::strip_exif_header).map(<[u8]>::to_vec), xmp: xmp.map(str::to_owned), ..Default::default() })
 }
 
@@ -111,9 +111,9 @@ mod tests {
 
     #[test]
     fn try_extract_accepts_unknown_exif_tags_in_psd() {
-        let mut ifd0 = craft_tiff::IfdBuilder::new();
-        ifd0.set(0xc001, craft_tiff::Value::Ascii("vendor metadata".into()));
-        let exif = craft_tiff::TiffWriter::default().write(&[ifd0]).unwrap();
+        let mut ifd0 = waraq_tiff::IfdBuilder::new();
+        ifd0.set(0xc001, waraq_tiff::Value::Ascii("vendor metadata".into()));
+        let exif = waraq_tiff::TiffWriter::default().write(&[ifd0]).unwrap();
         let file = image(1, &[], &resource(1058, b"", &exif));
         assert!(crate::try_extract(&file).is_ok());
     }

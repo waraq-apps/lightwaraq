@@ -280,7 +280,7 @@ fn templates_section(app: &mut LightwaraqApp, ui: &mut Ui, t: &Tokens, pu: &mut 
     let shown = shown_save_folder(app, pu);
     ui.horizontal(|ui| {
         ui.label(egui::RichText::new(crate::i18n::tr("Folder")).color(t.text_label));
-        let c = craft_ui::ComboBox::from_id_salt("printSaveFolder").width(120.0).selected_text(folder_label(shown.as_deref())).show_ui(ui, |ui| {
+        let c = waraq_ui::ComboBox::from_id_salt("printSaveFolder").width(120.0).selected_text(folder_label(shown.as_deref())).show_ui(ui, |ui| {
             for (j, f) in folders.iter().enumerate() {
                 let r = ui.selectable_label(shown == *f, folder_label(f.as_deref()));
                 register(ui, format!("item:printSaveFolder-{j}"), r.rect);
@@ -722,7 +722,7 @@ fn settings(app: &mut LightwaraqApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
     heading(ui, t, "Page Setup");
     row(ui, t, "Paper", |ui| {
         let current = current_paper(&l.page.paper);
-        let c = craft_ui::ComboBox::from_id_salt("printPaper").selected_text(paper_label(current)).show_ui(ui, |ui| {
+        let c = waraq_ui::ComboBox::from_id_salt("printPaper").selected_text(paper_label(current)).show_ui(ui, |ui| {
             for name in layout::paper_names().chain(std::iter::once("custom")) {
                 if ui.selectable_label(current == name, paper_label(name)).clicked() {
                     patch(app, &ctx, json!({"layout": {"page": {"paper": name}}}));
@@ -796,7 +796,7 @@ fn print_job_color(app: &mut LightwaraqApp, ui: &mut Ui, t: &Tokens, color: &Pri
     };
     let mut pick = false;
     row(ui, t, "Profile", |ui| {
-        let c = craft_ui::ComboBox::from_id_salt("print-profile").width(190.0).selected_text(shown.clone()).show_ui(ui, |ui| {
+        let c = waraq_ui::ComboBox::from_id_salt("print-profile").width(190.0).selected_text(shown.clone()).show_ui(ui, |ui| {
             for (space, label) in [(ManagedSpace::Srgb, "Managed by Printer (sRGB)"), (ManagedSpace::AdobeRgb, "Managed by Printer (Adobe RGB)")] {
                 let r = ui.selectable_label(color.profile == managed(space), crate::i18n::tr(label));
                 register(ui, format!("item:printProfile-{}", to_value(space).as_str().unwrap_or_default()), r.rect);

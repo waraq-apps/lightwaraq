@@ -6,17 +6,17 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// LightWaraq as craft-update knows it, with its 128 px icon and accent colour: the update
+/// LightWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
+pub const UPDATE_APP: waraq_update::app::App = waraq_update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.lightwaraq.png")),
     accent: Some([0xf2, 0xa5, 0x16]),
     id: "lightwaraq",
     name: "LightWaraq",
     repo: "waraq-apps/lightwaraq",
     developer: "Waraq",
-    ..craft_update::suite::LIGHTCRAFT
+    ..waraq_update::suite::LIGHTWARAQ
 };
 
 pub mod brush_live;
@@ -165,7 +165,7 @@ pub struct LightwaraqApp {
     pub perf: Perf,
     /// macOS: the host draws the traffic lights over our top bar.
     pub integrated_titlebar: bool,
-    /// The `movable` flag last given to the window (macOS, `craft_window::title_bar::sync_movable`).
+    /// The `movable` flag last given to the window (macOS, `waraq_window::title_bar::sync_movable`).
     pub window_movable: Option<bool>,
     /// The host installed a native menu bar (no in-window menus then).
     pub native_menu: bool,
@@ -566,7 +566,7 @@ struct PendingShot {
     /// Bytes this request reserves until it is drained or cancelled.
     reserved: usize,
     /// The one-shot completion slot; only the app owns the strong reference.
-    slot: Option<craft_ui::capture::CaptureSlot>,
+    slot: Option<waraq_ui::capture::CaptureSlot>,
     /// The geometry and document generation the issued command was bound to.
     issued: Option<ShotGeometry>,
     /// Library generation at issue (a different library changed mid-capture).

@@ -45,8 +45,8 @@ fn float_tiff_nonfinite_gray_and_icc_curves_match_clipped_samples() {
         Some(icc::write_matrix_trc(&lightwaraq_color::SRGB, &Trc::Gamma(2.0))),
         Some(icc::write_matrix_trc(&lightwaraq_color::SRGB, &Trc::Table(vec![0, 16384, 65535]))),
         Some({
-            let mut p = craft_cms::Builtin::GrayGamma22.profile().clone();
-            p.gray_trc = Some(craft_cms::Curve::Gamma(2.0));
+            let mut p = waraq_cms::Builtin::GrayGamma22.profile().clone();
+            p.gray_trc = Some(waraq_cms::Curve::Gamma(2.0));
             p.with_encoded_bytes().to_bytes().to_vec()
         }),
         Some(b"invalid ICC profile".to_vec()),
@@ -85,31 +85,31 @@ fn float_tiff_nonfinite_alpha_is_finite_and_bounded() {
     for s in [f32::INFINITY, f32::NAN, f32::NEG_INFINITY, 0.5, 1.0, 2.0, 3.0, 0.5] {
         strip.extend_from_slice(&s.to_le_bytes());
     }
-    let mut ifd = craft_tiff::IfdBuilder::new()
-        .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![2]))
-        .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![1]))
-        .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![32, 32, 32, 32]))
-        .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-        .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![2]))
-        .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![4]))
-        .with(craft_tiff::tags::PLANAR_CONFIGURATION, craft_tiff::Value::Short(vec![1]))
-        .with(craft_tiff::tags::SAMPLE_FORMAT, craft_tiff::Value::Short(vec![3, 3, 3, 3]))
-        .with(craft_tiff::tags::EXTRA_SAMPLES, craft_tiff::Value::Short(vec![1]));
-    ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![strip] });
-    let tif = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
+    let mut ifd = waraq_tiff::IfdBuilder::new()
+        .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![2]))
+        .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![1]))
+        .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![32, 32, 32, 32]))
+        .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+        .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![2]))
+        .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![4]))
+        .with(waraq_tiff::tags::PLANAR_CONFIGURATION, waraq_tiff::Value::Short(vec![1]))
+        .with(waraq_tiff::tags::SAMPLE_FORMAT, waraq_tiff::Value::Short(vec![3, 3, 3, 3]))
+        .with(waraq_tiff::tags::EXTRA_SAMPLES, waraq_tiff::Value::Short(vec![1]));
+    ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![strip] });
+    let tif = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
     let decoded = decode(&tif, DecodeOptions::default()).unwrap();
     assert_eq!(decoded.alpha.as_ref().unwrap().data, [0.5, 0.5]);
     assert_eq!(decoded.image.data, [[1.0, 0.0, 0.0], [2.0, 4.0, 6.0]]);
 }
 
 fn lut_profile() -> Vec<u8> {
-    use craft_cms::pipeline::Stage;
-    use craft_cms::profile::{Lut, LutKind};
-    let mut profile = craft_cms::Builtin::Srgb.profile().clone();
+    use waraq_cms::pipeline::Stage;
+    use waraq_cms::profile::{Lut, LutKind};
+    let mut profile = waraq_cms::Builtin::Srgb.profile().clone();
     profile.matrix = None;
     profile.trc = None;
     let m: Vec<f64> = NamedSpace::Srgb.to_xyz_d50().0.iter().flatten().map(|&v| v * 32768.0 / 65535.0).collect();
-    let ident = vec![craft_cms::Curve::Identity; 3];
+    let ident = vec![waraq_cms::Curve::Identity; 3];
     // A procedural mAB profile without a CLUT: linear RGB to D50 XYZ, then identity curves.
     profile.a2b[1] = Some(Lut {
         kind: LutKind::Ab,

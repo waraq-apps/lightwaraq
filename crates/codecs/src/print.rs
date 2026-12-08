@@ -17,14 +17,14 @@
 //!   on screen (the print is what it corrects).
 //!
 //! Everything before the profile conversion is per channel, so it folds into one 65,536-entry table
-//! indexed by the 16-bit sample; the conversion itself is `craft-cms`'s.
+//! indexed by the 16-bit sample; the conversion itself is `waraq-cms`'s.
 //!
 //! Sources: ICC.1:2022 (rendering intents, profile classes); Adobe Systems, "Adobe Black Point
 //! Compensation" (2006, public white paper) for the black point mapping. Own design otherwise.
 
 use std::sync::Arc;
 
-use craft_cms::{ColorSpace, Intent, Profile, Transform, TransformOptions};
+use waraq_cms::{ColorSpace, Intent, Profile, Transform, TransformOptions};
 
 use crate::display::MAX_PROFILE_BYTES;
 use crate::proof::ProofIntent;
@@ -246,7 +246,7 @@ mod tests {
 
     /// An RGB print profile whose ink can't get darker than linear 0.03: device 0 is 3 % grey.
     fn raised_black_profile() -> Arc<Vec<u8>> {
-        use craft_cms::Curve;
+        use waraq_cms::Curve;
         let mut p = Profile::parse(&crate::icc::write_named(NamedSpace::Srgb)).unwrap();
         let (g, e) = (2.2f64, 0.03f64);
         let a = (1.0 - e).powf(1.0 / g);

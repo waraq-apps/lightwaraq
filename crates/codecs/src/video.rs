@@ -1,9 +1,9 @@
-//! Video: AV1 encoding of RGBA frames (`craft-video`, native targets with the `avif` feature)
-//! and MP4 / WebM muxing over `craft-media`:
+//! Video: AV1 encoding of RGBA frames (`waraq-video`, native targets with the `avif` feature)
+//! and MP4 / WebM muxing over `waraq-media`:
 //!
-//! - **MP4** (`craft_media::isobmff::mux::Mp4Writer`): `ftyp`, `mdat` holding the samples, then
+//! - **MP4** (`waraq_media::isobmff::mux::Mp4Writer`): `ftyp`, `mdat` holding the samples, then
 //!   `moov` with one video track whose sample entry is `av01` + `av1C` + `colr` (`nclx`) + `pasp`.
-//! - **WebM** (`craft_media::matroska::mux::MkvWriter`, codec mapping `V_AV1`): EBML header, Segment
+//! - **WebM** (`waraq_media::matroska::mux::MkvWriter`, codec mapping `V_AV1`): EBML header, Segment
 //!   with SeekHead, Info, Tracks, Clusters of SimpleBlocks (the last frame a BlockGroup with its
 //!   duration) and Cues.
 //!
@@ -16,8 +16,8 @@
 
 use std::io::{Seek, Write};
 
-use craft_media::isobmff::{Av1Config, Brand, ColorInfo, SampleEntry, TrackConfig, WriteSample, WriterOptions};
-use craft_media::matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
+use waraq_media::isobmff::{Av1Config, Brand, ColorInfo, SampleEntry, TrackConfig, WriteSample, WriterOptions};
+use waraq_media::matroska::{MkvWriter, MuxOptions, TrackKind, TrackSpec};
 
 use crate::{Error, Result};
 
@@ -167,7 +167,7 @@ fn av1_sample_entry(cfg: Av1Config, width: u16, height: u16) -> SampleEntry {
 /// An MP4 writer: [`Mp4Writer::add`] streams each sample into `mdat`; [`Mp4Writer::finish`]
 /// patches its size and appends `moov`.
 pub struct Mp4Writer<W: Write + Seek> {
-    inner: craft_media::isobmff::Mp4Writer<W>,
+    inner: waraq_media::isobmff::Mp4Writer<W>,
     track: usize,
     width: u16,
     height: u16,
@@ -197,7 +197,7 @@ impl<W: Write + Seek> Mp4Writer<W> {
         let timescale = u32::try_from(u64::from(fps) * TICKS).map_err(|_| bad("bad frame rate"))?;
         let mut opts = WriterOptions::new(Brand::Mp4);
         opts.compatible_brands.push(*b"av01");
-        let mut inner = craft_media::isobmff::Mp4Writer::new(w, opts).map_err(media_err)?;
+        let mut inner = waraq_media::isobmff::Mp4Writer::new(w, opts).map_err(media_err)?;
         let mut cfg = TrackConfig::new(av1_sample_entry(Av1Config::default(), width, height), timescale);
         cfg.handler_name = Some("LightWaraq video".into());
         let track = inner.add_track(cfg).map_err(media_err)?;
@@ -457,7 +457,7 @@ pub fn quantizer(quality: u8) -> usize {
 /// the samples as they come out (in order: no frame reordering).
 pub struct Av1Encoder {
     #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
-    enc: craft_video::av1::LargeEncoder,
+    enc: waraq_video::av1::LargeEncoder,
     #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
     durations: Vec<u64>,
     #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
@@ -476,11 +476,11 @@ impl Av1Encoder {
         }
         #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
         {
-            use craft_video::av1::{EncoderConfig, RateControl};
+            use waraq_video::av1::{EncoderConfig, RateControl};
             let mut ec = EncoderConfig::new(w as u32, h as u32, c.fps, 1);
             ec.rate = RateControl::ConstantQ(quantizer(c.quality) as u8);
             ec.keyint = 120;
-            let enc = craft_video::av1::LargeEncoder::with_exact_quantizer(&ec, c.speed).map_err(|e| bad(format!("AV1: {e}")))?;
+            let enc = waraq_video::av1::LargeEncoder::with_exact_quantizer(&ec, c.speed).map_err(|e| bad(format!("AV1: {e}")))?;
             Ok(Av1Encoder { enc, durations: Vec::new(), returned: 0, failed: false, width: w, height: h })
         }
         #[cfg(not(all(feature = "avif", not(target_arch = "wasm32"))))]
@@ -520,7 +520,7 @@ impl Av1Encoder {
             let y16: Vec<u16> = y.into_iter().map(u16::from).collect();
             let u16_: Vec<u16> = u.into_iter().map(u16::from).collect();
             let v16: Vec<u16> = v.into_iter().map(u16::from).collect();
-            let frame = craft_video::av1::Frame { y: &y16, u: &u16_, v: &v16, y_stride: self.width, uv_stride: self.width / 2 };
+            let frame = waraq_video::av1::Frame { y: &y16, u: &u16_, v: &v16, y_stride: self.width, uv_stride: self.width / 2 };
             self.durations.push(periods.max(1));
             let packets = self.enc.push(&frame, key).map_err(|e| {
                 self.failed = true;
@@ -558,7 +558,7 @@ impl Av1Encoder {
     }
 
     #[cfg(all(feature = "avif", not(target_arch = "wasm32")))]
-    fn samples(&mut self, packets: Vec<craft_video::av1::BufferedPacket>) -> Result<Vec<Sample>> {
+    fn samples(&mut self, packets: Vec<waraq_video::av1::BufferedPacket>) -> Result<Vec<Sample>> {
         let mut samples = Vec::with_capacity(packets.len());
         for packet in packets {
             let index = usize::try_from(packet.input_frame_number).ok();
@@ -701,7 +701,7 @@ mod tests {
 
     #[test]
     fn webm_element_tree_blocks_and_duration() {
-        use craft_media::matroska::element_ids::{
+        use waraq_media::matroska::element_ids::{
             BLOCK, BLOCK_DURATION, CLUSTER, CUES, DURATION, EBML, INFO, SEEK_HEAD, SEGMENT, SIMPLE_BLOCK, TIMESTAMP, TRACKS, VOID,
         };
         let mut m = WebmWriter::new(Cursor::new(Vec::new()), 64, 36, 30).unwrap();
@@ -741,7 +741,7 @@ mod tests {
 
     #[test]
     fn webm_final_dependent_frame_writes_actual_reference_block_delta() {
-        use craft_media::matroska::element_ids::{BLOCK, BLOCK_DURATION, CLUSTER, REFERENCE_BLOCK, SEGMENT};
+        use waraq_media::matroska::element_ids::{BLOCK, BLOCK_DURATION, CLUSTER, REFERENCE_BLOCK, SEGMENT};
         let mut m = WebmWriter::new(Cursor::new(Vec::new()), 64, 36, 30).unwrap();
         m.set_config(av1_config(&[0x0a, 1, 0]));
         m.add(&Sample { data: vec![0x32, 1], key: true, duration: 1 }).unwrap();
@@ -842,11 +842,11 @@ mod tests {
         let y: Vec<u16> = y.into_iter().map(u16::from).collect();
         let u: Vec<u16> = u.into_iter().map(u16::from).collect();
         let v: Vec<u16> = v.into_iter().map(u16::from).collect();
-        let frame = craft_video::av1::Frame { y: &y, u: &u, v: &v, y_stride: 64, uv_stride: 32 };
-        let mut ec = craft_video::av1::EncoderConfig::new(64, 48, 24, 1);
-        ec.rate = craft_video::av1::RateControl::ConstantQ(0);
+        let frame = waraq_video::av1::Frame { y: &y, u: &u, v: &v, y_stride: 64, uv_stride: 32 };
+        let mut ec = waraq_video::av1::EncoderConfig::new(64, 48, 24, 1);
+        ec.rate = waraq_video::av1::RateControl::ConstantQ(0);
         ec.keyint = 120;
-        let mut exact = craft_video::av1::LargeEncoder::with_exact_quantizer(&ec, 10).unwrap();
+        let mut exact = waraq_video::av1::LargeEncoder::with_exact_quantizer(&ec, 10).unwrap();
         let mut expected = exact.push(&frame, true).unwrap();
         expected.extend(exact.finish().unwrap());
         assert_eq!(samples.len(), 1);
@@ -920,8 +920,8 @@ mod tests {
             mp4_writer.add(s).unwrap();
         }
         let mp4_bytes = mp4_writer.finish().unwrap().into_inner();
-        let mp4 = craft_media::isobmff::open(mp4_bytes.as_slice()).unwrap();
-        assert!(mp4.compatible_brands.contains(&craft_media::isobmff::FourCc(*b"av01")));
+        let mp4 = waraq_media::isobmff::open(mp4_bytes.as_slice()).unwrap();
+        assert!(mp4.compatible_brands.contains(&waraq_media::isobmff::FourCc(*b"av01")));
         assert_eq!((mp4.timescale, mp4.duration), (1000, 3000));
         assert_eq!(mp4.tracks.len(), 1);
         let track = &mp4.tracks[0];
@@ -943,7 +943,7 @@ mod tests {
             webm_writer.add(s).unwrap();
         }
         let webm_bytes = webm_writer.finish().unwrap().into_inner();
-        let mut demux = craft_media::matroska::Demuxer::from_slice(&webm_bytes).unwrap();
+        let mut demux = waraq_media::matroska::Demuxer::from_slice(&webm_bytes).unwrap();
         assert_eq!(demux.file().doc_type, "webm");
         assert_eq!(demux.tracks()[0].codec_id, "V_AV1");
         let mut packets = Vec::new();
@@ -990,8 +990,8 @@ mod tests {
             let bytes = w.finish().unwrap().into_inner();
             match container {
                 Container::Mp4 => {
-                    let mp4 = craft_media::isobmff::open(bytes.as_slice()).unwrap();
-                    assert!(mp4.compatible_brands.contains(&craft_media::isobmff::FourCc(*b"av01")));
+                    let mp4 = waraq_media::isobmff::open(bytes.as_slice()).unwrap();
+                    assert!(mp4.compatible_brands.contains(&waraq_media::isobmff::FourCc(*b"av01")));
                     assert_eq!(mp4.tracks[0].samples.len(), encoded.len());
                     for (i, s) in encoded.iter().enumerate() {
                         assert_eq!(mp4.read_sample(bytes.as_slice(), 0, i).unwrap(), s.data);
@@ -1000,7 +1000,7 @@ mod tests {
                     }
                 }
                 Container::WebM => {
-                    let mut demux = craft_media::matroska::Demuxer::from_slice(&bytes).unwrap();
+                    let mut demux = waraq_media::matroska::Demuxer::from_slice(&bytes).unwrap();
                     let mut packets = Vec::new();
                     while let Some(pkt) = demux.next_packet().unwrap() {
                         packets.push(pkt);

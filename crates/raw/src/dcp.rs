@@ -5,12 +5,12 @@
 //! hue/saturation map, look table and tone curve. Nothing here ships a profile.
 
 #[cfg(test)]
-use craft_tiff::tags as t;
+use waraq_tiff::tags as t;
 
 use crate::ColorData;
 
 /// The magic number of a DNG camera profile file (`IIRC` / `MMCR`).
-pub use craft_raw::dcp::DCP_MAGIC;
+pub use waraq_raw::dcp::DCP_MAGIC;
 
 /// A parsed camera profile.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -47,17 +47,17 @@ impl DcpProfile {
     }
 }
 
-pub use craft_raw::dcp::{DcpError, MAX_DCP_BYTES, is_dcp, read_dcp};
+pub use waraq_raw::dcp::{DcpError, MAX_DCP_BYTES, is_dcp, read_dcp};
 
 /// Parse the shared file model, keeping application color types at the boundary.
 pub fn parse_dcp(bytes: &[u8]) -> Result<DcpProfile, DcpError> {
-    let p = craft_raw::dcp::parse_dcp(bytes)?;
+    let p = waraq_raw::dcp::parse_dcp(bytes)?;
     Ok(DcpProfile { name: p.name, camera_model: p.camera_model, color: crate::convert::color(p.color) })
 }
 
-/// Write profile wire fields through craft-raw; shot/application policy is not serialized.
+/// Write profile wire fields through waraq-raw; shot/application policy is not serialized.
 pub fn write_dcp(p: &DcpProfile) -> Result<Vec<u8>, DcpError> {
-    let color = craft_raw::ColorData {
+    let color = waraq_raw::ColorData {
         illuminant: p.color.illuminant,
         color_matrix: p.color.color_matrix.map(|m| m.map(|m| m.0)),
         forward_matrix: p.color.forward_matrix.map(|m| m.map(|m| m.0)),
@@ -65,7 +65,7 @@ pub fn write_dcp(p: &DcpProfile) -> Result<Vec<u8>, DcpError> {
         profile: p.color.profile.clone(),
         ..Default::default()
     };
-    craft_raw::dcp::write_dcp(&craft_raw::dcp::DcpProfile { name: p.name.clone(), camera_model: p.camera_model.clone(), color })
+    waraq_raw::dcp::write_dcp(&waraq_raw::dcp::DcpProfile { name: p.name.clone(), camera_model: p.camera_model.clone(), color })
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@
 //! Also a flat-file writer ([`encode`]): the merged image of an 8- or 16-bit gray/RGB document
 //! with no layers, so an image editor opens it as one background layer and saves back to it.
 
-use craft_psd::{ImageResource, resources::ids};
+use waraq_psd::{ImageResource, resources::ids};
 
 use crate::convert::{Buf, Meta, Model, Raw, finish};
 use crate::encode::{EncodeImage, EncodeMeta, Samples};
@@ -43,29 +43,29 @@ impl<'a> Rd<'a> {
 /// The merged composite of `bytes`. A file whose image resources section doesn't parse is opened
 /// from the original bytes with its resources omitted: the picture still decodes, without its
 /// profile and metadata.
-fn open_merged<'a>(bytes: &'a [u8], opts: &DecodeOptions) -> Result<craft_psd::merged::Merged<'a>> {
+fn open_merged<'a>(bytes: &'a [u8], opts: &DecodeOptions) -> Result<waraq_psd::merged::Merged<'a>> {
     let error = match open_exact(bytes, opts) {
         Ok(merged) => return Ok(merged),
         // A pixel-limit refusal is final, so recovery cannot decode an oversized image.
         Err(error @ Error::TooLarge(..)) => return Err(error),
         Err(error) => error,
     };
-    let Ok(head) = craft_psd::HeadView::from_bytes(bytes) else { return Err(error) };
+    let Ok(head) = waraq_psd::HeadView::from_bytes(bytes) else { return Err(error) };
     // Only malformed resource records permit recovery; valid heads keep their original errors.
     if !head.resources().any(|resource| resource.is_err()) {
         return Err(error);
     }
-    craft_psd::merged::Merged::open_without_resources(bytes, opts.max_pixels).map_err(|_| error)
+    waraq_psd::merged::Merged::open_without_resources(bytes, opts.max_pixels).map_err(|_| error)
 }
 
-fn open_exact<'a>(bytes: &'a [u8], opts: &DecodeOptions) -> Result<craft_psd::merged::Merged<'a>> {
-    craft_psd::merged::Merged::open(bytes, opts.max_pixels).map_err(|error| match error {
-        craft_psd::PsdError::LimitExceeded("pixel count") => {
-            let (w, h) = craft_psd::merged::declared_dimensions(bytes).unwrap_or((0, 0));
+fn open_exact<'a>(bytes: &'a [u8], opts: &DecodeOptions) -> Result<waraq_psd::merged::Merged<'a>> {
+    waraq_psd::merged::Merged::open(bytes, opts.max_pixels).map_err(|error| match error {
+        waraq_psd::PsdError::LimitExceeded("pixel count") => {
+            let (w, h) = waraq_psd::merged::declared_dimensions(bytes).unwrap_or((0, 0));
             Error::TooLarge(u64::from(w), u64::from(h))
         }
-        craft_psd::PsdError::Invalid(message) => err(&message),
-        craft_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
+        waraq_psd::PsdError::Invalid(message) => err(&message),
+        waraq_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
         other => err(&other.to_string()),
     })
 }
@@ -108,10 +108,10 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     let too_large = || Error::TooLarge(width as u64, height as u64);
     let n = width.checked_mul(height).ok_or_else(too_large)?;
     let planes = merged.read_planes(used).map_err(|error| match error {
-        craft_psd::PsdError::LimitExceeded(_) | craft_psd::PsdError::OutOfMemory(_) => too_large(),
-        craft_psd::PsdError::Unsupported(_) => Error::Unsupported(F, "ZIP-compressed merged image data"),
-        craft_psd::PsdError::Invalid(message) => err(&message),
-        craft_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
+        waraq_psd::PsdError::LimitExceeded(_) | waraq_psd::PsdError::OutOfMemory(_) => too_large(),
+        waraq_psd::PsdError::Unsupported(_) => Error::Unsupported(F, "ZIP-compressed merged image data"),
+        waraq_psd::PsdError::Invalid(message) => err(&message),
+        waraq_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
         other => err(&other.to_string()),
     })?;
     let samples = n.checked_mul(used).ok_or_else(too_large)?;
@@ -182,12 +182,12 @@ pub(crate) fn encode(img: &EncodeImage, meta: &EncodeMeta) -> Result<Vec<u8>> {
         return Err(Error::Encode(format!("{w} × {h} is larger than a PSD can hold ({MAX_SIDE} px a side): use TIFF")));
     }
     let samples = match img.samples {
-        Samples::U8(s) => craft_psd::flat::Samples::U8(s),
-        Samples::U16(s) => craft_psd::flat::Samples::U16(s),
+        Samples::U8(s) => waraq_psd::flat::Samples::U8(s),
+        Samples::U16(s) => waraq_psd::flat::Samples::U16(s),
         Samples::F32(_) => return Err(Error::Encode("32-bit float PSD is not supported: use TIFF".into())),
     };
-    let metadata = craft_psd::flat::Metadata { icc: meta.icc, exif: meta.exif, xmp: meta.xmp, ppi: meta.ppi };
-    craft_psd::flat::write(w, h, img.channels, samples, metadata).map_err(|error| Error::Encode(error.to_string()))
+    let metadata = waraq_psd::flat::Metadata { icc: meta.icc, exif: meta.exif, xmp: meta.xmp, ppi: meta.ppi };
+    waraq_psd::flat::write(w, h, img.channels, samples, metadata).map_err(|error| Error::Encode(error.to_string()))
 }
 
 /// Stored dimensions and EXIF orientation (resource 1058) from the header and image resources,
@@ -219,9 +219,9 @@ pub(crate) fn header(bytes: &[u8]) -> Result<(u32, u32, u16)> {
         return Err(err("bad indexed palette"));
     }
     merged.validate_all().map_err(|error| match error {
-        craft_psd::PsdError::Unsupported(_) => Error::Unsupported(F, "ZIP-compressed merged image data"),
-        craft_psd::PsdError::Invalid(message) => err(&message),
-        craft_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
+        waraq_psd::PsdError::Unsupported(_) => Error::Unsupported(F, "ZIP-compressed merged image data"),
+        waraq_psd::PsdError::Invalid(message) => err(&message),
+        waraq_psd::PsdError::UnexpectedEof { .. } => err("truncated"),
         other => err(&other.to_string()),
     })?;
     let orientation = last_exif(&head.resources).map(crate::exif::summarize).unwrap_or_default().orientation.unwrap_or(1);
@@ -238,7 +238,7 @@ fn zeroed<T: Clone + Default>(len: usize, too_large: impl Fn() -> Error) -> Resu
 
 #[cfg(test)]
 fn unpackbits(src: &[u8], row: &mut [u8]) -> Result<()> {
-    craft_psd::merged::unpackbits(src, row).map_err(|error| err(&error.to_string()))
+    waraq_psd::merged::unpackbits(src, row).map_err(|error| err(&error.to_string()))
 }
 
 fn last_resource(resources: &[ImageResource], id: u16) -> Option<&[u8]> {
@@ -368,7 +368,7 @@ mod tests {
         let rows: [&[u8]; 6] = [&[], &[7], &[1, 1], &[1, 2, 3, 3, 3, 4, 5, 5], &[9; 300], &(0..=255u8).cycle().take(700).collect::<Vec<_>>()];
         for row in rows {
             let mut enc = Vec::new();
-            craft_psd::compression::packbits::encode(row, &mut enc);
+            waraq_psd::compression::packbits::encode(row, &mut enc);
             let mut out = vec![0u8; row.len()];
             unpackbits(&enc, &mut out).unwrap();
             assert_eq!(out, row);

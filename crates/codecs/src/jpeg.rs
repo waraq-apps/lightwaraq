@@ -3,14 +3,14 @@
 
 use crate::convert::{Buf, Meta, Model, Raw, check_size, finish};
 use crate::{DecodeOptions, Decoded, Error, Format, Result, Thumbnail, ThumbnailSource, exif};
-use craft_image_codecs::jpeg_sef::{reaches_eoi, repair as without_sef_trailer};
+use waraq_image_codecs::jpeg_sef::{reaches_eoi, repair as without_sef_trailer};
 
 const F: Format = Format::Jpeg;
 
-pub(crate) type Markers = craft_metadata::JpegInspection;
+pub(crate) type Markers = waraq_metadata::JpegInspection;
 
 pub(crate) fn parse_markers(bytes: &[u8]) -> Option<Markers> {
-    craft_metadata::inspect_jpeg(bytes)
+    waraq_metadata::inspect_jpeg(bytes)
 }
 
 pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
@@ -66,8 +66,8 @@ pub(crate) fn decode_with_fallback(bytes: &[u8], opts: &DecodeOptions, fallback:
 }
 
 fn decode_via_waraq_codecs(bytes: &[u8], budget: &DecodeOptions) -> Result<Raw> {
-    let ic_opts = craft_image_codecs::DecodeOptions {
-        limits: craft_image_codecs::Limits {
+    let ic_opts = waraq_image_codecs::DecodeOptions {
+        limits: waraq_image_codecs::Limits {
             max_width: u32::MAX,
             max_height: u32::MAX,
             max_pixels: budget.max_pixels,
@@ -75,22 +75,22 @@ fn decode_via_waraq_codecs(bytes: &[u8], budget: &DecodeOptions) -> Result<Raw> 
         },
         keep_orientation: true,
     };
-    let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, bytes, &ic_opts).map_err(|e| match e {
-        craft_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
+    let img = waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Jpeg, bytes, &ic_opts).map_err(|e| match e {
+        waraq_image_codecs::CodecError::LimitExceeded(_) => Error::TooLarge(0, 0),
         other => Error::Malformed(F, other.to_string()),
     })?;
-    if img.warnings.iter().any(|w| matches!(w, craft_image_codecs::DecodeWarning::Truncated { .. })) {
+    if img.warnings.iter().any(|w| matches!(w, waraq_image_codecs::DecodeWarning::Truncated { .. })) {
         return Err(Error::Malformed(F, "truncated: the image data doesn't end with an end-of-image marker".into()));
     }
     let (w, h) = (img.width() as usize, img.height() as usize);
     check_size(F, w as u64, h as u64, budget)?;
     let model = match img.layout() {
-        craft_image_codecs::ChannelLayout::Gray | craft_image_codecs::ChannelLayout::GrayA => Model::Gray,
-        craft_image_codecs::ChannelLayout::Cmyk | craft_image_codecs::ChannelLayout::CmykA => Model::Cmyk,
+        waraq_image_codecs::ChannelLayout::Gray | waraq_image_codecs::ChannelLayout::GrayA => Model::Gray,
+        waraq_image_codecs::ChannelLayout::Cmyk | waraq_image_codecs::ChannelLayout::CmykA => Model::Cmyk,
         _ => Model::Rgb,
     };
     let (buf, bit_depth) = match img.sample_type() {
-        craft_image_codecs::SampleType::U16 => {
+        waraq_image_codecs::SampleType::U16 => {
             (Buf::U16(img.to_u16_samples().ok_or_else(|| Error::Malformed(F, "expected 16-bit samples".into()))?), 16)
         }
         _ => (Buf::U8(img.as_u8().ok_or_else(|| Error::Malformed(F, "expected 8-bit samples".into()))?.to_vec()), 8),
@@ -149,8 +149,8 @@ pub(crate) fn embedded_thumbnail(bytes: &[u8], max_edge: u32, min_edge: u32) -> 
 pub(crate) const MPF_GAIN_MAP: u32 = 0x05_0000;
 
 /// The MPF-listed images other than the primary.
-pub(crate) fn mpf_images(m: &Markers) -> Vec<craft_metadata::mpf::MpfImage> {
-    m.mpf.as_ref().map_or_else(Vec::new, |(base, data)| craft_metadata::mpf::images_from_index(data, *base))
+pub(crate) fn mpf_images(m: &Markers) -> Vec<waraq_metadata::mpf::MpfImage> {
+    m.mpf.as_ref().map_or_else(Vec::new, |(base, data)| waraq_metadata::mpf::images_from_index(data, *base))
 }
 
 /// Decode to the file's 8-bit samples as stored (no colour management): 1 channel for greyscale
@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn mpf_shared_matches_previous_reader_on_mutated_indices() {
-        fn previous(base: usize, data: &[u8]) -> Vec<craft_metadata::mpf::MpfImage> {
+        fn previous(base: usize, data: &[u8]) -> Vec<waraq_metadata::mpf::MpfImage> {
             let Some(t) = exif::Tiff::new(data) else { return vec![] };
             let Some(ifd) = t.first_ifd() else { return vec![] };
             let Some((entries, _)) = t.ifd(ifd) else { return vec![] };
@@ -235,18 +235,18 @@ mod tests {
                         if data.starts_with(b"II") { u32::from_le_bytes(b) } else { u32::from_be_bytes(b) }
                     };
                     let (attr, len, off) = (rd(0), rd(4) as usize, rd(8) as usize);
-                    (len > 0 && off > 0).then_some(craft_metadata::mpf::MpfImage { offset: base.saturating_add(off), len, kind: attr & 0x00ff_ffff })
+                    (len > 0 && off > 0).then_some(waraq_metadata::mpf::MpfImage { offset: base.saturating_add(off), len, kind: attr & 0x00ff_ffff })
                 })
                 .collect()
         }
-        let file = craft_metadata::mpf::write(&[0xff, 0xd8, 0xff, 0xd9], &[(0x050000, &[0xff, 0xd8, 0xff, 0xd9])]).unwrap();
+        let file = waraq_metadata::mpf::write(&[0xff, 0xd8, 0xff, 0xd9], &[(0x050000, &[0xff, 0xd8, 0xff, 0xd9])]).unwrap();
         let m = parse_markers(&file).unwrap();
         let (base, data) = m.mpf.unwrap();
         for at in 0..data.len() {
             for value in [0u8, 0xff] {
                 let mut altered = data.clone();
                 altered[at] = value;
-                assert_eq!(craft_metadata::mpf::images_from_index(&altered, base), previous(base, &altered), "mutation at {at}, value {value}");
+                assert_eq!(waraq_metadata::mpf::images_from_index(&altered, base), previous(base, &altered), "mutation at {at}, value {value}");
             }
         }
     }

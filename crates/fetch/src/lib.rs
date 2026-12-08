@@ -29,7 +29,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use craft_http_url::parse_content_range;
+use waraq_http_url::parse_content_range;
 use http::{HttpError, Limits, Url};
 
 /// One file of the model.

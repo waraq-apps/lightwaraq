@@ -1,6 +1,6 @@
 //! Print-page policy and adaptation to shared PDF raster serialization.
 //! Layout, rendering, profile choice and job limits stay in the app.
-pub use craft_pdf_print::write_raster::print::{ImageData, OutputIntent, PdfImage, PdfPage, Placement};
+pub use waraq_pdf_print::write_raster::print::{ImageData, OutputIntent, PdfImage, PdfPage, Placement};
 #[cfg(test)]
 use std::sync::Arc;
 
@@ -11,9 +11,9 @@ pub struct PdfInfo {
 }
 
 pub fn write(pages: &[PdfPage], info: &PdfInfo) -> Result<Vec<u8>, String> {
-    craft_pdf_print::write_raster::print::write(
+    waraq_pdf_print::write_raster::print::write(
         pages,
-        &craft_pdf_print::write_raster::print::PdfInfo {
+        &waraq_pdf_print::write_raster::print::PdfInfo {
             title: info.title.clone(),
             output_intent: info.output_intent.clone(),
             producer: "LightWaraq".into(),
@@ -24,7 +24,7 @@ pub fn write(pages: &[PdfPage], info: &PdfInfo) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_pdf_print::write_raster::print::MAX_PAGES;
+    use waraq_pdf_print::write_raster::print::MAX_PAGES;
     use lightwaraq_codecs::NamedSpace;
 
     /// The body of object `id` (dictionary and raw stream bytes), found through the xref table.

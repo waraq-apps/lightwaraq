@@ -1,10 +1,10 @@
 //! DNG `ProfileGainTableMap` (tag 52525, DNG 1.6) and `ProfileGainTableMap2` (tag 52544, DNG 1.7),
-//! backed by `craft_develop::sensor::gaintable`.
+//! backed by `waraq_develop::sensor::gaintable`.
 
 use serde::{Deserialize, Serialize};
 
-pub use craft_develop::sensor::gaintable::{GainEval, GainTableMapApply};
-pub use craft_raw::gaintable::GainTableMap;
+pub use waraq_develop::sensor::gaintable::{GainEval, GainTableMapApply};
+pub use waraq_raw::gaintable::GainTableMap;
 
 /// Where the developed picture (the default crop, oriented) sits in the active area.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

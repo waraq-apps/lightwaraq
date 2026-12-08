@@ -179,7 +179,7 @@ pub(super) fn choice_combo<V: PartialEq + Copy>(ui: &mut egui::Ui, label: &str, 
             c.response.request_focus();
         }
         crate::widgets::name_combo(&c.response, crate::i18n::tr(label));
-        let open = craft_ui::ComboBox::is_open(ui.ctx(), c.response.id);
+        let open = waraq_ui::ComboBox::is_open(ui.ctx(), c.response.id);
         ui.ctx().accesskit_node_builder(c.response.id, |node| node.set_expanded(open));
         crate::widgets::register(ui, format!("combo:{id}"), c.response.rect);
     });

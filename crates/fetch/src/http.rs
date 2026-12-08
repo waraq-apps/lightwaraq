@@ -59,16 +59,16 @@ pub struct Url {
 }
 
 impl Url {
-    fn shared(&self) -> craft_http_url::Url {
-        craft_http_url::Url { tls: self.tls, host: self.host.clone(), port: self.port, path: self.path.clone() }
+    fn shared(&self) -> waraq_http_url::Url {
+        waraq_http_url::Url { tls: self.tls, host: self.host.clone(), port: self.port, path: self.path.clone() }
     }
 
-    fn from_shared(url: craft_http_url::Url) -> Self {
+    fn from_shared(url: waraq_http_url::Url) -> Self {
         Self { tls: url.tls, host: url.host, port: url.port, path: url.path }
     }
 
     pub fn parse(s: &str) -> Result<Self, HttpError> {
-        craft_http_url::Url::parse(s).map(Self::from_shared).map_err(|e| HttpError::BadUrl(e.0))
+        waraq_http_url::Url::parse(s).map(Self::from_shared).map_err(|e| HttpError::BadUrl(e.0))
     }
 
     /// Resolve a redirect without weakening HTTPS or changing app-owned credential policy.

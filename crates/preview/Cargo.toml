@@ -11,5 +11,5 @@ workspace = true
 [dependencies]
 lightwaraq-raster = { workspace = true }
 siphasher = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 log = { workspace = true }

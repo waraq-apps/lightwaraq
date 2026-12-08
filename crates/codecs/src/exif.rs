@@ -84,8 +84,8 @@ impl<'a> Tiff<'a> {
     }
 }
 
-pub use craft_metadata::compat_orientation::minimal_exif;
-pub(crate) use craft_metadata::compat_orientation::summarize;
+pub use waraq_metadata::compat_orientation::minimal_exif;
+pub(crate) use waraq_metadata::compat_orientation::summarize;
 
 #[cfg(test)]
 /// What the decoder cares about from an EXIF (TIFF-structured) blob.

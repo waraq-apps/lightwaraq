@@ -1,4 +1,4 @@
-//! JPEG XL adapter to the shared `craft-jxl` codec.
+//! JPEG XL adapter to the shared `waraq-jxl` codec.
 
 use crate::convert::{Buf, Meta, Model, Raw, finish};
 use crate::space::{NamedSpace, SourceSpace, SpaceOrigin, Trc};
@@ -7,16 +7,16 @@ use crate::{DecodeOptions, Decoded, Error, Format, Result};
 const F: Format = Format::Jxl;
 
 pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
-    let limits = craft_jxl::DecodeLimits { max_pixels: opts.max_pixels, ..Default::default() };
-    let decoded = craft_jxl::decode_with_color(bytes, limits, craft_jxl::OutputColor::LinearRec2020).map_err(|e| match e {
-        craft_jxl::Error::PixelLimitExceeded { width, height, .. } => Error::TooLarge(u64::from(width), u64::from(height)),
-        craft_jxl::Error::Malformed(message) | craft_jxl::Error::LimitExceeded(message) | craft_jxl::Error::InvalidImage(message) => {
+    let limits = waraq_jxl::DecodeLimits { max_pixels: opts.max_pixels, ..Default::default() };
+    let decoded = waraq_jxl::decode_with_color(bytes, limits, waraq_jxl::OutputColor::LinearRec2020).map_err(|e| match e {
+        waraq_jxl::Error::PixelLimitExceeded { width, height, .. } => Error::TooLarge(u64::from(width), u64::from(height)),
+        waraq_jxl::Error::Malformed(message) | waraq_jxl::Error::LimitExceeded(message) | waraq_jxl::Error::InvalidImage(message) => {
             Error::Malformed(F, message)
         }
-        craft_jxl::Error::Unsupported(message) | craft_jxl::Error::Encode(message) => Error::Malformed(F, message),
+        waraq_jxl::Error::Unsupported(message) | waraq_jxl::Error::Encode(message) => Error::Malformed(F, message),
     })?;
 
-    let gray = matches!(decoded.layout, craft_jxl::Layout::Gray | craft_jxl::Layout::GrayAlpha);
+    let gray = matches!(decoded.layout, waraq_jxl::Layout::Gray | waraq_jxl::Layout::GrayAlpha);
     let alpha = decoded.layout.has_alpha();
     let pixels_linear_rec2020 = decoded.pixels_linear_rec2020;
     let rendered_icc = if !pixels_linear_rec2020 && decoded.metadata.icc.is_none() && !decoded.rendered_icc.is_empty() {

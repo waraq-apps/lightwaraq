@@ -1,3 +1,3 @@
-//! 3D LUT profiles, backed by `craft_develop::lut`.
+//! 3D LUT profiles, backed by `waraq_develop::lut`.
 
-pub use craft_develop::lut::{Lut3d, get, is_lut_profile, register, unregister};
+pub use waraq_develop::lut::{Lut3d, get, is_lut_profile, register, unregister};

@@ -1,10 +1,10 @@
-//! Crystal-layer film grain, backed by `craft_develop::crystal`.
+//! Crystal-layer film grain, backed by `waraq_develop::crystal`.
 
 use std::sync::Arc;
 
 use lightwaraq_develop::Grain;
 
-pub use craft_develop::crystal::{CrystalLook, CrystalTile, FILLING, PITCH, REF_LONG, TILE_PER_LONG, TORI, lift, strength_levels};
+pub use waraq_develop::crystal::{CrystalLook, CrystalTile, FILLING, PITCH, REF_LONG, TILE_PER_LONG, TORI, lift, strength_levels};
 
 /// The crystal grain of one render.
 #[derive(Clone, Debug)]
@@ -17,20 +17,20 @@ pub struct CrystalGrain {
 }
 
 impl CrystalGrain {
-    fn from_shared(g: craft_develop::crystal::CrystalGrain) -> CrystalGrain {
+    fn from_shared(g: waraq_develop::crystal::CrystalGrain) -> CrystalGrain {
         CrystalGrain { tile: g.tile, k: g.k, foot: g.foot }
     }
 
-    fn as_waraq(&self) -> craft_develop::crystal::CrystalGrain {
-        craft_develop::crystal::CrystalGrain { tile: self.tile.clone(), k: self.k, foot: self.foot }
+    fn as_waraq(&self) -> waraq_develop::crystal::CrystalGrain {
+        waraq_develop::crystal::CrystalGrain { tile: self.tile.clone(), k: self.k, foot: self.foot }
     }
 
     pub fn new(g: &Grain, px_per_long: f64) -> Option<CrystalGrain> {
-        craft_develop::crystal::CrystalGrain::new(&crate::bridge::to_shared_grain(g), px_per_long).map(Self::from_shared)
+        waraq_develop::crystal::CrystalGrain::new(&crate::bridge::to_shared_grain(g), px_per_long).map(Self::from_shared)
     }
 
     pub fn draft(g: &Grain, px_per_long: f64) -> Option<CrystalGrain> {
-        craft_develop::crystal::CrystalGrain::draft(&crate::bridge::to_shared_grain(g), px_per_long).map(Self::from_shared)
+        waraq_develop::crystal::CrystalGrain::draft(&crate::bridge::to_shared_grain(g), px_per_long).map(Self::from_shared)
     }
 
     #[inline]

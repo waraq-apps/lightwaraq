@@ -1,17 +1,17 @@
 //! Developed semantic mask conversion to `lightwaraq_raster::Image<u8>`.
 
-pub use craft_raw::semantic::*;
+pub use waraq_raw::semantic::*;
 use lightwaraq_raster::Image;
 
 /// Extension trait to render a [`SemanticMask`] onto the developed image.
 pub trait SemanticMaskExt {
     /// The mask over the developed image (the default `crop` of the `active_area`, before
     /// orientation), at the mask's own resolution, as 0..255 alpha. `None` for an empty crop.
-    fn developed(&self, active_area: craft_raw::Rect, crop: craft_raw::Rect) -> Option<Image<u8>>;
+    fn developed(&self, active_area: waraq_raw::Rect, crop: waraq_raw::Rect) -> Option<Image<u8>>;
 }
 
 impl SemanticMaskExt for SemanticMask {
-    fn developed(&self, active_area: craft_raw::Rect, crop: craft_raw::Rect) -> Option<Image<u8>> {
+    fn developed(&self, active_area: waraq_raw::Rect, crop: waraq_raw::Rect) -> Option<Image<u8>> {
         let c = crop.clipped(active_area.width, active_area.height);
         if c.width == 0 || c.height == 0 || self.width == 0 || self.height == 0 {
             return None;

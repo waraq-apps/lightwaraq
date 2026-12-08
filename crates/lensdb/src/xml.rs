@@ -1,6 +1,6 @@
-//! Reading lensfun-format database files with `craft-xml`, within this crate's limits.
+//! Reading lensfun-format database files with `waraq-xml`, within this crate's limits.
 
-pub(crate) use craft_xml::El as Node;
+pub(crate) use waraq_xml::El as Node;
 
 use crate::Error;
 
@@ -12,12 +12,12 @@ const MAX_DEPTH: usize = 32;
 /// The document's root element. Malformed markup is an error (strict); an undefined entity is kept as the text
 /// `&name;`.
 pub(crate) fn parse(s: &str) -> Result<Node, Error> {
-    let limits = craft_xml::Limits { max_depth: MAX_DEPTH, max_nodes: MAX_NODES, ..craft_xml::Limits::DEFAULT };
-    let options = craft_xml::Options {
+    let limits = waraq_xml::Limits { max_depth: MAX_DEPTH, max_nodes: MAX_NODES, ..waraq_xml::Limits::DEFAULT };
+    let options = waraq_xml::Options {
         strict: true,
-        unknown_entity: craft_xml::UnknownEntity::Literal,
+        unknown_entity: waraq_xml::UnknownEntity::Literal,
         drop_blank_text: true,
-        ..craft_xml::Options::default()
+        ..waraq_xml::Options::default()
     }
     .with_limits(limits);
     options.parse(s.as_bytes()).map_err(|e| if e.is_limit() { Error::TooLarge } else { Error::Xml(e.to_string()) })

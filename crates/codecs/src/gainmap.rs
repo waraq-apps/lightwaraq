@@ -2,7 +2,7 @@
 //! the HDR rendition, so the file looks right everywhere and lights up on HDR displays.
 //!
 //! The metadata formats and the arithmetic ([`compute`], [`apply`], [`GainMapMeta`]) are
-//! `craft-gainmap`'s, re-exported here. This module lays the two images out in a JPEG:
+//! `waraq-gainmap`'s, re-exported here. This module lays the two images out in a JPEG:
 //!
 //! - [`encode_jpeg`] writes a gain map JPEG: the base with an MPF index (CIPA DC-007), the ISO
 //!   21496-1 marker and Adobe/Google container XMP, followed by the gain map JPEG carrying the ISO
@@ -11,7 +11,7 @@
 //! - [`read_jpeg`] finds and decodes the gain map of a gain map JPEG (ours, cameras, Lightroom),
 //!   from its ISO 21496-1 metadata or, failing that, its `hdrgm` XMP.
 
-pub use craft_gainmap::{GainImage, GainMapMeta, GainMapOptions, ISO_URN, apply, compute};
+pub use waraq_gainmap::{GainImage, GainMapMeta, GainMapOptions, ISO_URN, apply, compute};
 
 use crate::encode::{EncodeImage, EncodeMeta, Samples, jpeg_app_segments, xmp_segment};
 use crate::{ChromaSubsampling, Error, Format, Result, jpeg};
@@ -54,19 +54,19 @@ pub fn encode_jpeg(base: &EncodeImage, gain: &GainImage, m: &GainMapMeta, qualit
     }
     let gain_segs = vec![(0xE1, xmp_segment(&m.to_gain_map_xmp())?), (0xE2, m.to_iso())];
     let gain_jpeg =
-        craft_jpeg::encode_baseline(&gain.data, gain.width, gain.height, gain.channels, quality, craft_jpeg::ChromaSubsampling::S444, &gain_segs)
+        waraq_jpeg::encode_baseline(&gain.data, gain.width, gain.height, gain.channels, quality, waraq_jpeg::ChromaSubsampling::S444, &gain_segs)
             .map_err(|e| Error::Encode(e.to_string()))?;
 
-    let xmp = craft_gainmap::primary_xmp(meta.xmp, gain_jpeg.len());
+    let xmp = waraq_gainmap::primary_xmp(meta.xmp, gain_jpeg.len());
     let mut segs = jpeg_app_segments(&EncodeMeta { xmp: Some(&xmp), ..*meta })?;
-    segs.push((0xE2, craft_gainmap::primary_iso_marker()));
+    segs.push((0xE2, waraq_gainmap::primary_iso_marker()));
     let sub = match sub {
-        ChromaSubsampling::S444 => craft_jpeg::ChromaSubsampling::S444,
-        ChromaSubsampling::S422 => craft_jpeg::ChromaSubsampling::S420,
-        ChromaSubsampling::S420 => craft_jpeg::ChromaSubsampling::S420,
+        ChromaSubsampling::S444 => waraq_jpeg::ChromaSubsampling::S444,
+        ChromaSubsampling::S422 => waraq_jpeg::ChromaSubsampling::S420,
+        ChromaSubsampling::S420 => waraq_jpeg::ChromaSubsampling::S420,
     };
-    let primary = craft_jpeg::encode_baseline(data, w, h, base.channels as usize, quality, sub, &segs).map_err(|e| Error::Encode(e.to_string()))?;
-    craft_metadata::mpf::write(&primary, &[(jpeg::MPF_GAIN_MAP, &gain_jpeg)]).map_err(|error| Error::Encode(format!("gain map JPEG: {error}")))
+    let primary = waraq_jpeg::encode_baseline(data, w, h, base.channels as usize, quality, sub, &segs).map_err(|e| Error::Encode(e.to_string()))?;
+    waraq_metadata::mpf::write(&primary, &[(jpeg::MPF_GAIN_MAP, &gain_jpeg)]).map_err(|error| Error::Encode(format!("gain map JPEG: {error}")))
 }
 
 /// The gain map of a gain map JPEG.

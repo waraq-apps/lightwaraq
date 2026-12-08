@@ -1,4 +1,4 @@
-//! The camera's local tone mapping: a raw's DNG `ProfileGainTableMap`, backed by `craft_develop::local_tone`.
+//! The camera's local tone mapping: a raw's DNG `ProfileGainTableMap`, backed by `waraq_develop::local_tone`.
 
 use lightwaraq_develop::DevelopSettings;
 use lightwaraq_geom::Point;
@@ -28,24 +28,24 @@ pub fn apply(img: &mut Rgb32f, info: &SourceInfo, p: &Plan<'_>) {
     let (ow, oh) = (frame.ow.max(1e-9), frame.oh.max(1e-9));
     let o2t = frame.out_to_oriented(w, h);
     let user = frame.orient.inverse();
-    let waraq_lt = craft_develop::local_tone::LocalTone {
+    let waraq_lt = waraq_develop::local_tone::LocalTone {
         map: lt.map.clone(),
-        placement: craft_develop::sensor::gaintable::SourcePlacement {
+        placement: waraq_develop::sensor::gaintable::SourcePlacement {
             rect: lt.placement.rect,
             orientation: match lt.placement.orientation {
-                lightwaraq_geom::Orientation::Normal => craft_geom::Orientation::Normal,
-                lightwaraq_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
-                lightwaraq_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
-                lightwaraq_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
-                lightwaraq_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
-                lightwaraq_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
-                lightwaraq_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
-                lightwaraq_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
+                lightwaraq_geom::Orientation::Normal => waraq_geom::Orientation::Normal,
+                lightwaraq_geom::Orientation::FlipH => waraq_geom::Orientation::FlipH,
+                lightwaraq_geom::Orientation::Rotate180 => waraq_geom::Orientation::Rotate180,
+                lightwaraq_geom::Orientation::FlipV => waraq_geom::Orientation::FlipV,
+                lightwaraq_geom::Orientation::Transpose => waraq_geom::Orientation::Transpose,
+                lightwaraq_geom::Orientation::Rotate90 => waraq_geom::Orientation::Rotate90,
+                lightwaraq_geom::Orientation::Transverse => waraq_geom::Orientation::Transverse,
+                lightwaraq_geom::Orientation::Rotate270 => waraq_geom::Orientation::Rotate270,
             },
         },
     };
     let mut waraq = crate::bridge::take_waraq_rgb32f(img);
-    craft_develop::local_tone::apply(&mut waraq, &waraq_lt, |x, y| {
+    waraq_develop::local_tone::apply(&mut waraq, &waraq_lt, |x, y| {
         let s = match &frame.warp {
             Some(wp) => wp.frame(&o2t, x, y)?.1,
             None => o2t.apply(Point::new(x as f64 + 0.5, y as f64 + 0.5)),

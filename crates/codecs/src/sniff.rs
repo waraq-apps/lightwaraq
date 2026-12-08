@@ -95,7 +95,7 @@ pub fn sniff(b: &[u8]) -> Option<Format> {
     if b.len() < 4 {
         return None;
     }
-    if b.get(..6).and_then(craft_sniff::identify) == Some(craft_sniff::Kind::Psd) {
+    if b.get(..6).and_then(waraq_sniff::identify) == Some(waraq_sniff::Kind::Psd) {
         return Some(Format::Psd);
     }
     if b.starts_with(b"FUJIFILMCCD-RAW") || b.starts_with(b"\0MRM") || b.starts_with(b"FOVb") {
@@ -106,8 +106,8 @@ pub fn sniff(b: &[u8]) -> Option<Format> {
     }
     if b.len() >= 12 && &b[4..8] == b"ftyp" {
         // A JPEG comment can put these bytes at this offset. Check the leading JPEG signature first.
-        return match craft_image_codecs::detect(b) {
-            Some(craft_image_codecs::Format::Jpeg | craft_image_codecs::Format::JpegLs) => Some(Format::Jpeg),
+        return match waraq_image_codecs::detect(b) {
+            Some(waraq_image_codecs::Format::Jpeg | waraq_image_codecs::Format::JpegLs) => Some(Format::Jpeg),
             _ => sniff_bmff(b),
         };
     }
@@ -116,24 +116,24 @@ pub fn sniff(b: &[u8]) -> Option<Format> {
         return Some(Format::RawTiffLike);
     }
     if b.starts_with(b"II*\0") || b.starts_with(b"MM\0*") {
-        return Some(if craft_image_codecs::legacy_tiff_raw_hint(b) { Format::RawTiffLike } else { Format::Tiff });
+        return Some(if waraq_image_codecs::legacy_tiff_raw_hint(b) { Format::RawTiffLike } else { Format::Tiff });
     }
-    if craft_image_codecs::bmp_probe::is_supported_header(b) {
+    if waraq_image_codecs::bmp_probe::is_supported_header(b) {
         return Some(Format::Bmp);
     }
-    match craft_image_codecs::detect(b) {
-        Some(craft_image_codecs::Format::Jpeg | craft_image_codecs::Format::JpegLs) => Some(Format::Jpeg),
-        Some(craft_image_codecs::Format::Png) => Some(Format::Png),
-        Some(craft_image_codecs::Format::Gif) => Some(Format::Gif),
-        Some(craft_image_codecs::Format::WebP) => Some(Format::WebP),
-        Some(craft_image_codecs::Format::Jxl) => Some(Format::Jxl),
-        Some(craft_image_codecs::Format::Tiff) => Some(Format::Tiff),
+    match waraq_image_codecs::detect(b) {
+        Some(waraq_image_codecs::Format::Jpeg | waraq_image_codecs::Format::JpegLs) => Some(Format::Jpeg),
+        Some(waraq_image_codecs::Format::Png) => Some(Format::Png),
+        Some(waraq_image_codecs::Format::Gif) => Some(Format::Gif),
+        Some(waraq_image_codecs::Format::WebP) => Some(Format::WebP),
+        Some(waraq_image_codecs::Format::Jxl) => Some(Format::Jxl),
+        Some(waraq_image_codecs::Format::Tiff) => Some(Format::Tiff),
         _ => None,
     }
 }
 
 fn sniff_bmff(b: &[u8]) -> Option<Format> {
-    let mut brands = craft_image_codecs::ftyp_brands(&b[..b.len().min(4096)]);
+    let mut brands = waraq_image_codecs::ftyp_brands(&b[..b.len().min(4096)]);
     let has = |brand: &[u8; 4]| brands.clone().any(|candidate| candidate == brand);
     if has(b"crx ") {
         return Some(Format::RawOther);
@@ -232,12 +232,12 @@ mod tests {
         for fixture in fixtures {
             for end in 0..=fixture.len() {
                 let bytes = &fixture[..end];
-                assert_eq!(craft_image_codecs::legacy_tiff_raw_hint(bytes), tiff_is_raw(bytes), "truncation {end}");
+                assert_eq!(waraq_image_codecs::legacy_tiff_raw_hint(bytes), tiff_is_raw(bytes), "truncation {end}");
                 for i in 0..bytes.len() {
                     for value in [0, 255] {
                         let mut changed = bytes.to_vec();
                         changed[i] = value;
-                        assert_eq!(craft_image_codecs::legacy_tiff_raw_hint(&changed), tiff_is_raw(&changed), "byte {i} value {value} length {end}");
+                        assert_eq!(waraq_image_codecs::legacy_tiff_raw_hint(&changed), tiff_is_raw(&changed), "byte {i} value {value} length {end}");
                     }
                 }
             }

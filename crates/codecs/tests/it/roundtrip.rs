@@ -137,9 +137,9 @@ fn jpeg_cmyk_converts() {
     // 0 = no ink: white, cyan, black.
     let px: Vec<u8> = [[0u8, 0, 0, 0], [255, 0, 0, 0], [0, 0, 0, 255]].iter().flat_map(|p| p.repeat(16 * 16)).collect();
     let img: Vec<u8> = px;
-    let ic_img = craft_image_codecs::Image::from_u8(16, 48, craft_image_codecs::ChannelLayout::Cmyk, img).unwrap();
-    let ic_opts = craft_image_codecs::EncodeOptions { jpeg_quality: 95, ..Default::default() };
-    let out = craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Jpeg, &ic_opts).unwrap();
+    let ic_img = waraq_image_codecs::Image::from_u8(16, 48, waraq_image_codecs::ChannelLayout::Cmyk, img).unwrap();
+    let ic_opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 95, ..Default::default() };
+    let out = waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Jpeg, &ic_opts).unwrap();
     let d = decode(&out, DecodeOptions::default()).unwrap();
     assert!(d.cmyk);
     assert_eq!(d.space.origin, SpaceOrigin::Naive);
@@ -299,17 +299,17 @@ fn tiff_depths_and_compressions() {
 
 #[test]
 fn tiff_cmyk_and_orientation() {
-    let mut ifd = craft_tiff::IfdBuilder::new()
-        .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![2]))
-        .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![1]))
-        .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![8, 8, 8, 8]))
-        .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-        .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![5]))
-        .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![4]))
-        .with(craft_tiff::tags::PLANAR_CONFIGURATION, craft_tiff::Value::Short(vec![1]))
-        .with(craft_tiff::tags::ORIENTATION, craft_tiff::Value::Short(vec![8]));
-    ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![vec![0u8, 0, 0, 0, 0, 255, 255, 0]] });
-    let tif = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
+    let mut ifd = waraq_tiff::IfdBuilder::new()
+        .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![2]))
+        .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![1]))
+        .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![8, 8, 8, 8]))
+        .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+        .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![5]))
+        .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![4]))
+        .with(waraq_tiff::tags::PLANAR_CONFIGURATION, waraq_tiff::Value::Short(vec![1]))
+        .with(waraq_tiff::tags::ORIENTATION, waraq_tiff::Value::Short(vec![8]));
+    ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: 1, strips: vec![vec![0u8, 0, 0, 0, 0, 255, 255, 0]] });
+    let tif = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
     let d = decode(&tif, DecodeOptions::default()).unwrap();
     assert!(d.cmyk);
     assert_eq!(d.orientation, 8);
@@ -329,16 +329,16 @@ fn tiff_single_strip_larger_than_128_mib() {
     for _ in 0..(w * h * 3) {
         strip.extend_from_slice(&0x8000u16.to_le_bytes());
     }
-    let mut ifd = craft_tiff::IfdBuilder::new()
-        .with(craft_tiff::tags::IMAGE_WIDTH, craft_tiff::Value::Long(vec![w]))
-        .with(craft_tiff::tags::IMAGE_LENGTH, craft_tiff::Value::Long(vec![h]))
-        .with(craft_tiff::tags::BITS_PER_SAMPLE, craft_tiff::Value::Short(vec![16, 16, 16]))
-        .with(craft_tiff::tags::COMPRESSION, craft_tiff::Value::Short(vec![1]))
-        .with(craft_tiff::tags::PHOTOMETRIC, craft_tiff::Value::Short(vec![2]))
-        .with(craft_tiff::tags::SAMPLES_PER_PIXEL, craft_tiff::Value::Short(vec![3]))
-        .with(craft_tiff::tags::PLANAR_CONFIGURATION, craft_tiff::Value::Short(vec![1]));
-    ifd.set_image(craft_tiff::ImageData::Strips { rows_per_strip: h, strips: vec![strip] });
-    let bytes = craft_tiff::TiffWriter::new(craft_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
+    let mut ifd = waraq_tiff::IfdBuilder::new()
+        .with(waraq_tiff::tags::IMAGE_WIDTH, waraq_tiff::Value::Long(vec![w]))
+        .with(waraq_tiff::tags::IMAGE_LENGTH, waraq_tiff::Value::Long(vec![h]))
+        .with(waraq_tiff::tags::BITS_PER_SAMPLE, waraq_tiff::Value::Short(vec![16, 16, 16]))
+        .with(waraq_tiff::tags::COMPRESSION, waraq_tiff::Value::Short(vec![1]))
+        .with(waraq_tiff::tags::PHOTOMETRIC, waraq_tiff::Value::Short(vec![2]))
+        .with(waraq_tiff::tags::SAMPLES_PER_PIXEL, waraq_tiff::Value::Short(vec![3]))
+        .with(waraq_tiff::tags::PLANAR_CONFIGURATION, waraq_tiff::Value::Short(vec![1]));
+    ifd.set_image(waraq_tiff::ImageData::Strips { rows_per_strip: h, strips: vec![strip] });
+    let bytes = waraq_tiff::TiffWriter::new(waraq_tiff::ByteOrder::Little, false).write(&[ifd]).unwrap();
     assert!(bytes.len() > 128 << 20);
     let t = decode_thumbnail(&bytes, 256).unwrap();
     assert_eq!((t.source_width, t.source_height), (w, h));
@@ -500,15 +500,15 @@ fn webp_lossless_exact() {
 fn gif_and_bmp_decode() {
     let img = gradient(16, 8);
     let rgba = img.as_bytes();
-    let ic_img = craft_image_codecs::Image::from_u8(16, 8, craft_image_codecs::ChannelLayout::Rgba, rgba.to_vec()).unwrap();
-    let bmp = craft_image_codecs::encode(&ic_img, craft_image_codecs::Format::Bmp, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let ic_img = waraq_image_codecs::Image::from_u8(16, 8, waraq_image_codecs::ChannelLayout::Rgba, rgba.to_vec()).unwrap();
+    let bmp = waraq_image_codecs::encode(&ic_img, waraq_image_codecs::Format::Bmp, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     assert_eq!(sniff(&bmp), Some(Format::Bmp));
     let d = decode(&bmp, DecodeOptions::default()).unwrap();
     assert_eq!(d.to_srgb8(), img);
 
     let flat = Rgba8::filled(16, 8, [10, 200, 30, 255]);
-    let flat_ic = craft_image_codecs::Image::from_u8(16, 8, craft_image_codecs::ChannelLayout::Rgba, flat.as_bytes().to_vec()).unwrap();
-    let gif = craft_image_codecs::encode(&flat_ic, craft_image_codecs::Format::Gif, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let flat_ic = waraq_image_codecs::Image::from_u8(16, 8, waraq_image_codecs::ChannelLayout::Rgba, flat.as_bytes().to_vec()).unwrap();
+    let gif = waraq_image_codecs::encode(&flat_ic, waraq_image_codecs::Format::Gif, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     assert_eq!(sniff(&gif), Some(Format::Gif));
     let d = decode(&gif, DecodeOptions::default()).unwrap();
     let p = d.to_srgb8().get(3, 3);
@@ -803,14 +803,14 @@ fn print_resolution_is_written() {
     assert_eq!(u32::from_be_bytes(png[i + 4..i + 8].try_into().unwrap()), 11811, "300 ppi in pixels per metre");
     assert_eq!(png[i + 12], 1, "unit = metre");
     let tif = encode_tiff(&img, TiffCompression::Deflate, &meta).unwrap();
-    let parsed = craft_tiff::Tiff::parse(&tif).unwrap();
+    let parsed = waraq_tiff::Tiff::parse(&tif).unwrap();
     let ifd = &parsed.ifds[0];
-    let x = match ifd.get(craft_tiff::tags::X_RESOLUTION).map(|e| &e.value) {
-        Some(craft_tiff::Value::Rational(v)) => v.first().copied(),
+    let x = match ifd.get(waraq_tiff::tags::X_RESOLUTION).map(|e| &e.value) {
+        Some(waraq_tiff::Value::Rational(v)) => v.first().copied(),
         _ => None,
     };
     assert_eq!(x.map(|(n, d)| (n / d, n % d)), Some((300, 0)));
-    assert_eq!(ifd.u16(craft_tiff::tags::RESOLUTION_UNIT), Some(2), "inch");
+    assert_eq!(ifd.u16(waraq_tiff::tags::RESOLUTION_UNIT), Some(2), "inch");
     // without a ppi: JFIF density stays an aspect ratio
     let j = encode_jpeg(&img, 90, ChromaSubsampling::S444, &EncodeMeta::default()).unwrap();
     assert_eq!(&j[13..18], &[0, 0, 1, 0, 1]);
@@ -828,12 +828,12 @@ fn pq_png_is_16_bit_rec2020_pq_with_cicp_and_content_light() {
         .collect();
     let xmp = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"/>"#;
     let bytes = encode_png_pq(w, h, &rgb, &EncodeMeta { xmp: Some(xmp), ppi: Some(240), ..Default::default() }).unwrap();
-    let decoded = craft_image_codecs::decode_as(craft_image_codecs::Format::Png, &bytes).unwrap();
+    let decoded = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Png, &bytes).unwrap();
     let cicp_at = bytes.windows(4).position(|w| w == b"cICP").expect("cICP");
     assert_eq!((bytes[cicp_at + 4], bytes[cicp_at + 5]), (9, 16), "BT.2020, PQ");
     assert_eq!(
         (decoded.sample_type(), decoded.layout(), decoded.width(), decoded.height()),
-        (craft_image_codecs::SampleType::U16, craft_image_codecs::ChannelLayout::Rgb, w, h)
+        (waraq_image_codecs::SampleType::U16, waraq_image_codecs::ChannelLayout::Rgb, w, h)
     );
     let samples = decoded.to_u16_samples().unwrap();
     // every sample decodes back to its luminance
@@ -1002,7 +1002,7 @@ fn jxl_hdr_pq() {
         let b = encode_jxl(&EncodeImage::new(w as u32, h as u32, 3, Samples::F32(&px)), &o, &EncodeMeta::default()).unwrap();
         // DecoderDefault keeps the file's PQ transfer encoding, so compare against the PQ codes
         // for 203 and 812 cd/m² rather than linear-light input values.
-        let dec = craft_jxl::decode(&b, craft_jxl::DecodeLimits::default()).unwrap();
+        let dec = waraq_jxl::decode(&b, waraq_jxl::DecodeLimits::default()).unwrap();
         assert_eq!(dec.rendered_cicp, Some([9, 16, 0, 1]));
         let ch = dec.layout.channels();
         let at = |x: usize| dec.pixels[((h / 2) * w + x) * ch + 1];

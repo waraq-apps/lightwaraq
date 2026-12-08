@@ -9,5 +9,5 @@ description = "LightWaraq offline reverse geocoding: GPS position to sublocation
 workspace = true
 
 [dependencies]
-craft-zip = { workspace = true }
+waraq-zip = { workspace = true }
 serde = { workspace = true }

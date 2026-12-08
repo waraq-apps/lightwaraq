@@ -2,8 +2,8 @@
 //! bit-exact decoder round-trip tests. The raw image is stored in IFD0 (allowed by DNG 1.7 §"File Structure").
 
 use crate::{RawData, RawError, RawImage, Result};
-pub use craft_raw::dngwrite::f32_to_f16;
-use craft_tiff::ByteOrder;
+pub use waraq_raw::dngwrite::f32_to_f16;
+use waraq_tiff::ByteOrder;
 use rayon::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -115,8 +115,8 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
     };
     let color = &raw.color;
     let matrices = |pair: &[Option<lightwaraq_color::Mat3>; 2]| pair.map(|matrix| matrix.map(|m| m.0));
-    let cinema = craft_raw::CinemaTags::default();
-    let view = craft_raw::dngwrite::DngImage {
+    let cinema = waraq_raw::CinemaTags::default();
+    let view = waraq_raw::dngwrite::DngImage {
         width: raw.width,
         height: raw.height,
         cpp: raw.cpp,
@@ -130,8 +130,8 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
         white: &raw.white,
         active_area: raw.active_area,
         crop: raw.crop,
-        orientation: craft_raw::Orientation::from_exif(raw.orientation.to_exif()),
-        color: craft_raw::dngwrite::DngColor {
+        orientation: waraq_raw::Orientation::from_exif(raw.orientation.to_exif()),
+        color: waraq_raw::dngwrite::DngColor {
             illuminant: color.illuminant,
             color_matrix: matrices(&color.color_matrix),
             forward_matrix: matrices(&color.forward_matrix),
@@ -152,11 +152,11 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
         unknown_camera_model: Some("LightWaraq"),
     };
     let compression = match opts.compression {
-        DngCompression::Uncompressed | DngCompression::LossyJpeg { .. } => craft_raw::DngCompression::Uncompressed,
-        DngCompression::Lj92 { tile } => craft_raw::DngCompression::Lj92 { tile },
-        DngCompression::Deflate { tile, half } => craft_raw::DngCompression::Deflate { tile, half },
+        DngCompression::Uncompressed | DngCompression::LossyJpeg { .. } => waraq_raw::DngCompression::Uncompressed,
+        DngCompression::Lj92 { tile } => waraq_raw::DngCompression::Lj92 { tile },
+        DngCompression::Deflate { tile, half } => waraq_raw::DngCompression::Deflate { tile, half },
     };
-    let options = craft_raw::DngWriteOptions {
+    let options = waraq_raw::DngWriteOptions {
         compression,
         order: opts.order,
         software: SOFTWARE.into(),
@@ -164,15 +164,15 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
     };
     if let DngCompression::LossyJpeg { tile, quality, .. } = opts.compression {
         let encode = |pixels: Vec<u8>, tile: u32, quality: u8| {
-            let image = craft_image_codecs::Image::from_u8(tile, tile, craft_image_codecs::ChannelLayout::Rgb, pixels)
+            let image = waraq_image_codecs::Image::from_u8(tile, tile, waraq_image_codecs::ChannelLayout::Rgb, pixels)
                 .map_err(|e| RawError::Corrupt(format!("lossy JPEG tile: {e}")))?;
-            let options = craft_image_codecs::EncodeOptions { jpeg_quality: quality, ..Default::default() };
-            craft_image_codecs::encode(&image, craft_image_codecs::Format::Jpeg, &options)
+            let options = waraq_image_codecs::EncodeOptions { jpeg_quality: quality, ..Default::default() };
+            waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Jpeg, &options)
                 .map_err(|e| RawError::Corrupt(format!("lossy JPEG tile: {e}")))
         };
-        craft_raw::dngwrite::write_lossy_dng(&view, &options, tile, quality, &lossy_linearization(), &encode)
+        waraq_raw::dngwrite::write_lossy_dng(&view, &options, tile, quality, &lossy_linearization(), &encode)
     } else {
-        craft_raw::dngwrite::write_dng_view(&view, &options)
+        waraq_raw::dngwrite::write_dng_view(&view, &options)
     }
 }
 
@@ -325,8 +325,8 @@ mod tests {
         raw.white = vec![65535.0];
         let options = DngWriteOptions { compression: DngCompression::Lj92 { tile: 16 }, ..Default::default() };
         let bytes = write_dng(&raw, &options).unwrap();
-        let tiff = craft_tiff::Tiff::parse(&bytes).unwrap();
-        assert_eq!(tiff.all_ifds()[0].u16(craft_tiff::tags::BITS_PER_SAMPLE), Some(16));
+        let tiff = waraq_tiff::Tiff::parse(&bytes).unwrap();
+        assert_eq!(tiff.all_ifds()[0].u16(waraq_tiff::tags::BITS_PER_SAMPLE), Some(16));
         for tile in [2050, u32::MAX] {
             let options = DngWriteOptions { compression: DngCompression::Lj92 { tile }, ..Default::default() };
             assert!(matches!(write_dng(&raw, &options), Err(RawError::Limit("tile too large"))));

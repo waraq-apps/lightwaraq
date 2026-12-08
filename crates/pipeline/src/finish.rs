@@ -14,7 +14,7 @@ use crate::output::{DeepImage, DeepSamples, OutputDepth, OutputSpace, OutputTrc}
 use crate::tone::ToneMap;
 use crate::{Prepared, SourceInfo, for_rows};
 
-pub use craft_develop::finish::{
+pub use waraq_develop::finish::{
     GAMUT_WARN, GRAIN_HASH, SHARPEN_GAIN, ValueGrain, gamut_map, gamut_map_to, grain_noise, pixel_sharpen_mask_weight, refine_saturation,
     sharpen_limit, sharpen_mask_weight, sharpen_term,
 };

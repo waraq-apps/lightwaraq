@@ -2,7 +2,7 @@
 
 Current reconciliation (2026-10-25): this tree incorporates main `31ec62cd0387abecd8f2a2da034aee591447897d`. Managed CI `egui037-light-main31-ci-20261025-0829` passed all eight stages, including strict lint, HEIF and WASM checks: 5,086 passing test executions, zero failures and 42 ignored across 89 summaries. The prerequisite report separately identifies 149 tests that returned without exercising their checks (corpus 137, models 8, fonts 2, GPU 1, system 1); these are coverage gaps. Independent reconciliation review found no source blocker; its stale-status and pending-CI findings are addressed by this record. Native/browser GUI, platform, packaging/licence coverage and paired performance checks remain open. Human review and human merge are required; publication needs separate approval.
 
-Historical landing status before this reconciliation, 2026-10-25: the migration integrates main `38f8d2508700fa4938295e865d3fc21be07266ba` and uses egui `6d518fc799681571963842f95b55a6b68431b15a`, winit `a517b3846ee8457d84ee4975110bfda6797c44dc` and craft-ui `25da1314d443171b4adeaad2cd9454b273f35c6f`. Cargo.lock SHA-256 is `6336b4aa2ac9df57cb8feaafb097b30fa7228ef427f5e213fac1a2a7875e4181`; the independent craft-docpath pin remains selected in the lockfile. Release workflows use extra-fonts `b076417b5880bd4154bd22f00695b1d28c6bea83`.
+Historical landing status before this reconciliation, 2026-10-25: the migration integrates main `38f8d2508700fa4938295e865d3fc21be07266ba` and uses egui `6d518fc799681571963842f95b55a6b68431b15a`, winit `a517b3846ee8457d84ee4975110bfda6797c44dc` and waraq-ui `25da1314d443171b4adeaad2cd9454b273f35c6f`. Cargo.lock SHA-256 is `6336b4aa2ac9df57cb8feaafb097b30fa7228ef427f5e213fac1a2a7875e4181`; the independent waraq-docpath pin remains selected in the lockfile. Release workflows use extra-fonts `b076417b5880bd4154bd22f00695b1d28c6bea83`.
 
 Fresh static review verified preservation of the captured main and the final dependency graph. The final managed CI run `egui037-lightwaraq-library-frame-ci-20261025-0551` passed all eight stages. Including its focused library tests, the log records 5,083 passing test executions, zero failures and 42 ignored across 142 summaries. The CI prerequisite report separately identifies 149 tests that returned without exercising their checks (corpus137, models8, fonts2, GPU1, system1); these are coverage gaps. Earlier passing counts below qualify their historical snapshots only. The icon-font attribution URL now identifies the selected egui source; font bytes are unchanged. Visible GUI, browser/platform runtime, native IME, final packages and paired performance remain separate acceptance gates. Human review and human merge are required.
 
@@ -32,9 +32,9 @@ The original planning and earlier qualification record follows. Its pins, hashes
 ## Current implementation status — 2026-10-24
 
 The implementation is now pinned to egui `173cc7375d35dc5fbc5b5d0994fdf787f547c5d1`,
-winit `ae48c756a3b81125eb796c0cc6dccf60990d1181`, craft-libs
+winit `ae48c756a3b81125eb796c0cc6dccf60990d1181`, waraq-libs
 `c488caa9fbc2fb1a86e4674887e9b80b598ebbfa`, extra-fonts
-`b076417b5880bd4154bd22f00695b1d28c6bea83` and craft-i18n
+`b076417b5880bd4154bd22f00695b1d28c6bea83` and waraq-i18n
 `e5bfe19b95d30f50f250985bdc3aeec47c05af09`. Cargo-generated lock SHA-256:
 `2b6c3550997fd4962df7865ec038cc409604aafaaf2267fa416ad9d98df91da9`.
 These are exact local reviewed revisions; public fetchability still requires the separately
@@ -70,7 +70,7 @@ and paired performance acceptance remain open. This application branch has not b
 Status: **Revision R3.2** — R3.1 plus the 2026-10-24 implementation-status amendments:
 control-gesture delivery no longer re-checks the state snapshot after the gesture's own event has
 applied (freshness is still checked before resolution and immediately before injection), every
-dropdown now publishes a semantic accessible name, and the craft-libs reference moved to the local
+dropdown now publishes a semantic accessible name, and the waraq-libs reference moved to the local
 `3832c47…` reconciliation base. The R3.1 concrete implementation notes for control-gesture
 delivery, screenshot path identity, `ui.scroll` units/phases, the hidden-paint predicate and
 disclosure `Expanded` state remain in force. R3 replaced
@@ -87,7 +87,7 @@ first.
 
 This plan covers only `waraq-apps/lightwaraq` at
 `23e181283cb448205d865e8cd288b56afe987986` (branch `codex/egui-037-plan-20261022` in the assigned
-checkout). It does not migrate the egui fork, winit, craft-libs or a sibling app; those are separate
+checkout). It does not migrate the egui fork, winit, waraq-libs or a sibling app; those are separate
 plans, separate review units and separate publication gates.
 
 The root `AGENTS.md`/`CLAUDE.md` and the nested `docs/user/AGENTS.md`/`CLAUDE.md` were read. This
@@ -111,13 +111,13 @@ IDs, capture correlation, dropped-file replay) that a compiler diagnostic cannot
 | Current egui family | `egui`, `epaint`, `ecolor`, `emath`, `eframe`, `egui-wgpu`, `egui-winit`, `egui_glow`, `epaint_default_fonts`, `egui_kittest` all `0.36.2` |
 | Current winit | `0.30.13` from crates.io, checksum `a6755fa58a9f8350bd1e472d4c3fcc25f824ec358933bba33306d0b63df5978d` |
 | Current accessibility/test stack | `accesskit 0.24.1`, `accesskit_consumer` 0.35/0.36/0.38, `kittest 0.4.0`, `egui_kittest 0.36.2` |
-| craft-libs reconciliation base | `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` | Current local shared-library tree and the base for the implemented port; it already carries PR 199's egui 0.37 API update, while the CL-2F capture helper remains uncommitted and is a publication gate. The exact reachable publish pin is still a central-publication gate |
-| craft-libs historical inspection | `49190884278f16c9a9f5823d7698a8ffb5deb062`; PR 199 `8614e4a` + README `1764bca` | Earlier base and hunks; retained as history only. The port shape is already contained in the `3832c47…` base |
+| waraq-libs reconciliation base | `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` | Current local shared-library tree and the base for the implemented port; it already carries PR 199's egui 0.37 API update, while the CL-2F capture helper remains uncommitted and is a publication gate. The exact reachable publish pin is still a central-publication gate |
+| waraq-libs historical inspection | `49190884278f16c9a9f5823d7698a8ffb5deb062`; PR 199 `8614e4a` + README `1764bca` | Earlier base and hunks; retained as history only. The port shape is already contained in the `3832c47…` base |
 | Target upstream release | egui `0.37.0`, peeled commit `841a328ba2dd8f6996beb7189ebb7fc00e668a2a`; the annotated tag object SHA is not the commit SHA |
 | Comparison-only egui tree | `aiongg/egui` `waraq/0.37` at `a4f9a17f64a6bae61350fb85804c9df0d9865916` (E1–E21) |
 | Comparison-only winit tree | `aiongg/winit` `waraq/0.30.13-lang` at `8b35388bd719e8cc86a95971ba0bc026c9a8f058`; storytold base `ffae5198770d7730e718043f035a772b7dbc3b1b` |
-| craft-libs stale trees | PR 199 head `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` and audit merge `ec8840af8c5fda695cf195cdd05e5ae078415c07` | Evidence only, not mergeable trees: they omit current `waraq-platform` and revert security/settings/docking/printer fixes |
-| Language work | craft-libs issue/PR 198 is a separate proposal, not a merged dependency and not included here |
+| waraq-libs stale trees | PR 199 head `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` and audit merge `ec8840af8c5fda695cf195cdd05e5ae078415c07` | Evidence only, not mergeable trees: they omit current `waraq-platform` and revert security/settings/docking/printer fixes |
+| Language work | waraq-libs issue/PR 198 is a separate proposal, not a merged dependency and not included here |
 
 **Pin policy for this consumer.** `a4f9a17f` (egui) and `8b35388b` (winit) are *comparison and
 inspection* references only. LightWaraq must pin the final reviewed **storytold** egui and winit
@@ -147,7 +147,7 @@ Nikon, Canon, Fujifilm, …), not a Cargo vendor directory and not egui-related;
 out of scope. There are no vendored egui/winit/egui-wgpu copies. `.cargo/config.toml` only defines
 the `xtask` alias. `egui_extras` is declared in the workspace but unused and absent from the lock
 graph; do not add it to production just to patch it. `egui_plot`, `egui_dock` and
-`egui_inspection` are unused. `craft-ui` is the only shared UI dependency; `craft-docpath` is not
+`egui_inspection` are unused. `waraq-ui` is the only shared UI dependency; `waraq-docpath` is not
 egui-related.
 
 | Target | egui entry point | Notes |
@@ -520,17 +520,17 @@ Anchors: `crates/ui-egui/src/lib.rs:909-987` (`drain_control`, `issue_screenshot
 `:1034-1057` (`collect_screenshots`), `:1502-1525` (`PendingShot`), `control.rs:432-439`,
 `headless.rs:133-174` and `:310-349`.
 
-craft-libs selects one narrow completion-slot helper (`crates/ui/src/capture.rs`, CL-2) after the
+waraq-libs selects one narrow completion-slot helper (`crates/ui/src/capture.rs`, CL-2) after the
 DesignWaraq and GridWaraq adapters, then freezes the public API (CL-2F). LightWaraq is one of the
-craft-ui capture consumers and **adopts that helper** rather than keeping the local
+waraq-ui capture consumers and **adopts that helper** rather than keeping the local
 `mpsc::Receiver`/token design; names and signatures come from the reviewed CL-2F revision, not from
 this document. Every creative capture consumer adopts the CL-2F completion contract:
-`craft-ui-consumers-exact.json` shows eleven apps whose TOML declares `craft-ui` (LightWaraq among
-them). All eleven require craft-libs **CL-1** and the frozen **CL-2F** API in the same atomic
+`waraq-ui-consumers-exact.json` shows eleven apps whose TOML declares `waraq-ui` (LightWaraq among
+them). All eleven require waraq-libs **CL-1** and the frozen **CL-2F** API in the same atomic
 dependency stage as egui/winit; only DesignWaraq/GridWaraq pilot the provisional CL-2 API, and their
 adapters land before CL-2F freezes it. DeckWaraq, FigWaraq and Waraq Native use
 contract-compatible local adapters without adding the crate, and all fourteen capture consumers
-remain in scope. (The earlier "thirteen craft-ui consumers" wording was wrong; it is not repeated
+remain in scope. (The earlier "thirteen waraq-ui consumers" wording was wrong; it is not repeated
 here.)
 
 LightWaraq's adapter (app-owned policy, shared completion transport):
@@ -612,7 +612,7 @@ admission and completion (neither destination receives a screenshot).
   control server (§4.11, §8).
 - Boundary: the shared piece is only the completion slot. Request ids, paths, settle delays,
   deadlines, reply schema and `Services.write/png` stay LightWaraq policy in
-  `lightwaraq-ui-egui`; do not grow a generic screenshot framework in craft-ui for LightWaraq.
+  `lightwaraq-ui-egui`; do not grow a generic screenshot framework in waraq-ui for LightWaraq.
 
 ### 4.7 Panels, IDs and docking
 
@@ -644,7 +644,7 @@ that the panel never stores. Tests derive the key themselves from the same `pare
 salt, or assert on the returned response rect and the `panel:*` widget registration.
 
 Scope of the risk, honestly: at this revision `resizable_side` has **no production caller** (the
-shipped side panels are craft-ui `DockArea` panels and the `Panel::top/bottom/right` bars). The bug
+shipped side panels are waraq-ui `DockArea` panels and the `Panel::top/bottom/right` bars). The bug
 is latent, not user-visible today; fix it anyway, and keep the mutation test so a future caller
 cannot reintroduce it. The `bottombar` fixture currently reads
 `PanelState::load(&ctx, Id::new("bottom_bar"))` (`bottombar.rs:371`); under 0.37 the key is
@@ -670,9 +670,9 @@ root is hidden) is closed upstream but **not present** in the inspected fork sou
 the root is hidden/minimized remains an explicit real-platform test, not an assumed fix. Do not call
 `root_ui` from the viewport callback.
 
-Docking stays `craft_ui::docking::DockArea`. LightWaraq is an LTR application and must state that
+Docking stays `waraq_ui::docking::DockArea`. LightWaraq is an LTR application and must state that
 policy explicitly at both call sites (`docking.rs:430`, `shortcuts.rs:339`) with the reviewed
-`DockArea::direction(DockDirection::LeftToRight)` builder from craft-libs §7.7 (exact name from the
+`DockArea::direction(DockDirection::LeftToRight)` builder from waraq-libs §7.7 (exact name from the
 reviewed revision). Defaults must not be relied on. Persisted split first/second, axes, ratios,
 floating rectangles and logical tab order must be unchanged, and painting, clipping, hit testing,
 AccessKit order and drag insertion must use the same rectangles. `UiState.docking` format is not
@@ -716,7 +716,7 @@ Anchors: `crates/ui-egui/src/theme.rs:260-332` (`install_fonts_with_chinese`,
 - Wire the fork's `Context::set_language` (`context.rs:2629`) from `i18n::language()` on start and
   when it changes, so the AccessKit root language and bidi runs follow the locale. Command ids,
   catalog data and user strings stay logical; this is presentation only. The in-process i18n
-  remains the source of truth. Do not import craft-libs #198 or any font asset.
+  remains the source of truth. Do not import waraq-libs #198 or any font asset.
 - Keep `TextField`'s custom menu and selection memo; add the #8763 click-away regression (§6.3).
 
 ### 4.9 Text input, IME, RTL, clipboard and PRIMARY
@@ -847,10 +847,10 @@ lightwaraq / lightwaraq-web / lightwaraq-cli / lightwaraq-ui-egui
   -> eframe 0.37.0, egui-winit, egui-wgpu, egui_glow
   -> egui_kittest 0.37.0 (dev) -> kittest 0.5.0 (registry), accesskit 0.25.x
   -> winit 0.30.13 (published storytold revision, immutable SHA)
-  -> craft-ui from the reviewed craft-libs revision (stock-egui-0.37 source compatible, CL-2F)
+  -> waraq-ui from the reviewed waraq-libs revision (stock-egui-0.37 source compatible, CL-2F)
 ```
 
-An incompatible `craft-ui` bump in any consumer is part of the same atomic dependency stage as the
+An incompatible `waraq-ui` bump in any consumer is part of the same atomic dependency stage as the
 egui/winit graph; never a separate version step that leaves the suite half-migrated.
 
 Root `[patch.crates-io]` must name every used package at the same full SHA: `egui`, `eframe`,
@@ -859,14 +859,14 @@ Root `[patch.crates-io]` must name every used package at the same full SHA: `egu
 `egui_dock`, `egui_inspection` or `egui_system_font_provider` unless used. Never use a branch name
 or a machine-local path in a publishable manifest.
 
-`craft-ui`'s own `[patch]` does not propagate: LightWaraq's root patch is what gives
+`waraq-ui`'s own `[patch]` does not propagate: LightWaraq's root patch is what gives
 `eframe`/`egui-winit` the fork. A graph that resolves `winit` from crates.io while `egui-winit`
-expects the fork API is a failure. `craft-ui` must compile against the stock egui 0.37 source API
+expects the fork API is a failure. `waraq-ui` must compile against the stock egui 0.37 source API
 (PR 199's role/`scope_id`/`IdSalt` edits) so the shared crate stays publishable; fork-only APIs stay
-out of craft-ui. Pin `craft-ui` to the reviewed craft-libs revision and verify its `serde` feature
+out of waraq-ui. Pin `waraq-ui` to the reviewed waraq-libs revision and verify its `serde` feature
 under LightWaraq's root patch.
 
-### 5.2 craft-libs: use the reconciled base, never the stale trees
+### 5.2 waraq-libs: use the reconciled base, never the stale trees
 
 - Current local shared-library base: `3832c47ef68a0e6214f2c1e85f3526b6adcb686e`. It already
   carries the egui 0.37 API port (the historical `8614e4a` shape and the `1764bca` README hunk);
@@ -875,8 +875,8 @@ under LightWaraq's root patch.
 - PR 199 head `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` and the audit merge
   `ec8840af8c5fda695cf195cdd05e5ae078415c07` miss `waraq-platform` and revert newer
   security/settings/docking/printer fixes. Never merge either as a tree.
-- Keep the `craft_ui::capture::CaptureSlot` consumer adapter on the reconciled base, preserve
-  every newer fix, and re-run craft-ui's own tests and visual fixtures after the port. The CL-2F
+- Keep the `waraq_ui::capture::CaptureSlot` consumer adapter on the reconciled base, preserve
+  every newer fix, and re-run waraq-ui's own tests and visual fixtures after the port. The CL-2F
   helper and the exact immutable publish SHA remain central-publication gates; neither is guessed
   here.
 
@@ -889,14 +889,14 @@ atomic dependency commit. The negative fixtures run in both modes. `Cargo.lock` 
 versions and sources but **not resolved features**, so it can only prove identity:
 
 - lockfile/metadata identity: exactly one `egui`/`epaint` family source and one `winit` source, all
-  at the expected git URL and full revision; no registry copy beside them; `craft-ui` and
-  `craft-docpath` at the reviewed revision, not a branch or a path;
+  at the expected git URL and full revision; no registry copy beside them; `waraq-ui` and
+  `waraq-docpath` at the reviewed revision, not a branch or a path;
 - resolved features from `cargo metadata` + `cargo tree -e features` for every accepted root
   (native, headless/CLI, tests, wasm): `egui` has `default_fonts` and `monochrome_emoji_fonts`;
-  native `eframe` has `clipboard`; the wasm root does not accidentally pull `wgpu`; `craft-ui`'s
+  native `eframe` has `clipboard`; the wasm root does not accidentally pull `wgpu`; `waraq-ui`'s
   features resolve as intended. Record the raw output in the evidence;
 - negative fixtures, each of which must fail: missing patch, branch pin, second registry `egui`, old
-  `craft-ui`, machine-local path, feature-less `egui` (the last one only through the
+  `waraq-ui`, machine-local path, feature-less `egui` (the last one only through the
   metadata/tree mechanism — a lockfile-only check cannot catch it);
 - `wasm-bindgen` in the lock matches the CLI (`xtask/src/web.rs` already checks this).
 
@@ -1115,7 +1115,7 @@ P0 (external; BLOCKED until published)
     async W15P transfer) + P7 held-key pairing + P7b/E21b + P7c (#8763/#8748 and
     justified perf fixes), reviewed and published
   storytold winit immutable revision: complete W15P + W27 lifecycle (+ W15/W25/W26 series)
-  craft-libs CL-1 revision, then CL-2 provisional capture slot
+  waraq-libs CL-1 revision, then CL-2 provisional capture slot
   CL-2 -> DesignWaraq/GridWaraq adapters -> CL-2F API freeze
         |
 L1  baseline harness/instrumentation + baseline-aware xtask dependency check + evidence scripts
@@ -1141,8 +1141,8 @@ and winit series are published, and this plan does not invent them. `a4f9a17f`/`
 only to inspect behavior. L2a–L2d cannot be prepared as merge-ready changes until P0 exists.
 L1 can start now in 0.36.2 expected-graph mode; L2a switches the dependency check to the 0.37 P8
 graph. L2a is one atomic dependency stage: the complete egui/winit P8 graph plus the required
-craft-ui revision (CL-1 and CL-2F for the eleven `craft-ui` consumers; DesignWaraq/GridWaraq CL-2
-pilot adapters precede CL-2F). Any incompatible existing craft-ui bump belongs in that same atomic
+waraq-ui revision (CL-1 and CL-2F for the eleven `waraq-ui` consumers; DesignWaraq/GridWaraq CL-2
+pilot adapters precede CL-2F). Any incompatible existing waraq-ui bump belongs in that same atomic
 stage. Stock 0.37 is only the measurement control, not a production stage.
 
 Expected file ownership: L1 adds `xtask/src/deps.rs` (plus dispatch), test/bench harness scripts
@@ -1160,8 +1160,8 @@ one at a time, re-running `cargo xtask ci` after each merge. Do not land a depen
 leaves `main` unbuildable, and do not combine unrelated cleanup with the migration.
 
 Rollback is the whole previous coherent set, not an egui version string: revert the stage range and
-restore the 0.36.2 manifests/lockfile plus craft-ui `5c874d51...` and registry winit `0.30.13`; keep
-the old lockfile, patch block, package IDs and source SHA in evidence; keep fork/winit/craft-libs
+restore the 0.36.2 manifests/lockfile plus waraq-ui `5c874d51...` and registry winit `0.30.13`; keep
+the old lockfile, patch block, package IDs and source SHA in evidence; keep fork/winit/waraq-libs
 revisions reachable. No persistence migration: `UiState`, catalog journal/snapshot, XMP, presets and
 library paths are unchanged; only egui memory/panel layout may reset. No release, tag, branch
 deletion or cache cleanup until the migration is abandoned or complete and evidence is preserved.
@@ -1185,7 +1185,7 @@ deletion or cache cleanup until the migration is abandoned or complete and evide
    with bounded asynchronous transfers (2 s total deadline, 16 MiB, four readers/two writers/queue
    8, owner-specific waker, stale-result cancellation), pointer- or keyboard-triggered fresh serials
    and the §4.9 native matrix.
-4. **craft-libs CL-1/CL-2F.** The capture slot exists only as a provisional CL-2 API until
+4. **waraq-libs CL-1/CL-2F.** The capture slot exists only as a provisional CL-2 API until
    published; LightWaraq requires the frozen CL-2F API, which only exists after the
    DesignWaraq/GridWaraq pilot adapters. The port sits on the reconciled
    `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` base; PR 199's head and the audit merge are stale
@@ -1253,7 +1253,7 @@ Retain: the baseline/candidate/control commit IDs, lock SHA-256 and package/sour
 counts/skips, dependency-check negative fixtures, accessibility tree dumps, reviewed
 baseline/candidate screenshots and geometry JSON, performance raw samples and summaries (with
 environment and separate #8731/#8736/#8512 workloads), native/browser/Windows logs and screenshots,
-the exact published egui/winit/craft-libs revisions and their tests, and this plan's reviewed hash.
+the exact published egui/winit/waraq-libs revisions and their tests, and this plan's reviewed hash.
 Do not preserve build targets as evidence; they are rebuildable and are cleaned only after all checks
 and deliverables are saved.
 
@@ -1363,7 +1363,7 @@ open; it is not acceptance evidence.
 - `raw_input_hook` injects at most one synthetic batch, refuses to inject before fonts are ready,
   marks the batch in flight until a completed pass consumes it, and keeps a hidden window painting
   with `RequestPaintWhileHidden` while a batch, settlement or queued capture is pending.
-- Screenshot capture adopts `craft_ui::capture::CaptureSlot` (CL-2 local tree): four outstanding
+- Screenshot capture adopts `waraq_ui::capture::CaptureSlot` (CL-2 local tree): four outstanding
   requests, 128 MiB per image, 256 MiB aggregate including completed-not-drained images, admission
   before issue, fresh native viewport geometry, a three-completed-frame/120 ms settle, a forced
   capture at 3 s even while renders are in flight, a 2 s compositor fallback and an 8.12 s
@@ -1401,15 +1401,15 @@ exactly (the pinned fork's winit byte-range event).
 ### Unresolved prerequisites and validation
 
 - Final published storytold egui P8 (E1–E21 + P2b + P7 + P7b/E21b + P7c) and winit W15P/W27
-  revisions, and the reviewed craft-libs CL-1/CL-2F revisions, do not exist as pins here.
-- This source stage calls `craft_ui::capture::CaptureSlot` (the provisional CL-2 module in the
-  local craft-libs tree). The parent must provide a craft-ui revision that actually contains that
+  revisions, and the reviewed waraq-libs CL-1/CL-2F revisions, do not exist as pins here.
+- This source stage calls `waraq_ui::capture::CaptureSlot` (the provisional CL-2 module in the
+  local waraq-libs tree). The parent must provide a waraq-ui revision that actually contains that
   module; if CL-2F renames or changes it, the thin app adapter in `crates/ui-egui/src/lib.rs` must
   be updated rather than copied into a second helper.
 - Native PRIMARY (W15P/E4), E21b/W27 outgoing IME, #8748 deferred viewport children and #8763 are
   inherited from those pins; none is claimed.
 - The explicit LTR `DockArea::direction(DockDirection::LeftToRight)` policy is not added here:
-  the reviewed craft-ui revision in the local tree has no `direction` builder yet. Add it in the
+  the reviewed waraq-ui revision in the local tree has no `direction` builder yet. Add it in the
   same dependency stage that freezes CL-1/CL-2F; persisted splits, axes, ratios, floating
   rectangles and logical tab order must stay unchanged.
 - `accesskit` 0.24 → 0.25 and `kittest` 0.4 → 0.5 churn is not pinned here; check that the
@@ -1432,7 +1432,7 @@ exactly (the pinned fork's winit byte-range event).
 
 - Backports this consumer depends on but does not own: egui P7c (#8763 click-away selection,
   #8748 overdue viewport children, the semantics-preserving text-tessellation fix) and E21b/P7b;
-  winit W27 outgoing IME lifecycle and W15P bounded PRIMARY; craft-libs PR 199's API-port hunks
+  winit W27 outgoing IME lifecycle and W15P bounded PRIMARY; waraq-libs PR 199's API-port hunks
   (`Role`/`scope_id`/`IdSalt`) and the CL-2F capture helper on current main, never the stale PR
   tree.
 - Performance operations to measure after the pins exist, each as its own workload: menu/panel

@@ -21,4 +21,3 @@ __pycache__/
 # Checked out inside the workspace by the shared nightly workflows (waraq-common-actions).
 /.nightly-tools
 /.nightly-input
-/craft-i18n
