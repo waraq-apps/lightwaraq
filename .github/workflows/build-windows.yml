@@ -184,7 +184,7 @@ jobs:
           foreach ($file in Get-ChildItem (Join-Path 'dist' $env:PACKAGE) -Recurse -File) {
             if ($file.Name -like 'LICENSE*' -or $file.Name -like 'NOTICE*') { continue }
             $text = $latin1.GetString([IO.File]::ReadAllBytes($file.FullName))
-            $found = [regex]::Matches($text, '(?i)c ?r ?a ?f ?t')
+            $found = [regex]::Matches($text, '(?i)c\x00?r\x00?a\x00?f\x00?t')
             Write-Output "$($file.Name): $($found.Count)"
             $total += $found.Count
             foreach ($m in $found) {
