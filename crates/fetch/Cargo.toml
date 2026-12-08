@@ -10,7 +10,7 @@ workspace = true
 
 # downloads run natively only (the web build fetches no models)
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-waraq-http-url = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-http-url = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 log = { workspace = true }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12"] }
 rustls-rustcrypto = "0.0.2-alpha"

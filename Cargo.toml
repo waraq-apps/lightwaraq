@@ -10,40 +10,40 @@ rust-version = "1.95"
 repository = "https://github.com/waraq-apps/lightwaraq"
 
 [workspace.dependencies]
-waraq-cms-profile = { package = "waraq-cms", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-plist = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-pdf-print = { package = "waraq-pdf", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["write-raster"] }
-waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["serde"] }
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-cms-profile = { package = "waraq-cms", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-plist = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-pdf-print = { package = "waraq-pdf", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", default-features = false, features = ["write-raster"] }
+waraq-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", features = ["serde"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 # Canon CRW decoder shared with the other Waraq apps
-waraq-crw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-color-transform = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", version = "0.1.0" }
-waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["frames"] }
-waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["decode", "encode"] }
+waraq-crw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-color-transform = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-color = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-develop = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-develop-model = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-geom = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", version = "0.1.0" }
+waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", features = ["frames"] }
+waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", default-features = false, features = ["decode", "encode"] }
 jixel = "=0.3.4"
 # Photo metadata: EXIF, IPTC-IIM, XMP packets and GPX track logs
-waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-sniff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false, features = ["isobmff", "matroska"] }
-waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["av1", "av1-large-encode", "threads"] }
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-metadata = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-jpeg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-sniff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-media = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", default-features = false, features = ["isobmff", "matroska"] }
+waraq-video = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", features = ["av1", "av1-large-encode", "threads"] }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 # waraq-update: app-specific pretend versions apply to startup and manual checks.
-waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.0-lightwaraq", features = ["egui"] }
-waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", features = ["egui"] }
+waraq-update = { git = "https://github.com/waraq-apps/waraq-libs", version = "=0.1.0", tag = "v1.0.1-lightwaraq", features = ["egui"] }
+waraq-window = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", features = ["egui"] }
 # HDR gain maps: ISO 21496-1 and hdrgm metadata, compute and apply (moved from crates/codecs).
-waraq-gainmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-gainmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 # PSD/PSB: the header, colour mode data and image resources.
-waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-sqlite = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-sqlite = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-zip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 jpeg-encoder = { version = "0.7", default-features = false, features = ["std"] }
 # internal
 lightwaraq-denoise-core = { path = "crates/denoise-core" }
@@ -55,8 +55,8 @@ lightwaraq-wincolor = { path = "crates/wincolor" }
 lightwaraq-color = { path = "crates/color" }
 lightwaraq-raster = { path = "crates/raster" }
 # TIFF/IFD: the shared reader and writer (moved from crates/tiff).
-waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
-waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
+waraq-raw = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq" }
 lightwaraq-raw = { path = "crates/raw" }
 lightwaraq-codecs = { path = "crates/codecs" }
 lightwaraq-meta = { path = "crates/meta" }
@@ -75,7 +75,7 @@ lightwaraq-ui-egui = { path = "crates/ui-egui" }
 lightwaraq-mcp = { path = "crates/mcp" }
 lightwaraq-fetch = { path = "crates/fetch" }
 # HEIC/HEIF: the shared decoder (moved from crates/heif).
-waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.0-lightwaraq", default-features = false }
+waraq-heif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-lightwaraq", default-features = false }
 lightwaraq-segment = { path = "crates/segment" }
 lightwaraq-geocode = { path = "crates/geocode" }
 lightwaraq-slideshow = { path = "crates/slideshow" }
