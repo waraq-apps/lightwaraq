@@ -176,25 +176,7 @@ jobs:
         shell: pwsh
         env:
           PACKAGE: ${{ steps.pack.outputs.name }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $latin1 = [Text.Encoding]::GetEncoding(28591)
-          $total = 0
-          $seen = @{}
-          foreach ($file in Get-ChildItem (Join-Path 'dist' $env:PACKAGE) -Recurse -File) {
-            if ($file.Name -like 'LICENSE*' -or $file.Name -like 'NOTICE*') { continue }
-            $text = $latin1.GetString([IO.File]::ReadAllBytes($file.FullName))
-            $found = [regex]::Matches($text, '(?i)c\x00?r\x00?a\x00?f\x00?t')
-            Write-Output "$($file.Name): $($found.Count)"
-            $total += $found.Count
-            foreach ($m in $found) {
-              $from = [Math]::Max(0, $m.Index - 50)
-              $around = $text.Substring($from, [Math]::Min(110, $text.Length - $from)) -replace '[^ -~]+', '.'
-              $seen["$($file.Name) | $around"] = 1
-            }
-          }
-          $seen.Keys | Sort-Object | Select-Object -First 400
-          if ($total -gt 0) { throw "$total occurrences in the package" }
+        run: ./packaging/waraq/word-gate.ps1 -Package (Join-Path 'dist' $env:PACKAGE)
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pack.outputs.name }}
