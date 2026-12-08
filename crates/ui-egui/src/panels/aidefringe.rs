@@ -2,12 +2,12 @@
 //! model the user installs in Settings ▸ AI Defringe.
 
 use egui::RichText;
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::DevelopSettings;
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_develop::DevelopSettings;
 use serde_json::{Value, json};
 
 use super::settings::{heading, hint};
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::i18n::{tr, tr_format};
 use crate::theme::Tokens;
 use crate::widgets::register;
@@ -27,7 +27,7 @@ pub struct Ui {
 
 /// Called every frame: takes in a finished correction (and asks for a redraw, so the loupe and the thumbnails render
 /// with it) and keeps the open photo's coming; while one is being made, asks again for its progress.
-pub fn pump_background(app: &mut LightcraftApp, ctx: &egui::Context, now: f64) {
+pub fn pump_background(app: &mut LightwaraqApp, ctx: &egui::Context, now: f64) {
     if now < app.caches.aidefringe.next_pump {
         // come back at the deadline even if nothing else asks for a frame
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(app.caches.aidefringe.next_pump - now));
@@ -50,7 +50,7 @@ pub fn pump_background(app: &mut LightcraftApp, ctx: &egui::Context, now: f64) {
 }
 
 /// The AI Defringe check → whether it is on now.
-fn switch(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, mut on: bool) -> bool {
+fn switch(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId, mut on: bool) -> bool {
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 6, bottom: 2 }).show(ui, |ui| {
         let r = ui.add(egui::Checkbox::new(&mut on, tr("AI Defringe"))).on_hover_text(tr(
             "Removes colour fringes of every hue (purple, blue, green) with the installed defringe model, leaving real colours alone. \
@@ -70,7 +70,7 @@ fn note(ui: &mut egui::Ui, text: &str, color: egui::Color32) {
 }
 
 /// Optics ▸ Defringe ▸ AI Defringe: the switch, its Amount and how the photo's correction is coming along.
-pub fn section(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) {
+pub fn section(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) {
     let t = Tokens::get(ui.ctx());
     crate::panels::edit::sub_title(ui, tr("AI Defringe"));
     let status = app.caches.aidefringe.status.clone();
@@ -134,7 +134,7 @@ pub fn section(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &Deve
 }
 
 /// Settings ▸ AI Defringe: the installed model, and installing or removing one.
-pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub fn settings_tab(app: &mut LightwaraqApp, ui: &mut egui::Ui, t: &Tokens) {
     let status = app.session.execute("aiDefringe.status", &json!({})).unwrap_or(Value::Null);
     heading(ui, t, "AI Defringe");
     hint(
@@ -222,9 +222,9 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
 }
 
 /// What an engine error says, without the command it came from.
-fn plain(e: &lightcraft_engine::EngineError) -> String {
+fn plain(e: &lightwaraq_engine::EngineError) -> String {
     match e {
-        lightcraft_engine::EngineError::BadParams { msg, .. } => msg.clone(),
+        lightwaraq_engine::EngineError::BadParams { msg, .. } => msg.clone(),
         other => other.to_string(),
     }
 }

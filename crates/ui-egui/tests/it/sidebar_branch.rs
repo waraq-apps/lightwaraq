@@ -2,16 +2,16 @@
 //! inside it, also the rows that are not drawn yet because a row above them is folded.
 use std::time::Duration;
 
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_engine::Session;
-use lightcraft_ui_egui::headless::Headless;
-use lightcraft_ui_egui::{LightcraftApp, Services};
+use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
+use lightwaraq_engine::Session;
+use lightwaraq_ui_egui::headless::Headless;
+use lightwaraq_ui_egui::{LightwaraqApp, Services};
 use serde_json::{Value, json};
 
 const T: Duration = Duration::from_secs(30);
 
 fn start(session: Session) -> Headless {
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 1400.0], 1.0);
+    let mut h = Headless::new(LightwaraqApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 1400.0], 1.0);
     let r = h.request("ui.set", json!({"view": "photoGrid", "leftPanel": true}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(Duration::from_secs(120));

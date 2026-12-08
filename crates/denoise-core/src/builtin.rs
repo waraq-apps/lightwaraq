@@ -68,7 +68,7 @@ impl Builtin {
     }
 
     /// The block-matching filter's parameters when this one uses it (the only filter with a graphics-card version, see
-    /// `lightcraft_gpu::bm3d`), else `None`.
+    /// `lightwaraq_gpu::bm3d`), else `None`.
     pub fn bm3d_params(&self) -> Option<crate::bm3d::Params> {
         self.tuning.bm3d
     }

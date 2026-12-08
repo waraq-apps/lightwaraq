@@ -9,10 +9,10 @@
 //! [`preview_pill_place`], pure functions of the room on offer).
 
 use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::{Flag, Photo, PhotoId, StackId};
+use lightwaraq_catalog::{Flag, Photo, PhotoId, StackId};
 
 use crate::{
-    LightcraftApp,
+    LightwaraqApp,
     icons::{Icon, paint},
     theme::Tokens,
     widgets::register,
@@ -427,7 +427,7 @@ pub(crate) struct Thumb<'a> {
 
 /// Draws the overlay; returns the stack badge's response, which covers part of the cell, so that
 /// its caller can give it the cell's context menu.
-pub(crate) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb) -> Option<egui::Response> {
+pub(crate) fn overlay(app: &mut LightwaraqApp, ui: &mut egui::Ui, th: &Thumb) -> Option<egui::Response> {
     let t = Tokens::get(ui.ctx());
     let m = th.surface.metrics();
     let photo = th.photo;
@@ -460,7 +460,7 @@ pub(crate) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb) ->
     stack.map(|(_, r)| r)
 }
 
-fn failure_mark(app: &LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, error: &str) {
+fn failure_mark(app: &LightwaraqApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, error: &str) {
     let id = th.photo.id;
     let side = (th.rect.width().min(th.rect.height()) * 0.4).clamp(12.0, 22.0);
     let icon = Rect::from_center_size(th.rect.center(), vec2(side, side));
@@ -468,7 +468,7 @@ fn failure_mark(app: &LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, 
     paint(&clipped(ui, th), icon, Icon::Warning, t.text);
     let target = icon.expand(4.0).intersect(th.rect);
     register(ui, th.surface.widget(Mark::Failed, id), target);
-    let offline = matches!(&th.photo.source, lightcraft_catalog::Source::File { path } if app.session.media.availability.is_offline(path));
+    let offline = matches!(&th.photo.source, lightwaraq_catalog::Source::File { path } if app.session.media.availability.is_offline(path));
     let text = failure_text(offline, error);
     let resp = ui.interact(target, egui::Id::unique((th.surface, "thumb-failed", id.0)), Sense::hover()).on_hover_text(&text);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text.replace('\n', ": ")));
@@ -540,7 +540,7 @@ fn marks_row(ctx: &egui::Context, p: &Painter, t: &Tokens, m: &Metrics, th: &Thu
 /// `i/n` on the members of an expanded one; a click collapses or expands the stack. It gives up
 /// its icon, then the `i/` of `i/n`, on a narrow photo, and is never painted outside the photo.
 /// Returns the badge's rectangle (as laid out, before clipping) and its response.
-fn stack_badge(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, sid: StackId, pos: usize) -> Option<(Rect, egui::Response)> {
+fn stack_badge(app: &mut LightwaraqApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, sid: StackId, pos: usize) -> Option<(Rect, egui::Response)> {
     let m = th.surface.metrics();
     let st = app.session.catalog.stack(sid)?;
     let (n, collapsed) = (st.photos.len(), st.collapsed);

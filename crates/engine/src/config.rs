@@ -2,13 +2,13 @@
 //! profiles, face and denoise models).
 //!
 //! [`config_dir`] picks it, in order:
-//! 1. `$LIGHTCRAFT_CONFIG_DIR`, when set (tests, agents, custom setups).
+//! 1. `$LIGHTWARAQ_CONFIG_DIR`, when set (tests, agents, custom setups).
 //! 2. **Portable mode** (issue #1200, as in PhotoWaraq): a marker file ([`PORTABLE_MARKERS`]) beside the
 //!    executable puts everything in `<exe dir>/LightWaraqData`, so a copy on a USB stick leaves nothing in
 //!    `%APPDATA%`. If that folder can't be written (read-only medium, Program Files), a warning is logged
 //!    and the platform folder is used.
 //! 3. The platform convention: macOS `~/Library/Application Support/LightWaraq`, Windows
-//!    `%APPDATA%\LightWaraq`, Linux `$XDG_CONFIG_HOME/lightcraft` or `~/.config/lightcraft`.
+//!    `%APPDATA%\LightWaraq`, Linux `$XDG_CONFIG_HOME/lightwaraq` or `~/.config/lightwaraq`.
 //!
 //! Hosts that have a file system (the desktop app, the CLI, the MCP server) share these defaults so a model
 //! installed from one is there for the others. Nothing here is applied automatically: a [`Session`] has no
@@ -33,7 +33,7 @@ enum Platform {
     Other,
 }
 
-/// LightWaraq's settings folder. A nonempty `$LIGHTCRAFT_CONFIG_DIR` overrides portable mode and the
+/// LightWaraq's settings folder. A nonempty `$LIGHTWARAQ_CONFIG_DIR` overrides portable mode and the
 /// platform default. The override is the complete directory; no application-name suffix is appended. An
 /// explicitly empty value disables the settings directory instead of falling back to a personal profile.
 pub fn config_dir() -> Option<PathBuf> {
@@ -80,7 +80,7 @@ fn config_dir_from(
 
 /// `portable` is asked only without an override, so an isolated run never probes beside the executable.
 fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString>, portable: impl FnOnce() -> Option<PathBuf>) -> Option<PathBuf> {
-    if let Some(dir) = env("LIGHTCRAFT_CONFIG_DIR") {
+    if let Some(dir) = env("LIGHTWARAQ_CONFIG_DIR") {
         return (!dir.is_empty()).then(|| PathBuf::from(dir));
     }
     if let Some(dir) = portable() {
@@ -90,7 +90,7 @@ fn config_dir_with(platform: Platform, env: impl Fn(&str) -> Option<OsString>, p
         Platform::Mac => env("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/LightWaraq")),
         Platform::Windows => env("APPDATA").map(|a| PathBuf::from(a).join("LightWaraq")),
         Platform::Other => {
-            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("lightcraft"))
+            env("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| env("HOME").map(|h| PathBuf::from(h).join(".config"))).map(|c| c.join("lightwaraq"))
         }
     }
 }
@@ -140,22 +140,22 @@ pub fn ensure_writable(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Where face models are kept: `$LIGHTCRAFT_FACE_MODELS` if set, else `<config>/models`.
+/// Where face models are kept: `$LIGHTWARAQ_FACE_MODELS` if set, else `<config>/models`.
 pub fn default_face_models_dir() -> Option<PathBuf> {
-    std::env::var_os("LIGHTCRAFT_FACE_MODELS").filter(|v| !v.is_empty()).map(PathBuf::from).or_else(|| config_dir().map(|d| d.join("models")))
+    std::env::var_os("LIGHTWARAQ_FACE_MODELS").filter(|v| !v.is_empty()).map(PathBuf::from).or_else(|| config_dir().map(|d| d.join("models")))
 }
 
-/// Where opt-in denoise models are kept: `$LIGHTCRAFT_DENOISE_MODELS` if set, else `<config>/denoise-models`.
+/// Where opt-in denoise models are kept: `$LIGHTWARAQ_DENOISE_MODELS` if set, else `<config>/denoise-models`.
 pub fn default_denoise_models_dir() -> Option<PathBuf> {
-    std::env::var_os("LIGHTCRAFT_DENOISE_MODELS")
+    std::env::var_os("LIGHTWARAQ_DENOISE_MODELS")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| config_dir().map(|d| d.join("denoise-models")))
 }
 
-/// Where the SAM 3 model is kept: `$LIGHTCRAFT_SAM3_DIR` if set, else `<config>/models/sam3`.
+/// Where the SAM 3 model is kept: `$LIGHTWARAQ_SAM3_DIR` if set, else `<config>/models/sam3`.
 pub fn default_sam3_dir() -> Option<PathBuf> {
-    sam3_dir(std::env::var_os("LIGHTCRAFT_SAM3_DIR"), config_dir())
+    sam3_dir(std::env::var_os("LIGHTWARAQ_SAM3_DIR"), config_dir())
 }
 
 /// [`default_sam3_dir`] for a given override and config folder: a non-empty override wins.
@@ -182,7 +182,7 @@ impl Session {
     }
 
     /// Read lens profiles from the app's own copy of the lens database ([`crate::lensfun_download::default_dir`],
-    /// unless `LIGHTCRAFT_LENSFUN_DIR` names another) when it is there. Every host with a file system selects it
+    /// unless `LIGHTWARAQ_LENSFUN_DIR` names another) when it is there. Every host with a file system selects it
     /// (desktop, CLI, headless MCP), so the same raw gets the same profile everywhere; it never fetches anything
     /// ([`Self::with_lens_auto_download`] is that permission).
     pub fn with_default_lens_database(self) -> Self {
@@ -270,7 +270,7 @@ mod config_tests {
             let actual = config_dir_with(
                 platform,
                 |name| {
-                    assert_eq!(name, "LIGHTCRAFT_CONFIG_DIR");
+                    assert_eq!(name, "LIGHTWARAQ_CONFIG_DIR");
                     Some(OsString::from("isolated/settings"))
                 },
                 no_portable_probe,
@@ -286,7 +286,7 @@ mod config_tests {
                 config_dir_with(
                     platform,
                     |name| {
-                        assert_eq!(name, "LIGHTCRAFT_CONFIG_DIR");
+                        assert_eq!(name, "LIGHTWARAQ_CONFIG_DIR");
                         Some(OsString::new())
                     },
                     no_portable_probe
@@ -317,8 +317,8 @@ mod config_tests {
         let vars = [("HOME", "/user"), ("APPDATA", "/roaming"), ("XDG_CONFIG_HOME", "/xdg")];
         assert_eq!(resolve(Platform::Mac, &vars), Some(PathBuf::from("/user/Library/Application Support/LightWaraq")));
         assert_eq!(resolve(Platform::Windows, &vars), Some(PathBuf::from("/roaming/LightWaraq")));
-        assert_eq!(resolve(Platform::Other, &vars), Some(PathBuf::from("/xdg/lightcraft")));
-        assert_eq!(resolve(Platform::Other, &[("HOME", "/user")]), Some(PathBuf::from("/user/.config/lightcraft")));
+        assert_eq!(resolve(Platform::Other, &vars), Some(PathBuf::from("/xdg/lightwaraq")));
+        assert_eq!(resolve(Platform::Other, &[("HOME", "/user")]), Some(PathBuf::from("/user/.config/lightwaraq")));
         for platform in [Platform::Mac, Platform::Windows, Platform::Other] {
             assert_eq!(resolve(platform, &[]), None);
         }
@@ -337,7 +337,7 @@ mod config_tests {
 mod tests {
     use super::*;
 
-    /// A non-empty `LIGHTCRAFT_SAM3_DIR` wins; unset or empty falls back to `<config>/models/sam3` (issue #619).
+    /// A non-empty `LIGHTWARAQ_SAM3_DIR` wins; unset or empty falls back to `<config>/models/sam3` (issue #619).
     #[test]
     fn sam3_dir_prefers_the_override() {
         let config = PathBuf::from("cfg");

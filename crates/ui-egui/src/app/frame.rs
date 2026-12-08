@@ -1,10 +1,10 @@
 use super::{
-    LightcraftApp, docking, drop_overlay, export_task, focus_scan, import, lightroom_import, merge, monotonic_ms, panels, pick, recheck, shortcuts,
+    LightwaraqApp, docking, drop_overlay, export_task, focus_scan, import, lightroom_import, merge, monotonic_ms, panels, pick, recheck, shortcuts,
     slideshow_export, state, sync, tasks, theme, updates_ui, widgets,
 };
 use crate::startup;
 
-impl LightcraftApp {
+impl LightwaraqApp {
     /// Install/refresh fonts once and watch the device and availability caches. Setup, not input.
     pub(super) fn ensure_fonts(&mut self, ctx: &egui::Context) {
         if !self.styled {
@@ -13,7 +13,7 @@ impl LightcraftApp {
             Self::drop_legacy_panel_state(ctx);
             // File → Add from Device lists cards scanned in the background: show hot-plugs
             let repaint = ctx.clone();
-            lightcraft_engine::devices::on_change(move || repaint.request_repaint());
+            lightwaraq_engine::devices::on_change(move || repaint.request_repaint());
             // "is the original there?" (grid, Info panel, Missing Photos) answers from a cache a
             // worker fills: a sleeping NAS or a dropped share never stalls a frame
             let repaint = ctx.clone();
@@ -123,8 +123,8 @@ impl LightcraftApp {
             {
                 self.ui.auto_import_at = now;
                 let listed = folder.clone();
-                let work = move || lightcraft_engine::cmd::library::list_auto_import_folder(&listed);
-                let done = move |app: &mut LightcraftApp, _ctx: &egui::Context, listing: Result<Vec<(String, u64)>, String>| {
+                let work = move || lightwaraq_engine::cmd::library::list_auto_import_folder(&listed);
+                let done = move |app: &mut LightwaraqApp, _ctx: &egui::Context, listing: Result<Vec<(String, u64)>, String>| {
                     // the watched folder changed while this one was listed: its result is for nothing on screen
                     if app.session.import_defaults.auto_folder.as_ref() != Some(&folder) {
                         return;
@@ -202,10 +202,10 @@ impl LightcraftApp {
         // Settings → Import: open the import review when a camera or card is connected
         #[cfg(not(target_arch = "wasm32"))]
         if self.session.import_defaults.show_on_card {
-            if let Some(now) = lightcraft_engine::devices::devices_scanned() {
+            if let Some(now) = lightwaraq_engine::devices::devices_scanned() {
                 import::cards_seen(self, now);
             }
-            ctx.request_repaint_after(lightcraft_engine::devices::MAX_AGE);
+            ctx.request_repaint_after(lightwaraq_engine::devices::MAX_AGE);
         } else {
             self.ui.known_cards = None;
         }

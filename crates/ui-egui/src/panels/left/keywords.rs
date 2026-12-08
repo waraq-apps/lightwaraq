@@ -1,12 +1,12 @@
 use super::albums::refuse_photos;
 use super::dates::browse_all_photos;
 use super::rows::{INDENT_STEP, Inside, Row, Said, out_of_sight, tree_inside, tree_open, tree_toggle};
-use super::{Icon, KeywordNode, LightcraftApp, json};
+use super::{Icon, KeywordNode, LightwaraqApp, json};
 
 /// "Keywords": the library's keyword tree with photo counts (`a|b|c` keywords nest). A click
 /// filters the grid by the keyword (children included), the triangle opens a level, and the
 /// context menu renames, merges or deletes the keyword across the library.
-pub(super) fn keyword_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, nodes: &[KeywordNode], indent: f32, above: Option<Said>) {
+pub(super) fn keyword_rows(app: &mut LightwaraqApp, ui: &mut egui::Ui, nodes: &[KeywordNode], indent: f32, above: Option<Said>) {
     for n in nodes {
         // leaves (most keywords) have no open state to look up
         let open_id = (!n.children.is_empty()).then(|| egui::Id::unique(("kw-open", n.path.to_lowercase())));
@@ -22,7 +22,7 @@ pub(super) fn keyword_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, nodes: &[
 }
 
 /// One drawn row of [`keyword_rows`]; `open_id` and `open` are its triangle's when it has rows inside it.
-fn keyword_row(app: &mut LightcraftApp, ui: &mut egui::Ui, n: &KeywordNode, id: &str, indent: f32, open_id: Option<egui::Id>, open: &mut bool) {
+fn keyword_row(app: &mut LightwaraqApp, ui: &mut egui::Ui, n: &KeywordNode, id: &str, indent: f32, open_id: Option<egui::Id>, open: &mut bool) {
     let sel = app.session.filter.keyword.as_deref().is_some_and(|k| k.eq_ignore_ascii_case(&n.path));
     let resp = Row::new(id, Icon::Tag, &n.name).count(Some(n.count)).selected(sel).indent(indent).show(app, ui);
     refuse_photos(
@@ -67,7 +67,7 @@ fn keyword_row(app: &mut LightcraftApp, ui: &mut egui::Ui, n: &KeywordNode, id: 
 /// A keyword row's hover text, on one line like the row's name (a path holding line breaks must not
 /// spill into a tall tooltip).
 fn keyword_tip(path: &str, has_children: bool) -> String {
-    let path = lightcraft_catalog::keywords::one_line(path);
+    let path = lightwaraq_catalog::keywords::one_line(path);
     if has_children { format!("{path} (includes the keywords below it)") } else { path.into_owned() }
 }
 

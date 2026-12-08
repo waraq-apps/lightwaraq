@@ -4010,20 +4010,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft"
-version = "0.22.0"
+name = "lightwaraq"
+version = "0.22.1"
 dependencies = [
  "chrono",
  "craft-update",
  "eframe",
  "egui",
- "lightcraft-codecs",
- "lightcraft-engine",
- "lightcraft-raster",
- "lightcraft-sysmem",
- "lightcraft-testkit",
- "lightcraft-ui-egui",
- "lightcraft-wincolor",
+ "lightwaraq-codecs",
+ "lightwaraq-engine",
+ "lightwaraq-raster",
+ "lightwaraq-sysmem",
+ "lightwaraq-testkit",
+ "lightwaraq-ui-egui",
+ "lightwaraq-wincolor",
  "log",
  "muda",
  "objc2 0.6.5",
@@ -4041,17 +4041,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-catalog"
-version = "0.22.0"
+name = "lightwaraq-catalog"
+version = "0.22.1"
 dependencies = [
  "chrono",
  "crc32fast",
  "dhat",
- "lightcraft-develop",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raw",
- "lightcraft-testkit",
+ "lightwaraq-develop",
+ "lightwaraq-geom",
+ "lightwaraq-meta",
+ "lightwaraq-raw",
+ "lightwaraq-testkit",
  "log",
  "proptest",
  "serde",
@@ -4062,25 +4062,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-cli"
-version = "0.22.0"
+name = "lightwaraq-cli"
+version = "0.22.1"
 dependencies = [
  "dhat",
- "lightcraft-codecs",
- "lightcraft-denoise",
- "lightcraft-engine",
- "lightcraft-mcp",
- "lightcraft-merge",
- "lightcraft-raster",
- "lightcraft-sysmem",
- "lightcraft-testkit",
- "lightcraft-ui-egui",
+ "lightwaraq-codecs",
+ "lightwaraq-denoise",
+ "lightwaraq-engine",
+ "lightwaraq-mcp",
+ "lightwaraq-merge",
+ "lightwaraq-raster",
+ "lightwaraq-sysmem",
+ "lightwaraq-testkit",
+ "lightwaraq-ui-egui",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-codecs"
-version = "0.22.0"
+name = "lightwaraq-codecs"
+version = "0.22.1"
 dependencies = [
  "bytemuck",
  "craft-cms",
@@ -4098,10 +4098,10 @@ dependencies = [
  "craft-video",
  "dhat",
  "jpeg-encoder 0.7.1",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-raster",
- "lightcraft-testkit",
+ "lightwaraq-color",
+ "lightwaraq-geom",
+ "lightwaraq-raster",
+ "lightwaraq-testkit",
  "proptest",
  "rayon",
  "serde",
@@ -4109,22 +4109,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-color"
-version = "0.22.0"
+name = "lightwaraq-color"
+version = "0.22.1"
 dependencies = [
  "craft-color-transform",
- "lightcraft-geom",
+ "lightwaraq-geom",
  "proptest",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-denoise"
-version = "0.22.0"
+name = "lightwaraq-denoise"
+version = "0.22.1"
 dependencies = [
  "faer-core",
- "lightcraft-denoise-core",
- "lightcraft-raster",
+ "lightwaraq-denoise-core",
+ "lightwaraq-raster",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -4136,11 +4136,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-denoise-core"
-version = "0.22.0"
+name = "lightwaraq-denoise-core"
+version = "0.22.1"
 dependencies = [
  "dhat",
- "lightcraft-raster",
+ "lightwaraq-raster",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -4152,12 +4152,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-develop"
-version = "0.22.0"
+name = "lightwaraq-develop"
+version = "0.22.1"
 dependencies = [
  "craft-mime",
- "lightcraft-color",
- "lightcraft-geom",
+ "lightwaraq-color",
+ "lightwaraq-geom",
  "miniz_oxide 0.9.1",
  "proptest",
  "serde",
@@ -4165,8 +4165,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-engine"
-version = "0.22.0"
+name = "lightwaraq-engine"
+version = "0.22.1"
 dependencies = [
  "ab_glyph",
  "chrono",
@@ -4184,28 +4184,28 @@ dependencies = [
  "harfrust 0.13.3",
  "jiff",
  "libc",
- "lightcraft-catalog",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-denoise-core",
- "lightcraft-develop",
- "lightcraft-faces",
- "lightcraft-fetch",
- "lightcraft-geocode",
- "lightcraft-geom",
- "lightcraft-gpu",
- "lightcraft-lensdb",
- "lightcraft-merge",
- "lightcraft-meta",
- "lightcraft-pipeline",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
- "lightcraft-segment",
- "lightcraft-slideshow",
- "lightcraft-testkit",
+ "lightwaraq-catalog",
+ "lightwaraq-codecs",
+ "lightwaraq-color",
+ "lightwaraq-denoise",
+ "lightwaraq-denoise-core",
+ "lightwaraq-develop",
+ "lightwaraq-faces",
+ "lightwaraq-fetch",
+ "lightwaraq-geocode",
+ "lightwaraq-geom",
+ "lightwaraq-gpu",
+ "lightwaraq-lensdb",
+ "lightwaraq-merge",
+ "lightwaraq-meta",
+ "lightwaraq-pipeline",
+ "lightwaraq-preview",
+ "lightwaraq-raster",
+ "lightwaraq-raw",
+ "lightwaraq-scenes",
+ "lightwaraq-segment",
+ "lightwaraq-slideshow",
+ "lightwaraq-testkit",
  "log",
  "miniz_oxide 0.9.1",
  "rayon",
@@ -4218,10 +4218,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-faces"
-version = "0.22.0"
+name = "lightwaraq-faces"
+version = "0.22.1"
 dependencies = [
- "lightcraft-testkit",
+ "lightwaraq-testkit",
  "matrixmultiply",
  "ndarray",
  "proptest",
@@ -4233,8 +4233,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-fetch"
-version = "0.22.0"
+name = "lightwaraq-fetch"
+version = "0.22.1"
 dependencies = [
  "craft-http-url",
  "log",
@@ -4245,98 +4245,98 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-film"
-version = "0.22.0"
+name = "lightwaraq-film"
+version = "0.22.1"
 dependencies = [
  "libm",
 ]
 
 [[package]]
-name = "lightcraft-geocode"
-version = "0.22.0"
+name = "lightwaraq-geocode"
+version = "0.22.1"
 dependencies = [
  "craft-zip",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-geom"
-version = "0.22.0"
+name = "lightwaraq-geom"
+version = "0.22.1"
 dependencies = [
  "proptest",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-gpu"
-version = "0.22.0"
+name = "lightwaraq-gpu"
+version = "0.22.1"
 dependencies = [
  "bytemuck",
  "candle-core",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-develop",
- "lightcraft-faces",
- "lightcraft-geom",
- "lightcraft-pipeline",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
- "lightcraft-segment",
- "lightcraft-testkit",
+ "lightwaraq-color",
+ "lightwaraq-denoise",
+ "lightwaraq-develop",
+ "lightwaraq-faces",
+ "lightwaraq-geom",
+ "lightwaraq-pipeline",
+ "lightwaraq-raster",
+ "lightwaraq-raw",
+ "lightwaraq-scenes",
+ "lightwaraq-segment",
+ "lightwaraq-testkit",
  "log",
  "pollster 1.0.1",
  "wgpu",
 ]
 
 [[package]]
-name = "lightcraft-inpaint"
-version = "0.22.0"
+name = "lightwaraq-inpaint"
+version = "0.22.1"
 dependencies = [
  "craft-develop",
  "rayon",
 ]
 
 [[package]]
-name = "lightcraft-lensdb"
-version = "0.22.0"
+name = "lightwaraq-lensdb"
+version = "0.22.1"
 dependencies = [
  "craft-xml",
- "lightcraft-develop",
- "lightcraft-geom",
+ "lightwaraq-develop",
+ "lightwaraq-geom",
 ]
 
 [[package]]
-name = "lightcraft-mcp"
-version = "0.22.0"
+name = "lightwaraq-mcp"
+version = "0.22.1"
 dependencies = [
  "craft-mime",
- "lightcraft-codecs",
- "lightcraft-engine",
- "lightcraft-raster",
+ "lightwaraq-codecs",
+ "lightwaraq-engine",
+ "lightwaraq-raster",
  "log",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-merge"
-version = "0.22.0"
+name = "lightwaraq-merge"
+version = "0.22.1"
 dependencies = [
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
+ "lightwaraq-codecs",
+ "lightwaraq-color",
+ "lightwaraq-geom",
+ "lightwaraq-meta",
+ "lightwaraq-raster",
+ "lightwaraq-raw",
+ "lightwaraq-scenes",
  "rayon",
  "serde",
  "thiserror 2.0.21",
 ]
 
 [[package]]
-name = "lightcraft-meta"
-version = "0.22.0"
+name = "lightwaraq-meta"
+version = "0.22.1"
 dependencies = [
  "chrono",
  "craft-heif",
@@ -4344,15 +4344,15 @@ dependencies = [
  "craft-psd",
  "craft-raw",
  "craft-tiff",
- "lightcraft-geom",
+ "lightwaraq-geom",
  "proptest",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-pipeline"
-version = "0.22.0"
+name = "lightwaraq-pipeline"
+version = "0.22.1"
 dependencies = [
  "craft-cms",
  "craft-color",
@@ -4362,13 +4362,13 @@ dependencies = [
  "craft-geom",
  "craft-image-codecs",
  "dhat",
- "lightcraft-color",
- "lightcraft-develop",
- "lightcraft-geom",
- "lightcraft-inpaint",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-scenes",
+ "lightwaraq-color",
+ "lightwaraq-develop",
+ "lightwaraq-geom",
+ "lightwaraq-inpaint",
+ "lightwaraq-raster",
+ "lightwaraq-raw",
+ "lightwaraq-scenes",
  "proptest",
  "rayon",
  "serde",
@@ -4376,30 +4376,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-preview"
-version = "0.22.0"
+name = "lightwaraq-preview"
+version = "0.22.1"
 dependencies = [
  "craft-image-codecs",
- "lightcraft-raster",
+ "lightwaraq-raster",
  "log",
  "siphasher",
 ]
 
 [[package]]
-name = "lightcraft-raster"
-version = "0.22.0"
+name = "lightwaraq-raster"
+version = "0.22.1"
 dependencies = [
  "libc",
- "lightcraft-color",
- "lightcraft-geom",
+ "lightwaraq-color",
+ "lightwaraq-geom",
  "proptest",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-raw"
-version = "0.22.0"
+name = "lightwaraq-raw"
+version = "0.22.1"
 dependencies = [
  "chrono",
  "craft-color",
@@ -4411,11 +4411,11 @@ dependencies = [
  "craft-tiff",
  "dhat",
  "jixel",
- "lightcraft-color",
- "lightcraft-geom",
- "lightcraft-meta",
- "lightcraft-raster",
- "lightcraft-testkit",
+ "lightwaraq-color",
+ "lightwaraq-geom",
+ "lightwaraq-meta",
+ "lightwaraq-raster",
+ "lightwaraq-testkit",
  "miniz_oxide 0.9.1",
  "proptest",
  "rayon",
@@ -4425,24 +4425,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-scenes"
-version = "0.22.0"
+name = "lightwaraq-scenes"
+version = "0.22.1"
 dependencies = [
  "craft-image-codecs",
- "lightcraft-color",
- "lightcraft-raster",
+ "lightwaraq-color",
+ "lightwaraq-raster",
  "rayon",
  "serde",
 ]
 
 [[package]]
-name = "lightcraft-segment"
-version = "0.22.0"
+name = "lightwaraq-segment"
+version = "0.22.1"
 dependencies = [
  "candle-core",
  "candle-nn",
- "lightcraft-fetch",
- "lightcraft-testkit",
+ "lightwaraq-fetch",
+ "lightwaraq-testkit",
  "log",
  "rayon",
  "serde",
@@ -4451,25 +4451,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-slideshow"
-version = "0.22.0"
+name = "lightwaraq-slideshow"
+version = "0.22.1"
 dependencies = [
- "lightcraft-raster",
+ "lightwaraq-raster",
  "serde",
  "serde_json",
 ]
 
 [[package]]
-name = "lightcraft-sysmem"
-version = "0.22.0"
+name = "lightwaraq-sysmem"
+version = "0.22.1"
 
 [[package]]
-name = "lightcraft-testkit"
-version = "0.22.0"
+name = "lightwaraq-testkit"
+version = "0.22.1"
 
 [[package]]
-name = "lightcraft-ui-egui"
-version = "0.22.0"
+name = "lightwaraq-ui-egui"
+version = "0.22.1"
 dependencies = [
  "craft-ui",
  "craft-update",
@@ -4477,21 +4477,21 @@ dependencies = [
  "egui",
  "egui_extras",
  "egui_kittest",
- "lightcraft-catalog",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-denoise",
- "lightcraft-develop",
- "lightcraft-engine",
- "lightcraft-faces",
- "lightcraft-geom",
- "lightcraft-merge",
- "lightcraft-meta",
- "lightcraft-pipeline",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-slideshow",
- "lightcraft-testkit",
+ "lightwaraq-catalog",
+ "lightwaraq-codecs",
+ "lightwaraq-color",
+ "lightwaraq-denoise",
+ "lightwaraq-develop",
+ "lightwaraq-engine",
+ "lightwaraq-faces",
+ "lightwaraq-geom",
+ "lightwaraq-merge",
+ "lightwaraq-meta",
+ "lightwaraq-pipeline",
+ "lightwaraq-preview",
+ "lightwaraq-raster",
+ "lightwaraq-slideshow",
+ "lightwaraq-testkit",
  "log",
  "pollster 1.0.1",
  "serde",
@@ -4501,20 +4501,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-web"
-version = "0.22.0"
+name = "lightwaraq-web"
+version = "0.22.1"
 dependencies = [
  "crc32fast",
  "eframe",
  "egui",
  "js-sys",
- "lightcraft-codecs",
- "lightcraft-color",
- "lightcraft-engine",
- "lightcraft-preview",
- "lightcraft-raster",
- "lightcraft-raw",
- "lightcraft-ui-egui",
+ "lightwaraq-codecs",
+ "lightwaraq-color",
+ "lightwaraq-engine",
+ "lightwaraq-preview",
+ "lightwaraq-raster",
+ "lightwaraq-raw",
+ "lightwaraq-ui-egui",
  "log",
  "serde",
  "serde_json",
@@ -4524,10 +4524,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "lightcraft-wincolor"
-version = "0.22.0"
+name = "lightwaraq-wincolor"
+version = "0.22.1"
 dependencies = [
- "lightcraft-testkit",
+ "lightwaraq-testkit",
  "windows-sys 0.61.2",
 ]
 
@@ -8441,7 +8441,7 @@ checksum = "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7"
 
 [[package]]
 name = "xtask"
-version = "0.22.0"
+version = "0.22.1"
 dependencies = [
  "brotli",
  "flate2",

@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use lightcraft_develop::DevelopSettings;
+use lightwaraq_develop::DevelopSettings;
 
 use crate::SourceInfo;
 
@@ -23,12 +23,12 @@ impl Deref for LightOps {
 
 /// Whether `s` renders `info` with the V4 operators.
 pub fn applies(s: &DevelopSettings, info: &SourceInfo) -> bool {
-    craft_develop::light_v3::applies(&crate::bridge::to_craft_settings(s), info.raw, info.camera_tone.is_some())
+    craft_develop::light_v3::applies(&crate::bridge::to_shared_settings(s), info.raw, info.camera_tone.is_some())
 }
 
 impl LightOps {
     pub fn new(s: &DevelopSettings, info: &SourceInfo) -> Option<LightOps> {
-        craft_develop::light_v3::LightOps::new(&crate::bridge::to_craft_settings(s), info.raw, info.camera_tone.is_some()).map(LightOps)
+        craft_develop::light_v3::LightOps::new(&crate::bridge::to_shared_settings(s), info.raw, info.camera_tone.is_some()).map(LightOps)
     }
 }
 

@@ -7,23 +7,23 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::tests_fixtures::SyntheticLibrary;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn crop_tool() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     crop_view(app, false)
 }
 
 /// The crop tool on `app`, asserting the setup settle: a pixel comparison must not run on a view
 /// whose first render never finished.
-fn crop_tool_with(app: LightcraftApp) -> Headless {
+fn crop_tool_with(app: LightwaraqApp) -> Headless {
     crop_view(app, true)
 }
 
-fn crop_view(app: LightcraftApp, assert_settle: bool) -> Headless {
+fn crop_view(app: LightwaraqApp, assert_settle: bool) -> Headless {
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);
@@ -54,7 +54,7 @@ fn crop_fits(h: &Headless) -> bool {
     let (w, h) = (p.width as f64, p.height as f64);
     let (w, h) = if p.develop.orientation.swaps_axes() { (h, w) } else { (w, h) };
     let g = p.develop.crop.geometry;
-    g.rect != lightcraft_geom::Rect::UNIT && g.is_within_image(w, h)
+    g.rect != lightwaraq_geom::Rect::UNIT && g.is_within_image(w, h)
 }
 
 fn hover(h: &mut Headless, p: egui::Pos2) {
@@ -433,7 +433,7 @@ fn rotating_the_crop_dims_nothing_inside_the_box() {
     assert!(lum(pixel(&rotated, corner_px)) < lum(pixel(&plain, corner_px)), "the photo's corner, outside the box, is dimmed");
 }
 
-fn crop_rect(h: &Headless) -> lightcraft_geom::Rect {
+fn crop_rect(h: &Headless) -> lightwaraq_geom::Rect {
     let id = h.app.session.active().expect("a photo");
     h.app.session.catalog.photo(id).expect("the photo").develop.crop.geometry.rect
 }
@@ -479,13 +479,13 @@ fn auto_straighten_says_when_it_finds_nothing() {
     let dir = std::env::temp_dir().join(format!("lc-ui-auto-straighten-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 64, height: 48, data: vec![[90, 120, 160, 255]; 64 * 48] };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = lightwaraq_raster::Rgba8 { width: 64, height: 48, data: vec![[90, 120, 160, 255]; 64 * 48] };
+    let bytes = lightwaraq_codecs::encode_png(&lightwaraq_codecs::EncodeImage::rgba8(&img), &lightwaraq_codecs::EncodeMeta::default()).unwrap();
     let path = dir.join("flat.png");
     std::fs::write(&path, bytes).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = lightwaraq_engine::Session::new().with_fs();
     session.execute("library.import", &json!({"paths": [path.to_string_lossy()]})).unwrap();
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);
@@ -504,7 +504,7 @@ fn auto_straighten_says_when_it_finds_nothing() {
 fn size_of(h: &Headless) -> String {
     let id = h.app.session.active().expect("a photo");
     let p = h.app.session.catalog.photo(id).expect("the photo");
-    let (w, ht) = lightcraft_pipeline::native_output_size(p.width as usize, p.height as usize, &p.develop);
+    let (w, ht) = lightwaraq_pipeline::native_output_size(p.width as usize, p.height as usize, &p.develop);
     format!("{} × {} px", w.round() as u64, ht.round() as u64)
 }
 

@@ -3,9 +3,9 @@
 //! Describe mask) for a few prompts. Both models get the same backbone output (one GPU backbone, shared), so only the
 //! encoder differs.
 //!
-//! Needs the checkpoint: `LIGHTCRAFT_SAM3_DIR=<model dir> cargo test --release -p lightcraft-gpu --features sam
+//! Needs the checkpoint: `LIGHTWARAQ_SAM3_DIR=<model dir> cargo test --release -p lightwaraq-gpu --features sam
 //! --test it sam3_detr:: -- --nocapture`. The photo is a procedural one, or the input of a reference file made by
-//! `tools/sam3_reference.py` (`LIGHTCRAFT_SAM3_REF=<ref.safetensors>`). `LIGHTCRAFT_SAM3_PROMPTS` lists the prompts,
+//! `tools/sam3_reference.py` (`LIGHTWARAQ_SAM3_REF=<ref.safetensors>`). `LIGHTWARAQ_SAM3_PROMPTS` lists the prompts,
 //! comma-separated (default "person,sky,the red car"). Skipped without a model or a GPU.
 
 use std::path::PathBuf;
@@ -14,8 +14,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 use candle_core::{Device, Tensor};
-use lightcraft_gpu::sam3::{self, Precision, Sam3Gpu};
-use lightcraft_segment::{BackboneAccel, DetectorOutput, INPUT, Sam3, WeightReader};
+use lightwaraq_gpu::sam3::{self, Precision, Sam3Gpu};
+use lightwaraq_segment::{BackboneAccel, DetectorOutput, INPUT, Sam3, WeightReader};
 
 fn values(t: &Tensor) -> Vec<f32> {
     t.to_device(&Device::Cpu).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap()
@@ -52,7 +52,7 @@ fn sigmoid(x: f32) -> f32 {
 /// scoring above it), and how many instances that is.
 fn merged(out: &DetectorOutput) -> (Vec<f32>, usize) {
     let masks = values(&out.masks);
-    let side = lightcraft_segment::MASK_SIDE * lightcraft_segment::MASK_SIDE;
+    let side = lightwaraq_segment::MASK_SIDE * lightwaraq_segment::MASK_SIDE;
     let mut merged = vec![f32::MIN; side];
     let keep: Vec<usize> = (0..out.logits.len()).filter(|&i| sigmoid(out.logits[i]) * sigmoid(out.presence) > 0.5).collect();
     for i in &keep {
@@ -65,13 +65,13 @@ fn merged(out: &DetectorOutput) -> (Vec<f32>, usize) {
 
 /// The photo as preprocessed pixels `[1, 3, 1008, 1008]`.
 fn photo() -> Tensor {
-    if let Some(path) = std::env::var_os("LIGHTCRAFT_SAM3_REF").map(PathBuf::from) {
+    if let Some(path) = std::env::var_os("LIGHTWARAQ_SAM3_REF").map(PathBuf::from) {
         let mut r = candle_core::safetensors::load(&path, &Device::Cpu).unwrap();
         return r.remove("pixel_values").unwrap();
     }
-    let img = lightcraft_scenes::demo_library()[0].render_fit(1600).to_srgb8();
+    let img = lightwaraq_scenes::demo_library()[0].render_fit(1600).to_srgb8();
     let rgb: Vec<u8> = img.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
-    let px = lightcraft_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
+    let px = lightwaraq_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
     Tensor::from_vec(px, (1, 3, INPUT, INPUT), &Device::Cpu).unwrap()
 }
 
@@ -102,8 +102,8 @@ impl BackboneAccel for Shared {
 
 #[test]
 fn the_gpu_detr_encoder_matches_the_candle_encoder() {
-    let Some(dir) = std::env::var_os("LIGHTCRAFT_SAM3_DIR").map(PathBuf::from).filter(|d| lightcraft_segment::is_model_dir(d)) else {
-        lightcraft_testkit::skip!(Model, "set LIGHTCRAFT_SAM3_DIR to the SAM 3 model directory");
+    let Some(dir) = std::env::var_os("LIGHTWARAQ_SAM3_DIR").map(PathBuf::from).filter(|d| lightwaraq_segment::is_model_dir(d)) else {
+        lightwaraq_testkit::skip!(Model, "set LIGHTWARAQ_SAM3_DIR to the SAM 3 model directory");
         return;
     };
     let adapter = match sam3::adapter() {
@@ -111,7 +111,7 @@ fn the_gpu_detr_encoder_matches_the_candle_encoder() {
         // a kernel that doesn't compile is a failure, not a missing GPU
         Err(e) if e.contains("did not compile") => panic!("{e}"),
         Err(e) => {
-            lightcraft_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
+            lightwaraq_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
             return;
         }
     };
@@ -128,7 +128,7 @@ fn the_gpu_detr_encoder_matches_the_candle_encoder() {
     let mut enc_acc = acc.encode_pixels(&pixels).unwrap();
     assert_eq!(values(enc_cpu.backbone()), values(enc_acc.backbone()), "the same backbone output for both");
 
-    let prompts = std::env::var("LIGHTCRAFT_SAM3_PROMPTS").unwrap_or_else(|_| "person,sky,the red car".into());
+    let prompts = std::env::var("LIGHTWARAQ_SAM3_PROMPTS").unwrap_or_else(|_| "person,sky,the red car".into());
     let prompts: Vec<&str> = prompts.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
     for (n, prompt) in prompts.iter().copied().enumerate() {
         let t = Instant::now();

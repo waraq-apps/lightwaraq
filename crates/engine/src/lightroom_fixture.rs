@@ -141,7 +141,7 @@ pub(crate) fn read_archive(path: &Path) -> serde_json::Value {
 
 /// A new, empty folder for one test's catalog.
 pub(crate) fn dir(tag: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("lightcraft-lrcat-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("lightwaraq-lrcat-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d

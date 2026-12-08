@@ -1,4 +1,4 @@
-//! The mask decoder of SAM 3's text detector on the GPU (`lightcraft-segment`'s `detector.rs` is the reference): the
+//! The mask decoder of SAM 3's text detector on the GPU (`lightwaraq-segment`'s `detector.rs` is the reference): the
 //! DETR encoder's memory (72 × 72 tokens of 256) attends to the prompt and is added to it (`prompt_cross_attn`, after
 //! its layer norm), then the pixel decoder brings it up to 288 × 288 in two stages, each a nearest 2 × up-sampling plus
 //! the detector neck's level of that size (144², then 288²) → 3 × 3 convolution → GroupNorm (8 groups, eps 1e-5) →
@@ -19,7 +19,7 @@
 
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use lightcraft_segment::WeightReader;
+use lightwaraq_segment::WeightReader;
 
 use super::detr::{self, Operand};
 use super::neck::{self, conv_weights, scoped};

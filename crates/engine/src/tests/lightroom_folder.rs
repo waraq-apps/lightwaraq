@@ -147,7 +147,7 @@ fn an_empty_folder_still_becomes_a_library() {
 
 /// Precedence: a LightWaraq library (its catalog journal) opens, even with an `.lrcat` beside it.
 #[test]
-fn a_lightcraft_library_with_a_catalog_inside_still_opens() {
+fn a_lightwaraq_library_with_a_catalog_inside_still_opens() {
     let root = temp_dir("both");
     let lib = root.join("Lightroom");
     {

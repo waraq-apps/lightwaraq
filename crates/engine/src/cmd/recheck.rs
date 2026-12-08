@@ -12,7 +12,7 @@
 //! results as LightWaraq's own bookkeeping (journaled, not an undo step). Agents and tests use
 //! `library.recheckPreviewOnly`, which does all three at once.
 
-use lightcraft_catalog::{Catalog, Op, Photo, PhotoId};
+use lightwaraq_catalog::{Catalog, Op, Photo, PhotoId};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd};

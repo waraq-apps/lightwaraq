@@ -31,13 +31,13 @@ coordinates 0..1 with the origin at the top-left. Every action is a command: com
 docs; command_run {id, params} runs any of them; command_batch runs steps in order. Inspect with doc_inspect. Edits are undoable (undo / redo).";
 
 /// Resource URIs.
-pub const DOCUMENT_URI: &str = "lightcraft://document";
-pub const COMMANDS_URI: &str = "lightcraft://commands";
-pub const LIBRARY_URI: &str = "lightcraft://library";
-pub const PHOTOS_URI: &str = "lightcraft://photos";
-pub const PHOTO_URI: &str = "lightcraft://photo/active";
-pub const DEVELOP_URI: &str = "lightcraft://develop/active";
-pub const CONTROLS_URI: &str = "lightcraft://controls";
+pub const DOCUMENT_URI: &str = "lightwaraq://document";
+pub const COMMANDS_URI: &str = "lightwaraq://commands";
+pub const LIBRARY_URI: &str = "lightwaraq://library";
+pub const PHOTOS_URI: &str = "lightwaraq://photos";
+pub const PHOTO_URI: &str = "lightwaraq://photo/active";
+pub const DEVELOP_URI: &str = "lightwaraq://develop/active";
+pub const CONTROLS_URI: &str = "lightwaraq://controls";
 
 /// An MCP server bound to one backend.
 pub struct Server {
@@ -167,7 +167,7 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}, "resources": {"subscribe": false, "listChanged": false}},
-                    "serverInfo": {"name": "lightcraft", "title": "LightWaraq", "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": "lightwaraq", "title": "LightWaraq", "version": env!("CARGO_PKG_VERSION")},
                     "instructions": format!("{INSTRUCTIONS} Backend: {}.", self.backend.describe()),
                 }))
             }

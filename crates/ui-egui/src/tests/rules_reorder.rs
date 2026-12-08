@@ -5,12 +5,12 @@
 use std::time::Duration;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
-use lightcraft_catalog::{Rule, RuleSet};
+use lightwaraq_catalog::{Rule, RuleSet};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
 use crate::panels::rules_reorder::grip_id;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -25,7 +25,7 @@ fn group(rules: Vec<Value>) -> Value {
 
 /// The rule editor of a new smart album holding `rules`, in a window with room for them.
 fn editor(rules: Vec<Value>) -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 1000.0], 1.0);
     let r = h.request("engine.execute", json!({"command": "dialog.smartAlbum", "params": {"name": "Order"}}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -542,7 +542,7 @@ fn a_drag_whose_dialog_was_replaced_drops_nothing() {
 /// drag belongs to the dialog it started in.
 #[test]
 fn a_drag_whose_dialog_was_replaced_by_one_with_the_same_rules_drops_nothing() {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 1000.0], 1.0);
     let rules = json!({"ruleSet": {"rules": [rule(1), rule(2), rule(3)]}});
     let r = h.request("engine.execute", json!({"command": "album.createSmart", "params": {"name": "Same", "rules": rules}}), T);

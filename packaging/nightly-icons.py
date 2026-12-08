@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Derive the LightCraft Nightly icon set from the committed stable renders.
+"""Derive the LightWaraq Nightly icon set from the committed stable renders.
 
-The stable artwork is untouched: only the background contribution changes from LightCraft amber
+The stable artwork is untouched: only the background contribution changes from LightWaraq amber
 to the deeper Nightly amber. Every pixel is decomposed in the stable drawing's three-colour
 palette (ink, paper, background) and rebuilt with the Nightly background, so the foreground lines,
 the paper, the alpha and the macOS padding stay exactly as they were drawn. There is no letter,
 crescent or other badge; the app and the Launcher name the channel in text.
 
-Sources (all committed, all rendered from assets/app-icon/lightcraft.svg):
-  * assets/app-icon/lightcraft.ico                    nine full-bleed frames, 16-256 px
-  * assets/app-icon/lightcraft.icns                   padded macOS frames, 32-1024 px
+Sources (all committed, all rendered from assets/app-icon/lightwaraq.svg):
+  * assets/app-icon/lightwaraq.ico                    nine full-bleed frames, 16-256 px
+  * assets/app-icon/lightwaraq.icns                   padded macOS frames, 32-1024 px
   * assets/app-icon/hicolor/256x256/...png           the 256 px full-bleed frame
-  * assets/app-icon/lightcraft-macos-512.png          the padded macOS master
+  * assets/app-icon/lightwaraq-macos-512.png          the padded macOS master
 
 Outputs:
-  * assets/app-icon/lightcraft-nightly.png            full-bleed 256 px (Windows/Linux tar)
-  * assets/app-icon/lightcraft-nightly.ico            nine full-bleed frames, 16-256 px
-  * assets/app-icon/lightcraft-nightly-1024.png       padded macOS 1024 px master
-  * assets/app-icon/lightcraft-nightly.icns           eleven padded macOS frames, 16-1024 px
+  * assets/app-icon/lightwaraq-nightly.png            full-bleed 256 px (Windows/Linux tar)
+  * assets/app-icon/lightwaraq-nightly.ico            nine full-bleed frames, 16-256 px
+  * assets/app-icon/lightwaraq-nightly-1024.png       padded macOS 1024 px master
+  * assets/app-icon/lightwaraq-nightly.icns           eleven padded macOS frames, 16-1024 px
 
 Usage: python3 packaging/nightly-icons.py [--check]
 `--check` re-derives into memory and compares the committed outputs' SHA-256 instead of writing.
@@ -271,21 +271,21 @@ def write_icns(slots) -> bytes:
 def derive():
     """Build every Nightly artifact in memory: {relative path: bytes}."""
     outputs = {}
-    ico = read_ico((ICONS / "lightcraft.ico").read_bytes())
+    ico = read_ico((ICONS / "lightwaraq.ico").read_bytes())
     nightly_frames = {}
     for size in ICO_FRAMES:
         width, height, pixels = read_png(ico[size])
         if width != size:
             raise ValueError(f"the {size} px .ico frame is {width} px")
         nightly_frames[size] = write_png(width, height, recolour(pixels))
-    outputs["lightcraft-nightly.ico"] = write_ico(nightly_frames)
+    outputs["lightwaraq-nightly.ico"] = write_ico(nightly_frames)
 
-    two_fifty_six = read_png((ICONS / "hicolor/256x256/apps/ai.storyteller.lightcraft.png").read_bytes())
-    outputs["lightcraft-nightly.png"] = write_png(two_fifty_six[0], two_fifty_six[1], recolour(two_fifty_six[2]))
+    two_fifty_six = read_png((ICONS / "hicolor/256x256/apps/com.waraqapps.lightwaraq.png").read_bytes())
+    outputs["lightwaraq-nightly.png"] = write_png(two_fifty_six[0], two_fifty_six[1], recolour(two_fifty_six[2]))
 
-    master = read_png((ICONS / "lightcraft-macos-512.png").read_bytes())
+    master = read_png((ICONS / "lightwaraq-macos-512.png").read_bytes())
     recoloured_master = recolour(master[2])
-    existing = read_icns((ICONS / "lightcraft.icns").read_bytes())
+    existing = read_icns((ICONS / "lightwaraq.icns").read_bytes())
     slots = {}
     for size, kind in ICNS_FROM_MASTER.items():
         slots[kind] = write_png(size, size, downsample(master[0], master[1], recoloured_master, size))
@@ -295,8 +295,8 @@ def derive():
             raise ValueError(f"the {kind} slot is {width}x{height}, not {size}x{size}")
         slots[kind] = write_png(width, height, recolour(pixels))
         if size == 1024:
-            outputs["lightcraft-nightly-1024.png"] = slots[kind]
-    outputs["lightcraft-nightly.icns"] = write_icns(slots)
+            outputs["lightwaraq-nightly-1024.png"] = slots[kind]
+    outputs["lightwaraq-nightly.icns"] = write_icns(slots)
     return outputs
 
 

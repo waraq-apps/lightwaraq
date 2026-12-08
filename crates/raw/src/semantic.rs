@@ -1,7 +1,7 @@
-//! Developed semantic mask conversion to `lightcraft_raster::Image<u8>`.
+//! Developed semantic mask conversion to `lightwaraq_raster::Image<u8>`.
 
 pub use craft_raw::semantic::*;
-use lightcraft_raster::Image;
+use lightwaraq_raster::Image;
 
 /// Extension trait to render a [`SemanticMask`] onto the developed image.
 pub trait SemanticMaskExt {
@@ -25,7 +25,7 @@ impl SemanticMaskExt for SemanticMask {
         }
         let (kx, ky) = (c.width as f64 / ow as f64, c.height as f64 / oh as f64);
         let mut out = Image::new(ow, oh);
-        lightcraft_raster::par_rows(&mut out.data, ow, |y, row| {
+        lightwaraq_raster::par_rows(&mut out.data, ow, |y, row| {
             let ay = c.y as f64 + (y as f64 + 0.5) * ky;
             for (x, v) in row.iter_mut().enumerate() {
                 let ax = c.x as f64 + (x as f64 + 0.5) * kx;

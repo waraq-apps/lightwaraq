@@ -1,9 +1,9 @@
 //! Masking and Remove (spot) commands on the active photo.
 
-use lightcraft_develop::{
+use lightwaraq_develop::{
     BrushStroke, LocalAdjustments, MAX_COLOR_RANGE_SAMPLES, MAX_RED_EYES, Mask, MaskComponent, MaskOp, MaskShape, RedEye, Spot, SpotMode,
 };
-use lightcraft_geom::Point;
+use lightwaraq_geom::Point;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, bool_or, cmd, f64_or, has_active, ok, point, str_param};
@@ -75,7 +75,7 @@ fn points(p: &Value, key: &str) -> Vec<Point> {
 }
 
 /// A segmentation passed in (`seg`: a stored or replayed AI mask; the model isn't needed).
-fn seg_param(p: &Value) -> Option<lightcraft_develop::SegMask> {
+fn seg_param(p: &Value) -> Option<lightwaraq_develop::SegMask> {
     p.get("seg").and_then(|v| serde_json::from_value(v.clone()).ok())
 }
 
@@ -437,8 +437,8 @@ pub fn specs() -> Vec<CommandSpec> {
                 let src = s.source_now(id, crate::media::SourceLevel::Thumb).map_err(|e| bad(c, e))?;
                 let info = s.source_info(id);
                 let d = s.develop_of(id).unwrap_or_default();
-                let req = lightcraft_pipeline::RenderRequest::fit(384, 384);
-                let lab = lightcraft_pipeline::color_range_sample(&src, &info, &d, &req, lightcraft_geom::Point::new(x, y))
+                let req = lightwaraq_pipeline::RenderRequest::fit(384, 384);
+                let lab = lightwaraq_pipeline::color_range_sample(&src, &info, &d, &req, lightwaraq_geom::Point::new(x, y))
                     .ok_or_else(|| bad(c, "the point is outside the photo"))?;
                 let mut out = Vec::new();
                 masks_edit(s, c, "Color Range", |masks, _| {
@@ -495,7 +495,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     }
                     let mut on = (*cur).clone();
                     s.attach_masks(id, &cur, &mut on);
-                    s.apply_silent(lightcraft_catalog::Op::SetDevelop {
+                    s.apply_silent(lightwaraq_catalog::Op::SetDevelop {
                         id,
                         settings: std::sync::Arc::new(on),
                         label: "Masks".into(),
@@ -613,7 +613,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "AI Mask Settings",
             [],
             None,
-            "{runOn?: auto | cpu} → {runOn} — where SAM 3 runs (Settings ▸ Performance ▸ AI masks): `auto` (the default) the GPU when there is one (Metal on macOS; elsewhere the parts LightWaraq's wgpu kernels run, while GPU rendering is allowed, and the rest on the CPU: `segment.model.status` → `backend` says which), `cpu` all of it on the CPU on every platform (for a GPU that can't run it). Local inference only: a remote worker (`LIGHTCRAFT_SAM3_REMOTE`) runs on its Mac's Metal device either way. Kept with the app's settings; a loaded model moves at its next request",
+            "{runOn?: auto | cpu} → {runOn} — where SAM 3 runs (Settings ▸ Performance ▸ AI masks): `auto` (the default) the GPU when there is one (Metal on macOS; elsewhere the parts LightWaraq's wgpu kernels run, while GPU rendering is allowed, and the rest on the CPU: `segment.model.status` → `backend` says which), `cpu` all of it on the CPU on every platform (for a GPU that can't run it). Local inference only: a remote worker (`LIGHTWARAQ_SAM3_REMOTE`) runs on its Mac's Metal device either way. Kept with the app's settings; a loaded model moves at its next request",
             super::always,
             |s, p| {
                 let c = "segment.settings";
@@ -687,7 +687,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 masks_edit(s, "mask.adjust", "Mask Adjustment", |masks, _| {
                     let i = find(masks, mid, "mask.adjust")?;
                     let mut v = serde_json::to_value(masks[i].adjust).unwrap_or_default();
-                    lightcraft_develop::presets::deep_merge(&mut v, &vals);
+                    lightwaraq_develop::presets::deep_merge(&mut v, &vals);
                     let a: LocalAdjustments = serde_json::from_value(v).map_err(|e| bad("mask.adjust", e.to_string()))?;
                     masks[i].adjust = clamp_local(a);
                     Ok(())
@@ -848,7 +848,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 // the uncropped photo, so positions are the spots' own coordinates
                 let job = s.render_job(id, 1600, 1600, false, false).ok_or_else(|| bad(c, "no photo"))?;
                 let img = job.run().rendered.map_err(|e| bad(c, e))?.image;
-                let found = lightcraft_pipeline::dust::detect(&img, f64_or(p, "sensitivity", 50.0) as f32);
+                let found = lightwaraq_pipeline::dust::detect(&img, f64_or(p, "sensitivity", 50.0) as f32);
                 let out: Vec<Value> = found.iter().map(|d| json!({"x": d.x, "y": d.y, "size": d.radius})).collect();
                 if !p.get("add").and_then(Value::as_bool).unwrap_or(true) || found.is_empty() {
                     return Ok(json!({"spots": out, "added": 0}));
@@ -887,10 +887,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 let img = job.run().rendered.map_err(|e| bad(c, e))?.image;
                 let rgb: Vec<u8> = img.data.iter().flat_map(|px| [px[0], px[1], px[2]]).collect();
                 let faces =
-                    detector.detect(&rgb, img.width, img.height, &lightcraft_faces::yunet::Options::default()).map_err(|e| bad(c, e.to_string()))?;
-                let boxes: Vec<lightcraft_pipeline::blemish::FaceBox> = faces
+                    detector.detect(&rgb, img.width, img.height, &lightwaraq_faces::yunet::Options::default()).map_err(|e| bad(c, e.to_string()))?;
+                let boxes: Vec<lightwaraq_pipeline::blemish::FaceBox> = faces
                     .iter()
-                    .map(|f| lightcraft_pipeline::blemish::FaceBox {
+                    .map(|f| lightwaraq_pipeline::blemish::FaceBox {
                         x0: f64::from(f.x0),
                         y0: f64::from(f.y0),
                         x1: f64::from(f.x1),
@@ -899,7 +899,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     })
                     .collect();
                 let max_per_face = (f64_or(p, "maxPerFace", 6.0) as usize).clamp(1, 20);
-                let mut found = lightcraft_pipeline::blemish::detect(&img, &boxes, f64_or(p, "sensitivity", 50.0) as f32);
+                let mut found = lightwaraq_pipeline::blemish::detect(&img, &boxes, f64_or(p, "sensitivity", 50.0) as f32);
                 let mut per_face = std::collections::BTreeMap::new();
                 found.retain(|b| {
                     let n = per_face.entry(b.face).or_insert(0usize);
@@ -1182,10 +1182,10 @@ fn thin_spot_points(pts: &[Point], size: f64, (w, h): (f64, f64)) -> Vec<Point> 
 }
 
 /// An automatic source for `spot` on photo `id` (a small proxy of the photo, framed by `d`).
-fn pick_source(s: &mut Session, id: crate::PhotoId, d: &lightcraft_develop::DevelopSettings, spot: &Spot, avoid: Option<Point>) -> Option<Point> {
+fn pick_source(s: &mut Session, id: crate::PhotoId, d: &lightwaraq_develop::DevelopSettings, spot: &Spot, avoid: Option<Point>) -> Option<Point> {
     let src = s.source_now(id, crate::media::SourceLevel::Thumb).ok()?;
     let info = s.source_info(id);
-    lightcraft_pipeline::spots::pick_source(&src, &info, d, spot, avoid)
+    lightwaraq_pipeline::spots::pick_source(&src, &info, d, spot, avoid)
 }
 
 pub(crate) fn clamp_local(mut a: LocalAdjustments) -> LocalAdjustments {

@@ -1,6 +1,6 @@
-# lightcraft-codecs (L1)
+# lightwaraq-codecs (L1)
 
-Standard image formats for LightCraft: format sniffing, decoding to **linear light** with colour
+Standard image formats for LightWaraq: format sniffing, decoding to **linear light** with colour
 management, fast thumbnails, and encoders with metadata embedding. Pure Rust, no C dependencies,
 builds for `wasm32-unknown-unknown`.
 
@@ -39,7 +39,7 @@ a different source budget. Oversized sources return `Error::TooLarge`; embedded
 JPEG previews can still be used without decoding the full source image.
 
 `Format::RawTiffLike` (DNG, CR2, NEF, ARW, PEF, ORF, RW2, SRW, …) and `Format::RawOther` (CR3, RAF,
-CRW, MRW, X3F) are detected so the engine can route them to `lightcraft-raw`; `decode` returns
+CRW, MRW, X3F) are detected so the engine can route them to `lightwaraq-raw`; `decode` returns
 `Error::Unsupported` for them.
 
 ## Formats
@@ -101,7 +101,7 @@ jpegxl-rs / imagequant (GPL / C), dav1d / libheif (C).
 
 ## Performance (Apple M-series, release, synthetic 24 MP JPEG q90 4:2:0)
 
-Run `cargo test --release -p lightcraft-codecs --test it bench:: -- --ignored --nocapture`.
+Run `cargo test --release -p lightwaraq-codecs --test it bench:: -- --ignored --nocapture`.
 
 | Operation | Time |
 |---|---|

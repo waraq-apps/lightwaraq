@@ -127,7 +127,7 @@ fn the_memo_keeps_nothing_alive_and_never_mistakes_a_new_picture_for_an_old_one(
 #[test]
 fn gains_go_back_to_where_lateral_ca_correction_read_each_plane_from() {
     let (w, h) = (101, 101);
-    let mut frame = lightcraft_pipeline::geometry::Frame::new(w, h, &DevelopSettings::default(), false);
+    let mut frame = lightwaraq_pipeline::geometry::Frame::new(w, h, &DevelopSettings::default(), false);
     // red read 1 % further out from the centre (50.5, 50.5), blue 1 % further in
     frame.add_lateral_ca([0.01, -0.01]);
     let map = frame.source_map(w, h, w, h).unwrap();
@@ -149,7 +149,7 @@ fn gains_go_back_to_where_lateral_ca_correction_read_each_plane_from() {
 
 #[test]
 fn without_lens_corrections_the_gains_stay_where_they_were_made() {
-    let frame = lightcraft_pipeline::geometry::Frame::new(8, 4, &DevelopSettings::default(), false);
+    let frame = lightwaraq_pipeline::geometry::Frame::new(8, 4, &DevelopSettings::default(), false);
     let map = frame.source_map(8, 4, 8, 4).unwrap();
     assert!(map.is_identity());
     let (index, gain) = to_source([(5u32, [0.5f32, 0.0, -0.25])].into_iter(), &map, 8, 4);
@@ -162,7 +162,7 @@ fn a_gain_goes_back_to_the_source_pixel_its_plane_was_read_from() {
     let (w, h) = (101, 101);
     let mut src = Rgb32f { width: w, height: h, data: vec![[0.1; 3]; w * h] };
     src.data[30 * w + 95][0] = 1.0;
-    let mut frame = lightcraft_pipeline::geometry::Frame::new(w, h, &DevelopSettings::default(), false);
+    let mut frame = lightwaraq_pipeline::geometry::Frame::new(w, h, &DevelopSettings::default(), false);
     frame.add_lateral_ca([0.03, 0.0]);
     let tap = frame.sample(&src, w, h);
     let shown = (0..w * h).max_by(|&a, &b| tap.data[a][0].total_cmp(&tap.data[b][0])).unwrap();

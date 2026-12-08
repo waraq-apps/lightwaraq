@@ -2,20 +2,20 @@
 
 use std::time::Duration;
 
-use lightcraft_develop::MaskShape;
+use lightwaraq_develop::MaskShape;
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::RightPanel;
-use crate::{LightcraftApp, Services};
-use lightcraft_catalog::Rule;
+use crate::{LightwaraqApp, Services};
+use lightwaraq_catalog::Rule;
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn detail(panel: &str) -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail"}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -35,7 +35,7 @@ fn pointer(h: &mut Headless, events: serde_json::Value) {
     assert_eq!(r["ok"], true, "{r}");
 }
 
-fn develop(h: &Headless) -> lightcraft_develop::DevelopSettings {
+fn develop(h: &Headless) -> lightwaraq_develop::DevelopSettings {
     let id = h.app.session.active().expect("active photo");
     (*h.app.session.develop_of(id).unwrap_or_default()).clone()
 }
@@ -51,11 +51,11 @@ fn brush_at(h: &mut Headless, x: f64, y: f64) {
 
 /// Evaluate the real composite, with a deterministic embedded sky matte (no AI model required).
 fn mask_coverage(h: &Headless, mask: usize, x: usize, y: usize) -> f32 {
-    use lightcraft_pipeline::{
+    use lightwaraq_pipeline::{
         geometry::Frame,
         masks::{MatteKind, Mattes, evaluate_one},
     };
-    use lightcraft_raster::{Image, Plane, Rgb32f};
+    use lightwaraq_raster::{Image, Plane, Rgb32f};
     let d = develop(h);
     let mut sky = Image::<u8>::new(100, 100);
     sky.data.fill(255);
@@ -137,7 +137,7 @@ fn new_brush_starts_a_separate_mask_in_paint_mode() {
 
 #[test]
 fn mask_adjustments_hide_overlay_without_disabling_the_mask() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
     let shown = |h: &Headless| matches!(crate::panels::detail::view_overlay(&h.app, &develop(h)), Overlay::Mask { .. });
@@ -207,7 +207,7 @@ fn mask_adjustments_hide_overlay_without_disabling_the_mask() {
 /// pointer on one of its component rows (or its pin), or O, shows its overlay on request.
 #[test]
 fn a_mask_shows_its_overlay_by_itself_only_without_settings() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
     let first = h.app.session.active_mask.unwrap();
@@ -248,7 +248,7 @@ fn a_mask_shows_its_overlay_by_itself_only_without_settings() {
 /// the first one's back.
 #[test]
 fn each_mask_hidden_with_o_stays_hidden() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     let shown = |h: &Headless| matches!(crate::panels::detail::view_overlay(&h.app, &develop(h)), Overlay::Mask { .. });
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
@@ -276,7 +276,7 @@ fn each_mask_hidden_with_o_stays_hidden() {
 /// shows and hides it; dragging the pin hides it while it moves.
 #[test]
 fn the_mask_row_shows_no_overlay_and_a_component_row_does() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     let steps = |h: &mut Headless| {
         h.step();
@@ -350,7 +350,7 @@ fn the_mask_row_shows_no_overlay_and_a_component_row_does() {
 /// another photo a mask with the same id is another mask.
 #[test]
 fn a_mask_hovered_or_hidden_on_one_photo_says_nothing_about_another() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     let first = h.app.session.active().unwrap();
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
@@ -465,7 +465,7 @@ fn mask_overlay_color_refuses_anything_but_six_hex_digits() {
 
 #[test]
 fn mask_overlay_keys_and_pins() {
-    use lightcraft_pipeline::{MaskView, Overlay};
+    use lightwaraq_pipeline::{MaskView, Overlay};
     let mut h = detail("panel.masking");
     assert_eq!(h.app.ui.right, RightPanel::Masking);
     exec(&mut h, "mask.add", json!({"kind": "radial", "center": [0.3, 0.4], "rx": 0.1, "ry": 0.1}));
@@ -521,8 +521,8 @@ fn mask_overlay_keys_and_pins() {
 /// mask and the History alone, since neither can be moved.
 #[test]
 fn object_and_describe_masks_show_pins_that_select_but_do_not_move() {
-    use lightcraft_develop::SegMask;
-    use lightcraft_geom::Point;
+    use lightwaraq_develop::SegMask;
+    use lightwaraq_geom::Point;
     let mut h = detail("panel.masking");
     // a 16 × 16 segmentation found in columns 2..=5, rows 10..=13: centred on (0.25, 0.75)
     let blob: Vec<f32> = (0..16 * 16).map(|i| if (2..=5).contains(&(i % 16)) && (10..=13).contains(&(i / 16)) { 8.0 } else { -8.0 }).collect();
@@ -566,7 +566,7 @@ fn object_and_describe_masks_show_pins_that_select_but_do_not_move() {
 /// clicks refine it) and goes off for a mask with no Object selection to refine.
 #[test]
 fn the_object_tool_selects_the_mask_whose_pin_is_clicked() {
-    use lightcraft_geom::Point;
+    use lightwaraq_geom::Point;
     let mut h = detail("panel.masking");
     // no SAM 3 model here: a stray Object click would offer the download or show an error
     let dir = std::env::temp_dir().join(format!("lc-ui-pin-object-{}", std::process::id()));
@@ -607,7 +607,7 @@ fn the_object_tool_selects_the_mask_whose_pin_is_clicked() {
 /// clicks stay as they were, it stays selected and no error is shown.
 #[test]
 fn the_object_tool_adds_no_click_on_the_selected_masks_own_pin() {
-    use lightcraft_geom::Point;
+    use lightwaraq_geom::Point;
     let mut h = detail("panel.masking");
     // no SAM 3 model here: a stray Object click would offer the download or show an error
     let dir = std::env::temp_dir().join(format!("lc-ui-own-pin-object-{}", std::process::id()));
@@ -1028,7 +1028,7 @@ fn smart_album_rule_editor_creates_and_edits() {
     let r = h.request("ui.dialog.confirm", json!({}), T);
     assert_eq!(r["ok"], true, "{r}");
     let a = h.app.session.catalog.albums().find(|a| a.name == "Keepers").expect("album").clone();
-    let n = h.app.session.catalog.photos().filter(|p| !p.deleted && p.rating >= 3 && p.flag != lightcraft_catalog::Flag::Reject).count();
+    let n = h.app.session.catalog.photos().filter(|p| !p.deleted && p.rating >= 3 && p.flag != lightwaraq_catalog::Flag::Reject).count();
     assert_eq!(h.app.session.catalog.album_count(a.id), n);
     // edit: back to one rule
     exec(&mut h, "dialog.smartAlbum", json!({"id": a.id.0}));
@@ -1052,7 +1052,7 @@ fn smart_album_field_menu_groups_fields_in_submenus() {
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
     assert!(has(&h, "ruleFieldItem:rating:rules-0"), "top-level fields are in the menu itself");
-    for (group, _) in lightcraft_catalog::rules::FIELD_GROUPS {
+    for (group, _) in lightwaraq_catalog::rules::FIELD_GROUPS {
         assert!(has(&h, &format!("ruleFieldGroup:{group}:rules-0")), "no {group} submenu");
     }
     assert!(!has(&h, "ruleFieldItem:filePath:rules-0"), "grouped fields wait in their submenu");
@@ -1189,7 +1189,7 @@ fn smart_album_edit_with_bad_rules_keeps_the_name() {
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
     let _ = h.request("ui.dialog.confirm", json!({}), T);
-    let album = h.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).expect("album");
+    let album = h.app.session.catalog.album(lightwaraq_catalog::AlbumId(id)).expect("album");
     assert_eq!(album.name, "Keep", "neither OK nor confirm renamed it");
     // fixed: OK renames it and sets the rules in one undo step
     let Some(crate::state::Dialog::SmartRules { rules, .. }) = &mut h.app.ui.dialog else { panic!("the editor stays open") };
@@ -1199,10 +1199,10 @@ fn smart_album_edit_with_bad_rules_keeps_the_name() {
     let r = h.request("ui.clickWidget", json!({"id": "button:dialogOk"}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
-    let album = h.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).expect("album");
+    let album = h.app.session.catalog.album(lightwaraq_catalog::AlbumId(id)).expect("album");
     assert_eq!((album.name.as_str(), h.app.session.undo.len()), ("Renamed", undo + 1));
     exec(&mut h, "edit.undo", json!({}));
-    let album = h.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).expect("album");
+    let album = h.app.session.catalog.album(lightwaraq_catalog::AlbumId(id)).expect("album");
     assert_eq!(album.name, "Keep", "one undo takes back the name with the rules");
     assert!(album.smart.as_ref().is_some_and(|f| f.rule_set.is_none()));
 }
@@ -1275,7 +1275,7 @@ fn g_toggles_grids_and_shift_g_starts_guided_upright() {
     assert_eq!(h.app.ui.view, crate::state::ViewMode::PhotoGrid);
     key(&mut h, true);
     assert_eq!((h.app.ui.view, h.app.ui.right, h.app.ui.tool.as_str()), (crate::state::ViewMode::Detail, RightPanel::Crop, "guidedUpright"));
-    assert_eq!(develop(&h).geometry.upright, lightcraft_develop::Upright::Guided);
+    assert_eq!(develop(&h).geometry.upright, lightwaraq_develop::Upright::Guided);
     h.settle(SETTLE);
 }
 
@@ -1422,7 +1422,7 @@ fn local_folder_listed_twice_opens_and_closes_each_row() {
 #[test]
 fn geometry_slider_drag_marks_the_grid() {
     let mut h = detail("panel.crop");
-    let spec = lightcraft_develop::controls::find("geometry.vertical").unwrap();
+    let spec = lightwaraq_develop::controls::find("geometry.vertical").unwrap();
     let start = crate::widgets::SliderOut { value: None, drag_started: true, drag_stopped: false, reset: false };
     crate::panels::edit::apply_slider_out(&mut h.app, spec, start, |_, _| Ok(serde_json::Value::Null));
     assert_eq!(h.app.ui.dragging_control.as_deref(), Some("geometry.vertical"));
@@ -1448,7 +1448,7 @@ fn edit_in_external_editor_opens_the_copy() {
         })),
         ..Default::default()
     };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo().with_fs(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo().with_fs(), services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.settings.external_editor = "PhotoWaraq".into();
     let r = h.request("engine.execute", json!({"command": "photo.editInExternal", "params": {"dir": dir.to_string_lossy()}}), T);
@@ -1470,7 +1470,7 @@ fn edit_in_reports_an_editor_that_wont_open_without_failing() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let services = Services { png: None, open_with: Some(Box::new(|_: &str, _: &str| Err("the editor quit".into()))), ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo().with_fs(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo().with_fs(), services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.settings.external_editor = "PhotoWaraq".into();
     let n = h.app.session.catalog.len();
@@ -1487,8 +1487,8 @@ fn edit_in_reports_an_editor_that_wont_open_without_failing() {
 /// Edit in PhotoWaraq: a PSD copy (what PhotoWaraq saves back to), handed to "PhotoWaraq" for
 /// the host to find; when the host can't find it, no copy is made.
 #[test]
-fn edit_in_photocraft_opens_a_psd_copy() {
-    let dir = std::env::temp_dir().join(format!("lc-ui-pcraft-{}", std::process::id()));
+fn edit_in_photowaraq_opens_a_psd_copy() {
+    let dir = std::env::temp_dir().join(format!("lc-ui-pwaraq-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let opened: std::sync::Arc<std::sync::Mutex<Vec<(String, String)>>> = Default::default();
@@ -1501,7 +1501,7 @@ fn edit_in_photocraft_opens_a_psd_copy() {
             Ok(())
         })),
         check_editor: Some(Box::new(move |app: &str| {
-            if app == crate::state::PHOTOCRAFT && !i.load(std::sync::atomic::Ordering::SeqCst) {
+            if app == crate::state::PHOTOWARAQ && !i.load(std::sync::atomic::Ordering::SeqCst) {
                 Err("PhotoWaraq isn't installed".into())
             } else {
                 Ok(())
@@ -1509,7 +1509,7 @@ fn edit_in_photocraft_opens_a_psd_copy() {
         })),
         ..Default::default()
     };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo().with_fs(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo().with_fs(), services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     let n = h.app.session.catalog.len();
     let params = json!({"command": "photo.editInPhotoWaraq", "params": {"dir": dir.to_string_lossy()}});
@@ -1529,16 +1529,16 @@ fn edit_in_photocraft_opens_a_psd_copy() {
     assert_eq!(calls.len(), 1);
     assert!(calls[0].0.ends_with("-Edit.psd") && std::path::Path::new(&calls[0].0).exists(), "{calls:?}");
     assert_eq!(calls[0].1, "PhotoWaraq");
-    let d = lightcraft_codecs::decode(&std::fs::read(&calls[0].0).unwrap(), Default::default()).unwrap();
+    let d = lightwaraq_codecs::decode(&std::fs::read(&calls[0].0).unwrap(), Default::default()).unwrap();
     assert_eq!(d.bit_depth, 16, "16-bit by default");
     // a portable copy: its path is what the host is given; the file follows the settings
-    h.app.ui.settings.photocraft_path = "/opt/pc/photocraft".into();
-    h.app.ui.settings.photocraft_file.format = crate::state::EditFormat::Tiff;
-    h.app.ui.settings.photocraft_file.bit_depth = 8;
+    h.app.ui.settings.photowaraq_path = "/opt/pc/photowaraq".into();
+    h.app.ui.settings.photowaraq_file.format = crate::state::EditFormat::Tiff;
+    h.app.ui.settings.photowaraq_file.bit_depth = 8;
     let r = h.request("engine.execute", json!({"command": "photo.editInPhotoWaraq", "params": {"dir": dir.to_string_lossy()}}), T);
     assert_eq!(r["ok"], true, "{r}");
     let last = opened.lock().unwrap().last().cloned().unwrap();
-    assert!(last.0.ends_with(".tif") && last.1 == "/opt/pc/photocraft", "{last:?}");
+    assert!(last.0.ends_with(".tif") && last.1 == "/opt/pc/photowaraq", "{last:?}");
     assert!(crate::menus::ui_enabled(&h.app, "photo.editInPhotoWaraq"));
     let _ = std::fs::remove_dir_all(&dir);
     h.settle(SETTLE);
@@ -1548,7 +1548,7 @@ fn edit_in_photocraft_opens_a_psd_copy() {
 /// configured editor, untouched and without a copy; demo photos and missing files say why.
 #[test]
 fn open_original_in_external_editor_hands_over_the_raw_itself() {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use lightwaraq_catalog::{Op, Photo, Source};
     let dir = std::env::temp_dir().join(format!("lc-ui-orig-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -1563,7 +1563,7 @@ fn open_original_in_external_editor_hands_over_the_raw_itself() {
         check_editor: Some(Box::new(|_: &str| Ok(()))),
         ..Default::default()
     };
-    let mut session = lightcraft_engine::Session::with_demo().with_fs();
+    let mut session = lightwaraq_engine::Session::with_demo().with_fs();
     let demo = session.catalog.photos().map(|p| p.id).next().unwrap();
     let mut file = |name: &str, exists: bool| {
         let path = dir.join(name);
@@ -1578,7 +1578,7 @@ fn open_original_in_external_editor_hands_over_the_raw_itself() {
     let (a, a_path) = file("DSC_0001.NEF", true);
     let (b, b_path) = file("DSC_0002.NEF", true);
     let (gone, _) = file("DSC_0003.NEF", false);
-    let app = LightcraftApp::new(session, services);
+    let app = LightwaraqApp::new(session, services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.settings.external_editor = "DxO PhotoLab".into();
     let n = h.app.session.catalog.len();
@@ -1632,7 +1632,7 @@ fn open_original_in_external_editor_hands_over_the_raw_itself() {
 /// told why. The path LightWaraq does hand over is absolute, whatever the record's spelling.
 #[test]
 fn open_original_refuses_anything_that_is_not_a_photo_file() {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use lightwaraq_catalog::{Op, Photo, Source};
     let dir = std::env::temp_dir().join(format!("lc-ui-gate-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -1652,7 +1652,7 @@ fn open_original_refuses_anything_that_is_not_a_photo_file() {
         check_editor: Some(Box::new(|_: &str| Ok(()))),
         ..Default::default()
     };
-    let mut session = lightcraft_engine::Session::with_demo().with_fs();
+    let mut session = lightwaraq_engine::Session::with_demo().with_fs();
     let mut record = |name: &str| {
         let path = dir.join(name);
         std::fs::write(&path, b"MZ").unwrap();
@@ -1661,11 +1661,11 @@ fn open_original_refuses_anything_that_is_not_a_photo_file() {
         session.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
         id
     };
-    // what a crafted catalog can name as a photo's original
+    // what a made catalog can name as a photo's original
     let programs = ["payload.exe", "start.lnk", "run.bat", "page.hta", "go.command", "noext"];
     let bad: Vec<_> = programs.iter().map(|n| record(n)).collect();
     let good = record("DSC_0001.NEF");
-    let app = LightcraftApp::new(session, services);
+    let app = LightwaraqApp::new(session, services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.settings.external_editor = "DxO PhotoLab".into();
 
@@ -1708,12 +1708,12 @@ fn second_window_shows_the_active_photo() {
 }
 
 /// Frame time of the photo grid on a 100k-photo library (ignored:
-/// `cargo test --release -p lightcraft-ui-egui -- --ignored grid_frame_100k --nocapture`).
+/// `cargo test --release -p lightwaraq-ui-egui -- --ignored grid_frame_100k --nocapture`).
 #[test]
 #[ignore]
 fn grid_frame_100k() {
-    use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-    let mut session = lightcraft_engine::Session::new();
+    use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
+    let mut session = lightwaraq_engine::Session::new();
     let ops = (0..100_000u64)
         .map(|i| {
             let mut p = Photo::new(
@@ -1731,7 +1731,7 @@ fn grid_frame_100k() {
         })
         .collect();
     session.commit("Add", Op::Batch { ops }).unwrap();
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1600.0, 1000.0], 1.0);
     h.app.ui.view = crate::state::ViewMode::PhotoGrid;
     h.app.ui.left_panel = true;
@@ -1847,7 +1847,7 @@ fn soft_proofing_flags_out_of_gamut_colours_and_makes_proof_copies() {
     let dir = std::env::temp_dir().join(format!("proof-profile-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let icc = dir.join("printer.icc");
-    std::fs::write(&icc, lightcraft_codecs::icc::write_named(lightcraft_codecs::NamedSpace::Srgb)).unwrap();
+    std::fs::write(&icc, lightwaraq_codecs::icc::write_named(lightwaraq_codecs::NamedSpace::Srgb)).unwrap();
     let st = exec(&mut h, "view.softProof", json!({"profile": icc.to_string_lossy(), "intent": "relative", "paperInk": true}));
     assert_eq!((st["intent"].as_str(), st["paperInk"].as_bool()), (Some("relative"), Some(true)), "{st}");
     assert!(st["profile"]["name"].as_str().is_some_and(|n| !n.is_empty()), "{st}");
@@ -1882,7 +1882,7 @@ fn soft_proofing_flags_out_of_gamut_colours_and_makes_proof_copies() {
 #[test]
 fn ai_masks_without_the_model_offer_the_download() {
     use crate::state::Dialog;
-    use lightcraft_engine::segment::Segmenter;
+    use lightwaraq_engine::segment::Segmenter;
     let mut h = detail("panel.masking");
     let dir = std::env::temp_dir().join(format!("lc-ui-no-sam3-{}", std::process::id()));
     h.app.session.segmenter.dir = Some(dir.clone());
@@ -1921,7 +1921,7 @@ fn ai_masks_without_the_model_offer_the_download() {
         assert_eq!(r["ok"], false, "{r}");
         let r = h.request("ui.dialog.confirm", json!({}), T);
         assert_eq!(r["ok"], false, "{r}");
-        assert!(r["error"].as_str().unwrap_or_default().contains("LIGHTCRAFT_SAM3_MIRRORS"), "{r}");
+        assert!(r["error"].as_str().unwrap_or_default().contains("LIGHTWARAQ_SAM3_MIRRORS"), "{r}");
         assert!(matches!(h.app.ui.dialog, Some(Dialog::SamModel { .. })), "stays open");
     } else {
         // with a mirror: Download starts it in the background (here it fails: nothing listens)
@@ -1941,7 +1941,7 @@ fn ai_masks_without_the_model_offer_the_download() {
     assert_eq!(h.app.ui.describe, None);
     // a click command from an agent gets the not-installed error at once, and the app offers the model
     let e = h.app.run("mask.add", json!({"kind": "prompt", "text": "sky"})).unwrap_err();
-    assert!(e.starts_with(lightcraft_engine::segment::NOT_INSTALLED), "{e}");
+    assert!(e.starts_with(lightwaraq_engine::segment::NOT_INSTALLED), "{e}");
     assert!(develop(&h).masks.is_empty());
     assert!(t.elapsed() < SETTLE, "{:?}", t.elapsed());
 }
@@ -2042,7 +2042,7 @@ fn a_selected_develop_slider_accepts_wheel_nudges() {
 
     let result = h.request("ui.clickWidget", json!({"id": name, "fx": 0.5}), T);
     assert_eq!(result["ok"], true, "{result}");
-    let before = lightcraft_develop::controls::get(&develop(&h), "light.exposure").expect("exposure");
+    let before = lightwaraq_develop::controls::get(&develop(&h), "light.exposure").expect("exposure");
 
     // A wheel event over the selected control adjusts exposure instead of
     // scrolling the right sidebar (an unselected slider leaves scrolling alone).
@@ -2052,7 +2052,7 @@ fn a_selected_develop_slider_accepts_wheel_nudges() {
     for _ in 0..10 {
         h.step();
     }
-    let after = lightcraft_develop::controls::get(&develop(&h), "light.exposure").expect("exposure");
+    let after = lightwaraq_develop::controls::get(&develop(&h), "light.exposure").expect("exposure");
     assert!(after > before, "selected exposure did not increase: {before} -> {after}");
     for _ in 0..40 {
         h.step();
@@ -2095,7 +2095,7 @@ fn sideways_scrolling_adjusts_the_slider_under_the_pointer() {
     let r = h.request("ui.set", json!({"right": "edit"}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
-    let exposure = |h: &Headless| lightcraft_develop::controls::get(&develop(h), "light.exposure").expect("exposure");
+    let exposure = |h: &Headless| lightwaraq_develop::controls::get(&develop(h), "light.exposure").expect("exposure");
     let scroll = |h: &mut Headless, params: serde_json::Value| {
         // the pointer rests on the track, the slider is not clicked
         let r = h.request("ui.hoverWidget", json!({"id": "slider:light.exposure"}), T);
@@ -2312,7 +2312,7 @@ fn effect_dropdown_applies_saves_and_shows_the_matching_effect() {
 /// A mask O hid stays hidden after O shows another mask: selecting it again doesn't bring it back.
 #[test]
 fn a_mask_hidden_with_o_stays_hidden_after_o_shows_another() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     let shown = |h: &Headless| matches!(crate::panels::detail::view_overlay(&h.app, &develop(h)), Overlay::Mask { .. });
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
@@ -2337,11 +2337,11 @@ fn a_mask_hidden_with_o_stays_hidden_after_o_shows_another() {
 /// result.
 #[test]
 fn the_all_masks_overlay_waits_for_an_ai_selection() {
-    use lightcraft_develop::{Mask, MaskComponent, MaskOp, MaskShape};
-    use lightcraft_geom::Point;
+    use lightwaraq_develop::{Mask, MaskComponent, MaskOp, MaskShape};
+    use lightwaraq_geom::Point;
     let component = |shape| MaskComponent { name: None, op: MaskOp::Add, invert: false, shape };
     let linear = component(MaskShape::Linear { start: Point::new(0.5, 0.2), end: Point::new(0.5, 0.7) });
-    let mut d = lightcraft_develop::DevelopSettings::default();
+    let mut d = lightwaraq_develop::DevelopSettings::default();
     d.masks.push(Mask { id: 1, components: vec![linear], visible: true, ..Default::default() });
     assert!(crate::panels::detail::all_masks_showable(&d, true));
     let object = component(MaskShape::Object { hint: vec![Point::new(0.5, 0.5)], exclude: Vec::new(), seg: None, detail: Vec::new(), edge: 0.0 });
@@ -2354,7 +2354,7 @@ fn the_all_masks_overlay_waits_for_an_ai_selection() {
 /// new one (CodeRabbit on #2920).
 #[test]
 fn a_new_mask_with_a_deleted_masks_id_shows_its_overlay() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
     let mask = h.app.session.active_mask.unwrap();
@@ -2375,7 +2375,7 @@ fn a_new_mask_with_a_deleted_masks_id_shows_its_overlay() {
 /// new mask (CodeRabbit on #2920).
 #[test]
 fn a_new_mask_after_undoing_a_hidden_one_shows_its_overlay() {
-    use lightcraft_pipeline::Overlay;
+    use lightwaraq_pipeline::Overlay;
     let mut h = detail("panel.masking");
     exec(&mut h, "mask.add", json!({"kind": "linear", "start": [0.5, 0.2], "end": [0.5, 0.7]}));
     let mask = h.app.session.active_mask.unwrap();
@@ -2450,7 +2450,7 @@ fn a_refused_live_stroke_does_not_replace_the_previous_stroke() {
     brush_at(&mut h, 0.2, 0.5);
     exec(&mut h, "mask.adjust", json!({"values": {"exposure": 1.0}}));
     let before = develop(&h).masks.last().map(|m| m.components.clone());
-    let p = |x: f64| lightcraft_geom::Point::new(x, 0.7);
+    let p = |x: f64| lightwaraq_geom::Point::new(x, 0.7);
     h.app.gesture = Some(crate::panels::detail::Gesture::Brush { points: vec![p(0.2), p(0.3)], pressure: vec![1.0; 3], live: None });
     h.step();
     assert!(matches!(h.app.gesture, Some(crate::panels::detail::Gesture::Brush { live: None, .. })), "a refused stroke must not count as live");
@@ -2515,7 +2515,7 @@ fn a_tool_chosen_mid_stroke_drops_a_stroke_that_was_not_live() {
 #[test]
 fn a_frame_whose_hovered_mask_changed_asks_for_another() {
     let mut h = detail("panel.masking");
-    let row = Some((lightcraft_catalog::PhotoId(1), 1));
+    let row = Some((lightwaraq_catalog::PhotoId(1), 1));
     let asks = |h: &mut Headless, now, before| {
         h.app.ui.mask_hover = now;
         h.app.ui.mask_hover_prev = before;
@@ -2532,7 +2532,7 @@ fn a_frame_whose_hovered_mask_changed_asks_for_another() {
     };
     assert!(asks(&mut h, row, None), "onto a row");
     assert!(asks(&mut h, None, row), "off it");
-    assert!(asks(&mut h, Some((lightcraft_catalog::PhotoId(1), 2)), row), "onto another");
+    assert!(asks(&mut h, Some((lightwaraq_catalog::PhotoId(1), 2)), row), "onto another");
     assert!(!asks(&mut h, row, row), "resting on the same row");
     assert!(!asks(&mut h, None, None), "nowhere near");
 }
@@ -2669,7 +2669,7 @@ fn lens_blur_focus_and_blur_brushes_paint_on_the_photo() {
 /// Lens Blur focus shape: without a focus mask a button per shape sets it; with one they're gone.
 #[test]
 fn lens_blur_shape_buttons_pick_the_focus_shape() {
-    use lightcraft_develop::FocusShape;
+    use lightwaraq_develop::FocusShape;
     let mut h = detail("panel.masking");
     assert_eq!(h.request("ui.resize", json!({"width": 1200, "height": 1400}), T)["ok"], true);
     let r = h.request("ui.set", json!({"right": "edit", "openSections": ["lensBlur"], "histogram": false}), T);
@@ -2697,7 +2697,7 @@ fn lens_blur_shape_buttons_pick_the_focus_shape() {
 /// the photo (one undo step per drag) and a shape button puts it back in the middle.
 #[test]
 fn lens_blur_focus_controls_follow_apply_and_the_shape_moves() {
-    use lightcraft_develop::FocusShape;
+    use lightwaraq_develop::FocusShape;
     let mut h = detail("panel.masking");
     assert_eq!(h.request("ui.resize", json!({"width": 1200, "height": 1400}), T)["ok"], true);
     let r = h.request("ui.set", json!({"right": "edit", "openSections": ["lensBlur"], "histogram": false}), T);

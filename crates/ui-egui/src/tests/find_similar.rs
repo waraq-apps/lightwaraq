@@ -7,14 +7,14 @@ use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_raster::Rgb32f;
+use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
+use lightwaraq_raster::Rgb32f;
 use serde_json::{Value, json};
 
 use crate::find_similar::LABEL;
 use crate::headless::Headless;
 use crate::state::ViewMode;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(60);
 const PHOTOS: u64 = 12;
@@ -33,7 +33,7 @@ struct Drive {
 }
 
 fn app_on_a_slow_drive(guard: Duration) -> (Headless, Drive) {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services { png: None, ..Default::default() });
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::new(), Services { png: None, ..Default::default() });
     for i in 0..PHOTOS {
         let path = format!("/drive/IMG_{i:04}.arw");
         let p = Photo::new(PhotoId(i + 1), Source::File { path }, &format!("IMG_{i:04}.arw"), "ARW", 64, 64, "2026-01-01T00:00:00");
@@ -73,7 +73,7 @@ fn app_on_a_slow_drive(guard: Duration) -> (Headless, Drive) {
     (Headless::new(app, [1200.0, 800.0], 1.0), drive)
 }
 
-fn rows(h: &Headless) -> Vec<lightcraft_engine::activity::TaskInfo> {
+fn rows(h: &Headless) -> Vec<lightwaraq_engine::activity::TaskInfo> {
     h.app.session.activity.list().into_iter().filter(|r| r.kind == "similar").collect()
 }
 
@@ -235,11 +235,11 @@ fn a_photo_that_cannot_be_read_says_so() {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let deadline = Instant::now() + Duration::from_secs(30);
-        while !lightcraft_engine::gpu::ready() && lightcraft_engine::gpu::enabled() && Instant::now() < deadline {
+        while !lightwaraq_engine::gpu::ready() && lightwaraq_engine::gpu::enabled() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(lightcraft_engine::gpu::ready() || !lightcraft_engine::gpu::enabled(), "GPU warm-up did not finish");
-        assert!(lightcraft_engine::gpu::wait_idle(Duration::from_secs(30)), "GPU work did not finish");
+        assert!(lightwaraq_engine::gpu::ready() || !lightwaraq_engine::gpu::enabled(), "GPU warm-up did not finish");
+        assert!(lightwaraq_engine::gpu::wait_idle(Duration::from_secs(30)), "GPU work did not finish");
     }
 }
 

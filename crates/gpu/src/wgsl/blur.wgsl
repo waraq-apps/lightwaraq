@@ -1,5 +1,5 @@
 // Box passes (clamped edges) over an image of NC interleaved channels; three of each approximate a
-// Gaussian (`lightcraft_raster::blur::gaussian`).
+// Gaussian (`lightwaraq_raster::blur::gaussian`).
 // P: w, h, nc, r, ch (box_v only). Bindings: src, dst.
 
 // Pixel `i` (all nc ≤ 3 channels at once: one contiguous read per pixel).
@@ -112,7 +112,7 @@ fn minmax(@builtin(global_invocation_id) g: vec3<u32>) {
     dst[i] = v;
 }
 
-// Separable median of a single-channel plane (`lightcraft_pipeline::local::median_hv`): 2r+1
+// Separable median of a single-channel plane (`lightwaraq_pipeline::local::median_hv`): 2r+1
 // taps (1 ≤ r ≤ 24, clamped edges) along a row (median_h) or a column (median_v). The median is a
 // selection, so the result matches the CPU's bit for bit.
 // P: w, h, nc (unused), r.

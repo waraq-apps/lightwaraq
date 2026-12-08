@@ -22,9 +22,9 @@ pub enum Format {
     /// Photoshop PSD / PSB (merged composite).
     Psd,
     /// TIFF-structured camera raw (DNG, CR2, NEF, ARW, PEF, ORF, RW2, SRW, 3FR, IIQ, ERF, …):
-    /// route to `lightcraft-raw`.
+    /// route to `lightwaraq-raw`.
     RawTiffLike,
-    /// Non-TIFF camera raw containers (CR3, RAF, CRW, MRW, X3F): route to `lightcraft-raw`.
+    /// Non-TIFF camera raw containers (CR3, RAF, CRW, MRW, X3F): route to `lightwaraq-raw`.
     RawOther,
 }
 
@@ -78,12 +78,12 @@ impl Format {
             Format::Heif => Some(crate::heif::NOT_IN_BUILD),
             #[cfg(not(all(feature = "avif", not(target_arch = "wasm32"))))]
             Format::Avif => Some("AVIF decoding is not included in this build"),
-            Format::RawTiffLike | Format::RawOther => Some("camera raw: decode with lightcraft-raw"),
+            Format::RawTiffLike | Format::RawOther => Some("camera raw: decode with lightwaraq-raw"),
             _ => None,
         }
     }
 
-    /// Camera raw formats (decode with `lightcraft-raw`).
+    /// Camera raw formats (decode with `lightwaraq-raw`).
     pub fn is_raw(self) -> bool {
         matches!(self, Format::RawTiffLike | Format::RawOther)
     }

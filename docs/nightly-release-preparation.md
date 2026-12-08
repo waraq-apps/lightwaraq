@@ -8,21 +8,21 @@ v3 policy; its `producer_workflow_id` is the registration ID of `nightly.yml` on
 (`430015151`), read with:
 
 ```bash
-gh api repos/storytold/lightcraft/actions/workflows/nightly.yml --jq .id
+gh api repos/waraq-apps/lightwaraq/actions/workflows/nightly.yml --jq .id
 ```
 
 The callers pass no platform secrets. The unsigned reusable caller's maximum OIDC/attestation
 permissions are for its isolated attester; its compiler narrows to contents and Actions read
 only, with no OIDC, attestation write, release environment or platform signing secrets.
-Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the craft-common-actions
-main commit that merged [#371](https://github.com/storytold/craft-common-actions/pull/371) (the
+Shared tooling is pinned to `be00e5ccd18b68e950c8a08532f2230e7c3d0cba`, the waraq-common-actions
+main commit that merged [#371](https://github.com/storytold/waraq-common-actions/pull/371) (the
 candidate is admitted on the built commit's own Sonar analysis, not main's latest) after
-[#370](https://github.com/storytold/craft-common-actions/pull/370) (the Windows and macOS nightly
+[#370](https://github.com/storytold/waraq-common-actions/pull/370) (the Windows and macOS nightly
 registry rows for the 14 apps) and
-[#369](https://github.com/storytold/craft-common-actions/pull/369) (shared helper checkouts kept out
+[#369](https://github.com/storytold/waraq-common-actions/pull/369) (shared helper checkouts kept out
 of the app's clean-source check, and macOS on `macos-15`), following
-[#364](https://github.com/storytold/craft-common-actions/pull/364) (the signer may run on the
-policy's signer branch) and [#363](https://github.com/storytold/craft-common-actions/pull/363) (the
+[#364](https://github.com/storytold/waraq-common-actions/pull/364) (the signer may run on the
+policy's signer branch) and [#363](https://github.com/storytold/waraq-common-actions/pull/363) (the
 multi-app pipeline, which makes the signer's `app-name` input required and admits any reviewed
 registry app), with #342 (`a4f6fd51`, policy v3 and the `platforms` input) and #339 (`605d5876`)
 earlier. Both callers name it in `uses` and `tooling-revision`. A pin is reviewed source
@@ -69,15 +69,15 @@ Read on 2026-11-24; re-read anything that may have moved before `nightly-signer`
 
 | Field | Value | Source |
 |---|---|---|
-| `repository_id` | `1398185212` | `gh api repos/storytold/lightcraft --jq .id` |
-| `producer_workflow_id` | `430015151` | `gh api repos/storytold/lightcraft/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
-| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (craft-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
+| `repository_id` | `1398185212` | `gh api repos/waraq-apps/lightwaraq --jq .id` |
+| `producer_workflow_id` | `430015151` | `gh api repos/waraq-apps/lightwaraq/actions/workflows/nightly.yml --jq .id` (path `.github/workflows/nightly.yml`, state `active`) |
+| `producer_tooling_revision`, `signer_tooling_revision`, `producer_workflow_ref` | `be00e5cc…` (waraq-common-actions exact-analysis admission, #371 after #370 and #369, following #364) | The callers' pin |
 | `release_branch` | `nightly-signer` | The shared validator allows `release` or `nightly-signer`; the signer guard and the dispatcher name the same ref |
 | `manual_actors` / `automatic_signer_actors` | the five release managers / `[]` | release-managers team (id 19837241); equals the producer caller's `manual-actors` |
 | `max_age_seconds`, `max_artifact_bytes` | `86400`, `2147483648` | Go-live checklist |
 | `platforms` | three rows | Stable Learning Machines signing identities (Windows Authenticode subject, Linux OpenPGP fingerprint, macOS Developer ID team `DJ6XS33FX8`) |
 | `candidate_policy.required_workflows` | CI (`ci.yml`, workflow `380135819`), `gate / gate (ubuntu-24.04)` | Workflow list API and recent `main` push runs |
-| `candidate_policy.sonar` | `storytold` / `storytold_lightcraft`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
+| `candidate_policy.sonar` | `storytold` / `storytold_lightwaraq`, app `12526` | `sonar-project.properties`; the SonarCloud check on `main` commits |
 | Sonar conditions | `new_security_rating` accepted (max 5); the other five required | Standard StoryTold SonarCloud quality gate |
 | Sonar `issue_types` / `debt` | `VULNERABILITY`; `[]` | `api/issues/search` on `main` |
 
@@ -88,7 +88,7 @@ those values in the same reviewed main change that `nightly-signer` is then adva
 ## Ownership and interface
 
 - `.github/workflows/nightly.yml`: default-main registration of the unsigned producer, named
-  `LightCraft unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
+  `LightWaraq unsigned nightly`, enabled for manual dispatch by `manual-actors`; no signing secrets
   may be passed or inherited.
 - `.github/workflows/nightly-sign.yml`: top-level signer registration, enabled for manual dispatch
   on `nightly-signer`, which carries a reviewed main commit. It rejects wrong repository/event/actual branch,
@@ -96,7 +96,7 @@ those values in the same reviewed main change that `nightly-signer` is then adva
   cancellation is off. The caller itself passes no credentials and names the registry `app-name`;
   only the shared callee's sign jobs bind the `release` environment.
 - Shared reusable entrypoints are `nightly-unsigned.yml` and `nightly-release.yml` in
-  `storytold/craft-common-actions`. Both must resolve to a **real reviewed public immutable
+  `storytold/waraq-common-actions`. Both must resolve to a **real reviewed public immutable
   commit**; the defining workflow SHA and tooling input must match.
 - The existing `packaging/windows/sign.ps1 -Required` is the app-owned Windows adapter.
   Invoke it only from the immutable **release execution SHA** checkout, never the producer's
@@ -105,6 +105,6 @@ those values in the same reviewed main change that `nightly-signer` is then adva
 ## Local regression checks
 
 `python3 packaging/nightly-release-tests.py` verifies the nightly workflow contracts, exact context
-guards, manual actor lists, signer serialization (`group: lightcraft-nightly-release`, `queue: max`,
-`cancel-in-progress: false`), no-cache/no-secret boundaries, shared `craft-common-actions` pin
+guards, manual actor lists, signer serialization (`group: lightwaraq-nightly-release`, `queue: max`,
+`cancel-in-progress: false`), no-cache/no-secret boundaries, shared `waraq-common-actions` pin
 consistency, and `.github/nightly-signing-policy.json` schema and field invariants.

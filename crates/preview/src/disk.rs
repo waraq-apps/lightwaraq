@@ -35,7 +35,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use lightcraft_raster::Rgba8;
+use lightwaraq_raster::Rgba8;
 
 use crate::Hash128;
 
@@ -54,7 +54,7 @@ pub const STALE: std::time::Duration = std::time::Duration::from_secs(7 * 24 * 3
 /// The file that says the cache has looked through its folder for thumbnails under the name
 /// of before and taken them over ([`DiskCache::take_over_old`]): written after a whole pass,
 /// whatever else the folder holds, so that it is done once.
-const TIDIED: &str = ".lightcraft-thumbs";
+const TIDIED: &str = ".lightwaraq-thumbs";
 
 /// Files an operating system leaves in a folder that was looked at: nobody's, and no reason
 /// to take a folder for more than a cache.

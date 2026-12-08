@@ -2,10 +2,10 @@
 //! in-memory library, applies its lens settings, runs Upright the way the app does and writes one JSON line per
 //! photo (the transform each mode finds and why a mode found nothing). With `--planes DIR` it also saves the
 //! analysis plane of each photo at 2048 px (`<key>.lum`: u32 width, u32 height, f32 samples, little endian), so
-//! the detector can be tuned on them without decoding raws again (`lightcraft-pipeline` example
+//! the detector can be tuned on them without decoding raws again (`lightwaraq-pipeline` example
 //! `upright_planes`).
 //!
-//! `cargo run --release -p lightcraft-engine --example upright_eval -- <manifest.json> <out.jsonl> [--planes DIR]`
+//! `cargo run --release -p lightwaraq-engine --example upright_eval -- <manifest.json> <out.jsonl> [--planes DIR]`
 //!
 //! The manifest is a JSON array of `{key, local, optics?, orientation?}` (`local`: a copy of the photo; nothing
 //! is written next to it). Ground truth and scoring live outside the repository.
@@ -13,9 +13,9 @@
 
 use std::io::Write;
 
-use lightcraft_engine::Session;
-use lightcraft_engine::catalog::PhotoId;
-use lightcraft_engine::media::SourceLevel;
+use lightwaraq_engine::Session;
+use lightwaraq_engine::catalog::PhotoId;
+use lightwaraq_engine::media::SourceLevel;
 use serde_json::{Value, json};
 
 fn main() {
@@ -65,7 +65,7 @@ fn main() {
             let d = s.develop_of(PhotoId(id)).unwrap_or_default();
             let src = s.source_now(PhotoId(id), SourceLevel::Preview).unwrap();
             let info = s.source_info(PhotoId(id));
-            let lum = lightcraft_pipeline::upright::analysis_luminance(&src, &info, &d, 2048);
+            let lum = lightwaraq_pipeline::upright::analysis_luminance(&src, &info, &d, 2048);
             let mut bytes = Vec::with_capacity(8 + lum.data.len() * 4);
             bytes.extend_from_slice(&(lum.width as u32).to_le_bytes());
             bytes.extend_from_slice(&(lum.height as u32).to_le_bytes());

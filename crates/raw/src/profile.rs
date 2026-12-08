@@ -23,8 +23,8 @@
 //! lowers them, so a lookup can't clip what the scene-referred pipeline still needs.
 
 pub use craft_raw::profile::{HsvTable, ProfileLook, ToneCurve};
-use lightcraft_color::transfer::{linear_to_srgb, srgb_to_linear};
-use lightcraft_color::{D50, D65, Mat3, PROPHOTO, REC2020, bradford};
+use lightwaraq_color::transfer::{linear_to_srgb, srgb_to_linear};
+use lightwaraq_color::{D50, D65, Mat3, PROPHOTO, REC2020, bradford};
 
 /// Applying a hue/saturation/value table (the table, and reading it from its tags, is `craft-raw`'s).
 pub trait HsvTableApply: Sized {

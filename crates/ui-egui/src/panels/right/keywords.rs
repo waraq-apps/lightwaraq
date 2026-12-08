@@ -1,6 +1,6 @@
-use super::{HOLD, LightcraftApp, PhotoId, Rect, Tokens, fold_header, json, padded, register, text_button, vec2};
+use super::{HOLD, LightwaraqApp, PhotoId, Rect, Tokens, fold_header, json, padded, register, text_button, vec2};
 
-pub(super) fn keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn keywords(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId) {
     // (the box is the selection's: the active photo only says that there is one)
     if app.session.catalog.photo(id).is_none() {
         return;
@@ -19,7 +19,7 @@ pub(super) fn keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
 
 /// The Keywording box: the field that adds keywords, the selection's keywords, the keyword set,
 /// the painter and the suggestions.
-fn keywording(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn keywording(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     padded(ui, |ui| {
         let kid = egui::Id::unique("kw-input");
@@ -111,7 +111,7 @@ fn keywording(app: &mut LightcraftApp, ui: &mut egui::Ui) {
         let returned = r.ending == Some(crate::text_field::Ending::Return) && !text.trim().is_empty();
         // a new name goes inside the default parent (Put New Keywords Inside This Keyword)
         // (`>` and `<` mark a hierarchy as `|` does)
-        let as_typed = |app: &LightcraftApp, text: &str| -> Vec<String> { crate::panels::keywording::typed_names(&app.session.catalog, text) };
+        let as_typed = |app: &LightwaraqApp, text: &str| -> Vec<String> { crate::panels::keywording::typed_names(&app.session.catalog, text) };
         let adding: Option<Vec<String>> = match picked {
             // an offer: it, and the keywords typed before the last comma
             Some(crate::panels::keywording::Picked::Keyword(k)) => {
@@ -217,10 +217,10 @@ struct EnterEdit {
     ids: std::sync::Arc<[u64]>,
     /// The selection the edit was started on (`key_of`).
     selection: u64,
-    /// [`LightcraftApp::selection_changes`] when the edit started: the same photos selected again
+    /// [`LightwaraqApp::selection_changes`] when the edit started: the same photos selected again
     /// after others are another selection.
     changes: u64,
-    /// The library the edit was started in ([`lightcraft_engine::Session::library_generation`]):
+    /// The library the edit was started in ([`lightwaraq_engine::Session::library_generation`]):
     /// photo ids are a library's own, so the same ids in another library are other photos.
     library: u64,
     /// The last try to apply it was refused: the text stays to be put right.
@@ -250,7 +250,7 @@ impl EnterEdit {
 
     /// Whether the edit was started on `selection` (`key_of`) in the open library, with no other
     /// selection since.
-    fn is_for(&self, app: &mut LightcraftApp, selection: u64) -> bool {
+    fn is_for(&self, app: &mut LightwaraqApp, selection: u64) -> bool {
         self.selection == selection && self.changes == app.selection_changes() && self.library == app.session.library_generation()
     }
 }
@@ -266,7 +266,7 @@ fn enter_id() -> egui::Id {
 /// Applies the Enter Keywords `edit` to the photos it was started on, as one undo step. Returns
 /// whether it was applied (an edit that changes nothing is, and so is one saved in memory but not
 /// written to disk); a refusal or a failed write is said.
-fn apply_enter(app: &mut LightcraftApp, ctx: &egui::Context, edit: &EnterEdit) -> bool {
+fn apply_enter(app: &mut LightwaraqApp, ctx: &egui::Context, edit: &EnterEdit) -> bool {
     match crate::panels::keywording::entered(&app.session.catalog, &edit.start, &edit.text) {
         Ok(change) if change.is_empty() => true,
         Ok(change) => match app.run_typed("photo.setMeta", json!({"ids": &*edit.ids, "addKeywords": change.add, "removeKeywords": change.remove})) {
@@ -288,7 +288,7 @@ fn apply_enter(app: &mut LightcraftApp, ctx: &egui::Context, edit: &EnterEdit) -
 /// the box applies it, and the box gives up the cursor. An edit of another selection, or of another
 /// library, is given up. A refused edit is kept, marked refused, and comes back when Enter Keywords
 /// is chosen again.
-fn leave_enter_keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+fn leave_enter_keywords(app: &mut LightwaraqApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let id = enter_id();
     ui.memory_mut(|m| m.surrender_focus(crate::text_field::id(ENTER_FIELD)));
     let Some(mut edit) = ui.data(|d| d.get_temp::<EnterEdit>(id)) else { return };
@@ -309,7 +309,7 @@ fn give_up_enter_keywords(ctx: &egui::Context) {
 /// Gives up an Enter Keywords edit once the selection or the library differs from the one it was
 /// started on, whether its box is drawn or not: the same photos selected again later do not bring
 /// it back.
-pub(crate) fn forget_stale_enter_keywords(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn forget_stale_enter_keywords(app: &mut LightwaraqApp, ctx: &egui::Context) {
     let Some(edit) = ctx.data(|d| d.get_temp::<EnterEdit>(enter_id())) else { return };
     let selection = crate::key_of(app.session.selected());
     if !edit.is_for(app, selection) {
@@ -323,7 +323,7 @@ pub(crate) fn forget_stale_enter_keywords(app: &mut LightcraftApp, ctx: &egui::C
 /// up. An edit whose box was hidden with its panel is applied when the box is next drawn. Another
 /// selection while the box is being edited, or another library opened, gives the edit up too. A
 /// refused edit keeps its text and says why.
-fn enter_keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+fn enter_keywords(app: &mut LightwaraqApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let id = enter_id();
     let key = crate::key_of(selection);
     let changes = app.selection_changes();
@@ -429,22 +429,22 @@ fn hold_list_in_place(ui: &mut egui::Ui, top: f32) {
 
 /// The keyword set: pick a set, then nine buttons (⌥1–⌥9) that toggle its keywords on the
 /// selected photos; "Save as Set…" keeps the current nine under a name.
-fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn keyword_set(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     // on: every selected photo has it (⌥1–⌥9 then take it off them); partly on: only some do
     let selection = app.session.selected();
     let chips = app.caches.keyword_chips(&app.session.catalog, &selection);
     let t = Tokens::get(ui.ctx());
-    let sets = lightcraft_engine::cmd::keywords::keyword_sets_json(&app.session);
+    let sets = lightwaraq_engine::cmd::keywords::keyword_sets_json(&app.session);
     let current = sets["current"].as_str().unwrap_or_default().to_string();
     ui.horizontal(|ui| {
         ui.label(egui::RichText::new(crate::i18n::tr("Keyword Set")).color(t.text_dim));
         let combo = crate::widgets::combo_box("kw-set")
-            .selected_text(crate::i18n::builtin_label(&current, current == lightcraft_engine::cmd::keywords::RECENT))
+            .selected_text(crate::i18n::builtin_label(&current, current == lightwaraq_engine::cmd::keywords::RECENT))
             .show_ui(ui, |ui| {
                 for set in sets["sets"].as_array().into_iter().flatten() {
                     let name = set["name"].as_str().unwrap_or_default();
                     if ui
-                        .selectable_label(name == current, crate::i18n::builtin_label(name, name == lightcraft_engine::cmd::keywords::RECENT))
+                        .selectable_label(name == current, crate::i18n::builtin_label(name, name == lightwaraq_engine::cmd::keywords::RECENT))
                         .clicked()
                     {
                         let _ = app.run("keyword.useSet", json!({"name": name}));
@@ -458,7 +458,7 @@ fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
                     let mut slots: Vec<String> =
                         sets["keywords"].as_array().into_iter().flatten().filter_map(|k| k.as_str().map(str::to_string)).collect();
                     slots.resize(9, String::new());
-                    let named = current != lightcraft_engine::cmd::keywords::RECENT;
+                    let named = current != lightwaraq_engine::cmd::keywords::RECENT;
                     app.ui.dialog = Some(crate::state::Dialog::KeywordSet {
                         replaces: named.then(|| current.clone()),
                         name: if named { current.clone() } else { String::new() },
@@ -476,7 +476,7 @@ fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
                         key: "name".into(),
                     });
                 }
-                if current != lightcraft_engine::cmd::keywords::RECENT
+                if current != lightwaraq_engine::cmd::keywords::RECENT
                     && ui.button(crate::i18n::tr_format!("Delete “{current}”", current = current)).clicked()
                 {
                     let _ = app.run("keyword.deleteSet", json!({"name": current}));
@@ -502,7 +502,7 @@ fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
                 }
                 continue;
             }
-            let chip = chips.iter().find(|c| lightcraft_catalog::keywords::same(&c.path, &lightcraft_catalog::keywords::clean(k)));
+            let chip = chips.iter().find(|c| lightwaraq_catalog::keywords::same(&c.path, &lightwaraq_catalog::keywords::clean(k)));
             let on = chip.is_some_and(|c| c.on_all());
             let some = chip.is_some() && !on;
             let short = format!("{}{}", k.rsplit('|').next().unwrap_or(k), if some { " *" } else { "" });

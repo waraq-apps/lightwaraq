@@ -318,7 +318,7 @@ fn point_curve(v: &Value) -> Option<Vec<(f64, f64)>> {
 
 /// Two point curves blended by `t` at the control points of both (see [`interpolate_leaf`]).
 fn blend_curves(base: &[(f64, f64)], patch: &[(f64, f64)], t: f64) -> Value {
-    use lightcraft_color::spline::MonotoneCurve;
+    use lightwaraq_color::spline::MonotoneCurve;
     let (bc, pc) = (MonotoneCurve::new(base), MonotoneCurve::new(patch));
     let mut xs: Vec<f64> = bc.points().into_iter().chain(pc.points()).map(|(x, _)| x.clamp(0.0, 1.0)).collect();
     xs.sort_by(f64::total_cmp);
@@ -475,12 +475,12 @@ mod tests {
         }
     }
 
-    fn pts(v: &[(f64, f64)]) -> Vec<lightcraft_geom::Point> {
-        v.iter().map(|&(x, y)| lightcraft_geom::Point::new(x, y)).collect()
+    fn pts(v: &[(f64, f64)]) -> Vec<lightwaraq_geom::Point> {
+        v.iter().map(|&(x, y)| lightwaraq_geom::Point::new(x, y)).collect()
     }
 
-    fn eval(c: &[lightcraft_geom::Point], x: f64) -> f64 {
-        lightcraft_color::spline::MonotoneCurve::new(&c.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>()).eval(x)
+    fn eval(c: &[lightwaraq_geom::Point], x: f64) -> f64 {
+        lightwaraq_color::spline::MonotoneCurve::new(&c.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>()).eval(x)
     }
 
     fn preset(settings: Value) -> Preset {

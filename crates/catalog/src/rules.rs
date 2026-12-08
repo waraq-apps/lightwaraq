@@ -1082,7 +1082,7 @@ impl Rule {
             "sameContent" => yes(cat.has_same_content(p)),
             "cropped" => yes(p.is_cropped()),
             "treatment" => {
-                let t = if p.develop.treatment == lightcraft_develop::Treatment::Bw { "monochrome" } else { "color" };
+                let t = if p.develop.treatment == lightwaraq_develop::Treatment::Bw { "monochrome" } else { "color" };
                 (t == want) == (op == "is")
             }
             "keywords" => names_op(op, &m.keywords, &want),

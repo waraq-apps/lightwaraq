@@ -70,8 +70,8 @@ renders them. Editing the photo's look later does not recompute a mask (click ag
 | | Image encoder (once per photo) | Click features, clicks, descriptions |
 |---|---|---|
 | macOS | GPU: Metal (candle) | GPU: Metal (candle) |
-| Linux, Windows | GPU: wgpu compute on Vulkan / DX12 (`lightcraft-gpu`, module `sam3`) | the two necks and the text detector's DETR encoder and mask decoder on the GPU (wgpu); the click decoder, the text encoder and the DETR decoder on the CPU (candle) |
-| no usable GPU, `LIGHTCRAFT_GPU=0` / `LIGHTCRAFT_GPU_BACKEND=off`, or the GPU failed; outside macOS also GPU rendering off | CPU (candle) | CPU (candle) |
+| Linux, Windows | GPU: wgpu compute on Vulkan / DX12 (`lightwaraq-gpu`, module `sam3`) | the two necks and the text detector's DETR encoder and mask decoder on the GPU (wgpu); the click decoder, the text encoder and the DETR decoder on the CPU (candle) |
+| no usable GPU, `LIGHTWARAQ_GPU=0` / `LIGHTWARAQ_GPU_BACKEND=off`, or the GPU failed; outside macOS also GPU rendering off | CPU (candle) | CPU (candle) |
 | **CPU** chosen in Settings (any platform, macOS included) | CPU (candle) | CPU (candle) |
 
 Measured on Linux (AMD Ryzen 9 3900X, 12 cores / 24 threads; NVIDIA RTX 5070), release build,
@@ -88,8 +88,8 @@ the photo already rendered:
 | A further description | 4.4–4.5 s | ~0.7 s (the DETR encoder and the mask decoder on the GPU, 24 + 33 ms; the rest on the CPU) |
 | A prompt used before (on this or an earlier photo; the latest 16 are kept) | ~4.35 s | 0.45–0.46 s (no text encoder) |
 
-(CPU: `cargo run -p lightcraft-segment --release --example sam3_bench -- <model dir>`; GPU:
-`LIGHTCRAFT_SAM3_DIR=<model dir> cargo run -p lightcraft-gpu --release --features sam --example
+(CPU: `cargo run -p lightwaraq-segment --release --example sam3_bench -- <model dir>`; GPU:
+`LIGHTWARAQ_SAM3_DIR=<model dir> cargo run -p lightwaraq-gpu --release --features sam --example
 sam3_backbone_bench -- --app`, and the desktop app's log lines, `SAM 3 loaded in …` and `SAM 3
 analyzed …`. What each GPU part takes: [gpu-pipeline.md](gpu-pipeline.md#sam-3-backbone-m12).)
 
@@ -107,7 +107,7 @@ CPU on every platform, macOS included (candle's CPU device instead of Metal), fo
 run the model, and leaves GPU rendering alone. The choice is kept in
 `<config>/models/sam3-settings.json` (`{"runOn": "cpu"}`) and `segment.model.status` reports it as
 `runOn`. Automatic also gives way to the switches every GPU compute in LightWaraq follows (AI
-Denoise, faces): `LIGHTCRAFT_GPU=0` / `LIGHTCRAFT_GPU_BACKEND=off` at start (no GPU at all for the
+Denoise, faces): `LIGHTWARAQ_GPU=0` / `LIGHTWARAQ_GPU_BACKEND=off` at start (no GPU at all for the
 process) put SAM 3 on the CPU on every platform, macOS included; **Settings ▸ Performance ▸ Use the
 GPU for rendering** off (`app.gpu {"enabled": false}`) does so outside macOS, where it governs the
 wgpu kernels, while on macOS candle keeps Metal. When a switch changes where it runs, a model
@@ -142,15 +142,15 @@ a Mac runs SAM 3. Build both ends from the same revision. On the Mac, install th
 as described below, then run:
 
 ```sh
-cargo build --release --locked -p lightcraft-segment --bin lightcraft-sam3-worker
-target/release/lightcraft-sam3-worker "$HOME/Library/Application Support/LightWaraq/models/sam3" 127.0.0.1:8793
+cargo build --release --locked -p lightwaraq-segment --bin lightwaraq-sam3-worker
+target/release/lightwaraq-sam3-worker "$HOME/Library/Application Support/LightWaraq/models/sam3" 127.0.0.1:8793
 ```
 
 On the editing computer, start an SSH tunnel in one terminal and LightWaraq in another:
 
 ```sh
 ssh -N -T -o ExitOnForwardFailure=yes -L 127.0.0.1:8793:127.0.0.1:8793 user@your-mac
-LIGHTCRAFT_SAM3_REMOTE=127.0.0.1:8793 lightcraft
+LIGHTWARAQ_SAM3_REMOTE=127.0.0.1:8793 lightwaraq
 ```
 
 Object clicks, Describe prompts, detail refinement and Lens Blur's Find Subject (people and animals,
@@ -174,7 +174,7 @@ this only on machines whose local users you trust.
 
 No local weights are required in remote mode. An unavailable worker produces an explicit
 error, not a silent CPU fallback. Restore the tunnel and retry. Unset
-`LIGHTCRAFT_SAM3_REMOTE` to use the local model again. This offloads segmentation only,
+`LIGHTWARAQ_SAM3_REMOTE` to use the local model again. This offloads segmentation only,
 not RAW development, denoising, or upscaling. The model licence below still applies.
 
 ## Getting the model
@@ -196,7 +196,7 @@ when complete and verified — `model.safetensors` must have the exact size and 
 official checkpoint; a file that doesn't match is deleted, never used. If no location works, the
 dialog says why and LightWaraq carries on without the model.
 
-Agents and scripts use the same commands (control channel, `lightcraft-cli mcp --connect`):
+Agents and scripts use the same commands (control channel, `lightwaraq-cli mcp --connect`):
 `segment.model.status`, `segment.model.download {"acknowledged": true}` (refused without the
 explicit `acknowledged`: pass it only after the user agreed to the download and the licence),
 `segment.model.cancel`.
@@ -206,10 +206,10 @@ explicit `acknowledged`: pass it only after the user agreed to the download and 
 The model is fetched from an ordered list of mirrors: base URLs where `<base>/model.safetensors`,
 `<base>/vocab.json` and `<base>/merges.txt` live. The list is, in order:
 
-1. `LIGHTCRAFT_SAM3_MIRRORS` (environment variable; URLs separated by commas or spaces);
+1. `LIGHTWARAQ_SAM3_MIRRORS` (environment variable; URLs separated by commas or spaces);
 2. the file `models/sam3-mirrors.txt` in LightWaraq's settings folder (one URL per line, `#`
    comments) — `~/Library/Application Support/LightWaraq/` (macOS), `%APPDATA%\LightWaraq\`
-   (Windows), `~/.config/lightcraft/` (Linux);
+   (Windows), `~/.config/lightwaraq/` (Linux);
 3. the built-in list, `DEFAULT_MIRRORS` in `crates/segment/src/fetch.rs`.
 
 > **Maintainers:** the built-in list is **empty** until LightWaraq's own CDN locations exist
@@ -224,11 +224,11 @@ licence there, wait for approval and download with their own token). Someone wit
 use it as their mirror:
 
 ```sh
-LIGHTCRAFT_SAM3_MIRRORS=https://huggingface.co/facebook/sam3/resolve/main \
-LIGHTCRAFT_SAM3_TOKEN=hf_... lightcraft
+LIGHTWARAQ_SAM3_MIRRORS=https://huggingface.co/facebook/sam3/resolve/main \
+LIGHTWARAQ_SAM3_TOKEN=hf_... lightwaraq
 ```
 
-(`LIGHTCRAFT_SAM3_TOKEN` is sent as a bearer token only over https, and only to the mirror's own
+(`LIGHTWARAQ_SAM3_TOKEN` is sent as a bearer token only over https, and only to the mirror's own
 host — not to the storage host it redirects to.)
 
 The download is plain HTTP/1.1 over TLS in pure Rust (rustls with the RustCrypto provider and
@@ -238,7 +238,7 @@ the Mozilla root certificates; no OpenSSL, `ring` or `aws-lc`, nothing compiled 
 ### By hand
 
 Put `model.safetensors`, `vocab.json` and `merges.txt` from `facebook/sam3` in the model folder:
-`models/sam3/` in the settings folder above, or the folder `LIGHTCRAFT_SAM3_DIR` names. It must be
+`models/sam3/` in the settings folder above, or the folder `LIGHTWARAQ_SAM3_DIR` names. It must be
 the Hugging Face format (3,439,938,512 bytes): `sam3.safetensors` from community mirrors, renamed, is
 Meta's original checkpoint, and LightWaraq says so instead of loading it. Developers
 can use the installer scripts, which download from Hugging Face with your token and verify the
@@ -309,7 +309,7 @@ installed" that says how to get it.
 In the desktop app the commands don't wait for the model: `mask.objectPoint` returns
 `{pending: true}` and the selection is applied when it's computed (one undo step per settled
 selection); `mask.add {kind: "prompt"}` returns `{pending: true}` and the mask appears when
-something is found (or a message says nothing was). `lightcraft-cli` and the headless MCP server
+something is found (or a message says nothing was). `lightwaraq-cli` and the headless MCP server
 wait and return the result (when built with the `sam` feature; the default CLI has no AI masks).
 
 ## Implementation notes
@@ -319,16 +319,16 @@ wait and return the result (when built with the `sam` feature; the default CLI h
   with 2-D RoPE and windowed attention, the feature pyramids, the SAM 2-style prompt encoder and
   two-way mask decoder for clicks, and the CLIP text encoder, DETR encoder/decoder (box
   relative-position bias, presence token), pixel decoder and semantic head for text. The CLIP tokenizer is a
-  small BPE in `tokenizer.rs`. The downloader (original code) is the `lightcraft-fetch` crate, shared by any model that is downloaded; `fetch/` here says what SAM 3 needs.
+  small BPE in `tokenizer.rs`. The downloader (original code) is the `lightwaraq-fetch` crate, shared by any model that is downloaded; `fetch/` here says what SAM 3 needs.
 - candle is pinned at 0.11.1. Releases 0.10.0 to 0.11.0 make `candle-core` depend on `tokenizers`
   with the Oniguruma C library; 0.11.1 builds it with the pure-Rust `fancy-regex` backend, and the
   product is pure Rust. Weights are read with positional reads (no
-  memory map: `unsafe` stays in `lightcraft-sysmem`), only the tensors a path needs, and every
+  memory map: `unsafe` stays in `lightwaraq-sysmem`), only the tensors a path needs, and every
   tensor's byte range is checked against the file's length when it is opened (a truncated or
   damaged file is an error, never a crash).
-- The image encoder can run outside candle: `lightcraft_segment::BackboneAccel` (pixels in, the
+- The image encoder can run outside candle: `lightwaraq_segment::BackboneAccel` (pixels in, the
   backbone's `[1024, 72, 72]` features out), built from the checkpoint through `WeightReader` and
-  given to `Sam3::load_accelerated`. `lightcraft-gpu` (feature `sam`, on with the engine's `sam`)
+  given to `Sam3::load_accelerated`. `lightwaraq-gpu` (feature `sam`, on with the engine's `sam`)
   implements it in WGSL. `Sam3` checks every result (size, finite values) and drops the
   accelerator for the candle backbone on the first failure; `Sam3::backbone_device` /
   `accelerated` / `backbone_fallback` report it. The engine's worker picks the placement
@@ -342,7 +342,7 @@ wait and return the result (when built with the `sam` feature; the default CLI h
   once more on the CPU. If that works, the model stays on the CPU until LightWaraq restarts and
   the user is told once ("The GPU couldn't run the AI mask model…"); if the CPU fails too, the
   error is reported and the next job tries the GPU again. Missing or damaged model files and
-  remote-worker errors are not retried. `LIGHTCRAFT_GPU=0` or `LIGHTCRAFT_GPU_BACKEND=off` keep
+  remote-worker errors are not retried. `LIGHTWARAQ_GPU=0` or `LIGHTWARAQ_GPU_BACKEND=off` keep
   the model on the CPU from the start.
 - Hostile documents: a selection keeps at most 4 detail patches (when read and when rendered),
   each at most 1024² logits; more than 64 clicks are never sent to the model.
@@ -370,5 +370,5 @@ wait and return the result (when built with the `sam` feature; the default CLI h
 ```sh
 python3 -m venv .venv-sam3 && .venv-sam3/bin/pip install -r tools/requirements-sam3-reference.txt
 .venv-sam3/bin/python tools/sam3_reference.py photo.jpg ref.safetensors
-LIGHTCRAFT_SAM3_DIR=<model dir> LIGHTCRAFT_SAM3_REF=ref.safetensors cargo test -p lightcraft-segment --release -- --nocapture
+LIGHTWARAQ_SAM3_DIR=<model dir> LIGHTWARAQ_SAM3_REF=ref.safetensors cargo test -p lightwaraq-segment --release -- --nocapture
 ```

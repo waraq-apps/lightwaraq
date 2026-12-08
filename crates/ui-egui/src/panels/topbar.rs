@@ -3,7 +3,7 @@
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::{icon_button, register};
@@ -19,7 +19,7 @@ fn window_handle(ui: &mut egui::Ui, bar: Rect) {
 /// Draw the top bar: the titlebar drag area, the in-window menus when there is no native menu
 /// bar, sidebar and back/forward buttons, the centred search field, the filter button with its
 /// active count, and the right-side action icons.
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     // room for the traffic lights; in full screen they are gone, and the sidebar button sits as far
     // from the left edge as the Discord button from the right (12 margin + 4)
@@ -70,7 +70,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 }
 
 /// Sidebar toggle, back/forward and, without a native menu bar, the in-window menus.
-fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
+fn nav_buttons(app: &mut LightwaraqApp, ui: &mut egui::Ui, search_left: f32) {
     ui.horizontal_centered(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         if icon_button(ui, "sidebar", Icon::Sidebar, vec2(30.0, 30.0), app.ui.left_panel, true, crate::i18n::tr("Show/hide My Photos panel"))
@@ -93,7 +93,7 @@ fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
 }
 
 /// The centred search field with its placeholder and focus ring.
-fn search_field(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
+fn search_field(app: &mut LightwaraqApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
     // search field (centred on the window)
     let id = crate::text_field::id("field:search");
     if std::mem::take(&mut app.ui.focus_search) {
@@ -142,7 +142,7 @@ fn search_field(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect
 }
 
 /// The filter icon beside the search field, with the active-filter badge.
-fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
+fn filter_button(app: &mut LightwaraqApp, ui: &mut egui::Ui, t: &Tokens, sr: Rect) {
     // filter icon right of the search field
     let fr = Rect::from_center_size(pos2(sr.right() + 22.0, sr.center().y), vec2(28.0, 28.0));
     let fresp = ui.interact(fr, egui::Id::unique("filter-btn"), Sense::click());
@@ -162,7 +162,7 @@ fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rec
         },
     );
     // badge: how many filters are on, even with the filter bar closed
-    let active = lightcraft_engine::filter_chips(&app.session.filter, &app.session.catalog).len();
+    let active = lightwaraq_engine::filter_chips(&app.session.filter, &app.session.catalog).len();
     if active > 0 {
         let c = fr.right_top() + vec2(-3.0, 8.0);
         ui.painter().circle_filled(c, 7.0, t.accent);
@@ -179,7 +179,7 @@ fn filter_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, sr: Rec
 }
 
 /// The right-side action icons; returns the x where the next icon would go.
-fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
+fn right_icons(app: &mut LightwaraqApp, ui: &mut egui::Ui, t: &Tokens, full: Rect) -> f32 {
     // right icons
     let mut x = full.right() - 18.0;
     // saving is failing: a warning shows until a save succeeds (nothing is shown otherwise)
@@ -236,7 +236,7 @@ fn right_icons(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rec
 }
 
 /// The appearance icon at `x`, with its theme-favourites menu.
-fn appearance_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32) {
+fn appearance_button(app: &mut LightwaraqApp, ui: &mut egui::Ui, t: &Tokens, full: Rect, x: f32) {
     // Appearance Mode: a click steps Auto → Light → Dark → Auto; the icon shows the mode
     let (icon, mode) = appearance_icon(app.ui.settings.appearance_mode);
     let r = Rect::from_center_size(pos2(x, full.center().y), vec2(28.0, 28.0));

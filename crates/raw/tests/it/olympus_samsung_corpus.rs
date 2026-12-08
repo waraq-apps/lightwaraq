@@ -8,15 +8,15 @@
 //! pinned only (its small JPEG gives r 0.59); its render was inspected by eye.
 //! Missing files are reported as skipped.
 
-use lightcraft_raw::{RawData, RawError, RawFormat, decode, embedded_preview, probe, probe_info};
+use lightwaraq_raw::{RawData, RawError, RawFormat, decode, embedded_preview, probe, probe_info};
 use std::path::{Path, PathBuf};
 
 fn corpus() -> PathBuf {
-    std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
+    std::env::var_os("LIGHTWARAQ_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
 }
 
 /// Green of the decoded mosaic against the camera's embedded JPEG on a `gw × gh` grid of the active area.
-fn green_vs_camera_jpeg(raw: &lightcraft_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
+fn green_vs_camera_jpeg(raw: &lightwaraq_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
     let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, jpeg, &craft_image_codecs::DecodeOptions::default()).unwrap();
     let (jw, jh) = (img.width() as usize, img.height() as usize);
     let px = img.as_u8().unwrap();
@@ -117,7 +117,7 @@ fn compressed_olympus_bodies_are_unsupported_with_embedded_previews() {
     for name in ["orf-olympus-em1.orf", "orf-olympus-em10iii.orf"] {
         let path = corpus().join("raw").join(name);
         let Ok(bytes) = std::fs::read(&path) else {
-            lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+            lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
             continue;
         };
         assert_eq!(probe(&bytes), Some(RawFormat::Orf), "{name}");

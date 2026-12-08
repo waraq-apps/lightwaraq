@@ -1,0 +1,42 @@
+[package]
+name = "lightwaraq-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "LightWaraq command-line tool: headless render, command listing and the MCP server"
+
+[[bin]]
+name = "lightwaraq-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+lightwaraq-engine = { workspace = true }
+lightwaraq-denoise = { workspace = true }
+lightwaraq-sysmem = { workspace = true }
+lightwaraq-mcp = { workspace = true }
+lightwaraq-ui-egui = { workspace = true }
+lightwaraq-codecs = { workspace = true }
+lightwaraq-raster = { workspace = true }
+lightwaraq-merge = { workspace = true }
+serde_json = { workspace = true }
+dhat = { workspace = true, optional = true }
+
+[dev-dependencies]
+lightwaraq-testkit = { workspace = true }
+
+[features]
+default = ["denoise"]
+denoise = ["lightwaraq-engine/denoise"]
+rawnind-model = ["denoise", "lightwaraq-engine/rawnind-model"]
+# Heap profiling: `cargo run --release -p lightwaraq-cli --features dhat-heap -- snapshot …` counts
+# every allocation (live/peak bytes in `library.memory` / `ui.inspect`) and writes dhat-heap.json
+# (open it in DHAT's viewer: allocation sites by bytes at the peak). Slows allocation-heavy work.
+dhat-heap = ["dep:dhat"]
+
+# Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
+# it (HEVC patents); build with `--features heif` to include it.
+heif = ["lightwaraq-codecs/heif"]

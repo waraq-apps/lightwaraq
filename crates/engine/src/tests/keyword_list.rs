@@ -28,7 +28,7 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 }
 
 fn keywords_of(s: &Session, id: u64) -> Vec<String> {
-    s.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
+    s.catalog.photo(lightwaraq_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
 }
 
 /// Create Keyword: a name inside a parent, with attributes, given to the selected photos at once,
@@ -97,10 +97,10 @@ fn commands_refuse_a_new_keyword_name_ending_in_an_asterisk() {
     s.execute("photo.setMeta", &json!({"addKeywords": ["a*b"]})).unwrap();
     assert!(ids.iter().all(|id| keywords_of(&s, *id).contains(&"a*b".to_string())));
     // a keyword read from a file (here put on the photo as a sidecar read puts it)
-    let id = lightcraft_catalog::PhotoId(ids[0]);
+    let id = lightwaraq_catalog::PhotoId(ids[0]);
     let mut meta = s.catalog.photo(id).unwrap().meta.clone();
     meta.keywords.push("travel*".into());
-    s.commit("Read Metadata", lightcraft_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
+    s.commit("Read Metadata", lightwaraq_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
     s.execute("photo.setMeta", &json!({"ids": [ids[1]], "addKeywords": ["TRAVEL*"]})).unwrap();
     assert!(keywords_of(&s, ids[1]).contains(&"TRAVEL*".to_string()), "{:?}", keywords_of(&s, ids[1]));
     s.execute("keyword.edit", &json!({"keyword": "travel*", "synonyms": ["trip"]})).unwrap();
@@ -546,7 +546,7 @@ fn line_separated_keywords_are_split_when_the_library_opens() {
     let id = s.visible_cloned()[0];
     let mut meta = s.catalog.photo(id).unwrap().meta.clone();
     meta.keywords = vec!["Bride\r\n Groom\r\n Happy Couple".into()];
-    s.catalog.apply(lightcraft_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
+    s.catalog.apply(lightwaraq_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
     assert_eq!(s.split_multiline_keywords(), 1);
     assert_eq!(s.catalog.photo(id).unwrap().meta.keywords, vec!["Bride", "Groom", "Happy Couple"]);
     assert_eq!(s.split_multiline_keywords(), 0, "nothing left to split");
@@ -557,8 +557,8 @@ fn line_separated_keywords_are_split_when_the_library_opens() {
 /// left out of export when either was.
 #[test]
 fn a_split_keyword_keeps_its_export_options() {
-    use lightcraft_catalog::Op;
-    use lightcraft_catalog::keywords::KeywordInfo;
+    use lightwaraq_catalog::Op;
+    use lightwaraq_catalog::keywords::KeywordInfo;
     let mut s = Session::with_demo();
     let id = s.visible_cloned()[0];
     let hidden = KeywordInfo { include_on_export: false, ..KeywordInfo::default() };
@@ -580,8 +580,8 @@ fn a_split_keyword_keeps_its_export_options() {
 /// default parent (CodeRabbit on #2922).
 #[test]
 fn a_split_default_parent_stays_one_keyword() {
-    use lightcraft_catalog::Op;
-    use lightcraft_catalog::keywords::KeywordInfo;
+    use lightwaraq_catalog::Op;
+    use lightwaraq_catalog::keywords::KeywordInfo;
     let mut s = Session::with_demo();
     let inside = KeywordInfo { new_keywords_inside: true, ..KeywordInfo::default() };
     s.catalog.apply(Op::SetKeyword { path: "Ceremony\nReception".into(), info: Some(inside) }).unwrap();
@@ -595,8 +595,8 @@ fn a_split_default_parent_stays_one_keyword() {
 /// options are its own).
 #[test]
 fn a_split_default_parent_stays_one_when_its_first_name_is_listed() {
-    use lightcraft_catalog::Op;
-    use lightcraft_catalog::keywords::KeywordInfo;
+    use lightwaraq_catalog::Op;
+    use lightwaraq_catalog::keywords::KeywordInfo;
     let mut s = Session::with_demo();
     let own = KeywordInfo { include_on_export: true, ..KeywordInfo::default() };
     s.catalog.apply(Op::SetKeyword { path: "Ceremony".into(), info: Some(own) }).unwrap();

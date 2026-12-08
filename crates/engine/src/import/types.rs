@@ -49,7 +49,7 @@ pub struct ImportOptions {
     pub on_deleted: OnDeleted,
     pub mode: ImportMode,
     /// Applied to every imported photo (one History entry).
-    pub preset: Option<lightcraft_develop::Preset>,
+    pub preset: Option<lightwaraq_develop::Preset>,
     /// Added to every imported photo.
     pub keywords: Vec<String>,
     /// Browsing a folder: photos come in as `local` (not in the library), and a file with the
@@ -182,13 +182,13 @@ pub struct Duplicate {
 #[derive(Clone, Debug, Default)]
 pub struct FileFacts {
     /// The metadata the file carries (EXIF, IPTC, embedded XMP).
-    pub meta: lightcraft_catalog::Meta,
+    pub meta: lightwaraq_catalog::Meta,
     /// The capture time a file import gives it: the file's, else its XMP sidecar's, else the
     /// file's modification time.
     pub captured: Option<String>,
     /// The file's own orientation, when it states one ([`crate::media::ProbeInfo::orientation`]): it turns what its
     /// sidecar's regions were drawn on, the photo as stored, upright (#2674).
-    pub orientation: Option<lightcraft_geom::Orientation>,
+    pub orientation: Option<lightwaraq_geom::Orientation>,
     /// Its XMP sidecar (or a raw's embedded XMP), which a file import merges into the record.
     pub sidecar: Option<crate::sidecar::SidecarData>,
 }

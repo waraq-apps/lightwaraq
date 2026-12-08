@@ -3,14 +3,14 @@
 
 use egui::epaint::{Mesh, Vertex};
 use egui::{Align2, Color32, Pos2, Rect, RichText, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{ControlSpec, DevelopSettings, Section, Track, WbMode, controls};
-use lightcraft_geom::Point;
-use lightcraft_pipeline::{PARAM_AMOUNTS, ParametricCurve};
-use lightcraft_raster::Histogram;
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_develop::{ControlSpec, DevelopSettings, Section, Track, WbMode, controls};
+use lightwaraq_geom::Point;
+use lightwaraq_pipeline::{PARAM_AMOUNTS, ParametricCurve};
+use lightwaraq_raster::Histogram;
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::icons::{Icon, paint};
 use crate::render::Slot;
 use crate::state::RightPanel;
@@ -39,11 +39,11 @@ use sliders::{REL_TEMP, REL_TINT, hdr_row, header_buttons, k_to_rel, profile_men
 pub use sliders::{apply_slider_out, sub_title};
 pub(crate) use sliders::{control, reload_preview_only};
 
-/// The camera photo `id` was taken with, maker and model ([`lightcraft_catalog::Meta::camera_name`]), on its own line
+/// The camera photo `id` was taken with, maker and model ([`lightwaraq_catalog::Meta::camera_name`]), on its own line
 /// above the Edit header (widget `edit:camera`). A label, so screen readers read it; a long name is cut short with …
 /// and shown whole on hover. The line keeps its height for a photo that names no camera, so the controls below stay
 /// in place from one photo to the next.
-fn camera_line(app: &LightcraftApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) {
+fn camera_line(app: &LightwaraqApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) {
     let font = t.font(12.5);
     let height = ui.ctx().fonts_mut(|f| f.row_height(&font));
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 12, bottom: 0 }).show(ui, |ui| {
@@ -55,7 +55,7 @@ fn camera_line(app: &LightcraftApp, ui: &mut egui::Ui, id: PhotoId, t: &Tokens) 
     });
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub fn show(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let d = app.session.develop_of(id).unwrap_or_default();
     // a raw shown from its embedded JPEG (preview only) gets the rendered-file white balance scale
@@ -70,7 +70,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         // numbers can predate a decoder update, or the camera's matrices giving the file its Kelvin scale), a
         // preset its Kelvin value, and a value written on the old relative scale the Kelvin it renders as
         let info = app.session.source_info(id);
-        let (temp, tint) = lightcraft_engine::pipeline::local::effective_wb(&info, &d);
+        let (temp, tint) = lightwaraq_engine::pipeline::local::effective_wb(&info, &d);
         let wb = &mut std::sync::Arc::make_mut(&mut d).wb;
         wb.temp = temp;
         wb.tint = tint;
@@ -273,7 +273,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         }
         sub_title(ui, crate::i18n::tr("Vignette"));
         {
-            use lightcraft_develop::VignetteStyle as V;
+            use lightwaraq_develop::VignetteStyle as V;
             let styles = [
                 (V::HighlightPriority, "Highlight", "highlightPriority"),
                 (V::ColorPriority, "Color", "colorPriority"),
@@ -309,7 +309,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         // AI Denoise is its own tool, apart from the manual noise reduction sliders below it
         sub_title(ui, crate::i18n::tr("AI Denoise"));
         // AI Denoise: how much of the photo's cleaned picture to mix in (raw files only), and what that picture is doing
-        let applicable = !matches!(app.session.denoise_photo_state(id), lightcraft_engine::denoise::PhotoState::NotApplicable);
+        let applicable = !matches!(app.session.denoise_photo_state(id), lightwaraq_engine::denoise::PhotoState::NotApplicable);
         let on = d.enhance.denoise_enabled();
         super::denoise::detail_toggle(app, ui, id, on, applicable);
         control(app, ui, d, "enhance.denoise", applicable && on);

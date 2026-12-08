@@ -4,8 +4,8 @@
 
 use std::path::Path;
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{DevelopSettings, Preset};
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_develop::{DevelopSettings, Preset};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,7 +14,7 @@ use crate::Session;
 /// File extension of LightWaraq preset files.
 pub const LCPRESET_EXT: &str = "lcpreset";
 /// The `format` tag of a `.lcpreset` file.
-pub const LCPRESET_FORMAT: &str = "lightcraft.preset";
+pub const LCPRESET_FORMAT: &str = "lightwaraq.preset";
 
 /// A `.lcpreset` file: one or more presets with their groups.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -173,7 +173,7 @@ pub fn expand_preset_paths(paths: &[String]) -> Vec<String> {
 
 impl Session {
     /// The settings after applying `preset` to photo `id` at `amount`. The settings the preset
-    /// names are computed on the photo's import state ([`lightcraft_catalog::Photo::import_defaults`])
+    /// names are computed on the photo's import state ([`lightwaraq_catalog::Photo::import_defaults`])
     /// when a default preset recorded one (`import_look`); a photo without one (its settings came
     /// from an XMP sidecar or a catalog import, which record none) composes them on its current
     /// settings instead, since the camera defaults are not its import state. Either way, the
@@ -207,7 +207,7 @@ impl Session {
         let mut ids: HashSet<String> = self.presets.iter().map(|q| q.id.clone()).collect();
         // (name, group, settings): a preset is looked up rather than compared with every namesake.
         // Every number is keyed as an f64 with -0.0 folded into 0.0: `0` and `0.0` are unequal
-        // `Value`s with equal hashes, so a crafted file of them would collide in one bucket.
+        // `Value`s with equal hashes, so a made file of them would collide in one bucket.
         // shortcut: integers past 2^53 lose precision in the key, so two such presets are one
         let key_of = |p: &Preset| (p.name.clone(), p.group.clone(), canonical_numbers(&p.settings));
         let mut present: HashSet<(String, String, serde_json::Value)> = self.presets.iter().map(key_of).collect();
@@ -650,7 +650,7 @@ pub fn apply_preset_to_photo(
     current: &DevelopSettings,
     original: Option<&DevelopSettings>,
     amount: f64,
-    info: &lightcraft_pipeline::SourceInfo,
+    info: &lightwaraq_pipeline::SourceInfo,
 ) -> DevelopSettings {
     if amount.is_nan() || (amount <= 0.0 && original.is_none()) {
         return current.clone();
@@ -661,7 +661,7 @@ pub fn apply_preset_to_photo(
     let prepared_original = original.map(|o| crate::cmd::prepare_photo_for_wb_partial(o, &preset.settings, info).unwrap_or_else(|| o.clone()));
     let mut next = preset.apply_on(base, prepared_original.as_ref().unwrap_or(base), amount);
     if on_kelvin_scale {
-        lightcraft_pipeline::local::normalize_wb(&mut next, info);
+        lightwaraq_pipeline::local::normalize_wb(&mut next, info);
     }
     next
 }
@@ -672,7 +672,7 @@ mod tests {
 
     #[test]
     fn builtin_presets_parse_and_apply() {
-        let base = lightcraft_develop::DevelopSettings::default();
+        let base = lightwaraq_develop::DevelopSettings::default();
         let mut ids = std::collections::HashSet::new();
         for pr in builtin() {
             assert!(ids.insert(pr.id.clone()));
@@ -808,10 +808,10 @@ mod tests {
         let mut s = Session::with_demo();
         s.execute("preset.apply", &json!({"id": "lc.bw-high-contrast"})).unwrap();
         let dv = s.develop_of(s.active().unwrap()).unwrap();
-        assert_eq!(dv.treatment, lightcraft_develop::Treatment::Bw);
+        assert_eq!(dv.treatment, lightwaraq_develop::Treatment::Bw);
         s.execute("preset.apply", &json!({"id": "lc.warm-glow"})).unwrap();
         let dv = s.develop_of(s.active().unwrap()).unwrap();
-        assert_eq!(dv.treatment, lightcraft_develop::Treatment::Color, "the color preset restores the treatment");
+        assert_eq!(dv.treatment, lightwaraq_develop::Treatment::Color, "the color preset restores the treatment");
         assert_eq!(dv.light.contrast, 8.0, "the color preset's values, not the B&W preset's");
         assert_eq!(dv.light.whites, 20.0, "a setting the color preset doesn't name keeps the B&W preset's value");
     }
@@ -895,8 +895,8 @@ mod tests {
         look.light.blacks = -10.0;
         p.import_look = Some(std::sync::Arc::new(look.clone()));
         p.develop = std::sync::Arc::new(look);
-        s.catalog.apply(lightcraft_catalog::Op::RemovePhoto { id: p.id }).unwrap();
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(lightwaraq_catalog::Op::RemovePhoto { id: p.id }).unwrap();
+        s.catalog.apply(lightwaraq_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
         s.execute("develop.set", &json!({"control": "light.exposure", "value": 2.0})).unwrap();
         s.execute("develop.set", &json!({"control": "light.blacks", "value": -30.0})).unwrap();
         s.execute("preset.apply", &json!({"id": "lc.bright-airy", "amount": 50})).unwrap();
@@ -919,11 +919,11 @@ mod tests {
         let look = p.camera_defaults();
         p.import_look = Some(std::sync::Arc::new(look.clone()));
         p.develop = std::sync::Arc::new(look);
-        s.catalog.apply(lightcraft_catalog::Op::RemovePhoto { id: p.id }).unwrap();
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(lightwaraq_catalog::Op::RemovePhoto { id: p.id }).unwrap();
+        s.catalog.apply(lightwaraq_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
         s.execute("crop.aspect", &json!({"aspect": [3, 2]})).unwrap();
         assert!(s.develop_of(id).unwrap().crop.aspect.is_some(), "the aspect is locked for this test");
-        let added = s.add_presets(vec![lightcraft_develop::Preset {
+        let added = s.add_presets(vec![lightwaraq_develop::Preset {
             id: "user.free-aspect".into(),
             name: "Free aspect".into(),
             group: "Test".into(),

@@ -1,21 +1,21 @@
 [package]
-name = "lightcraft-gpu"
+name = "lightwaraq-gpu"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft GPU develop pipeline: wgpu compute (WGSL) twin of the CPU pipeline, which stays the reference (L3)"
+description = "LightWaraq GPU develop pipeline: wgpu compute (WGSL) twin of the CPU pipeline, which stays the reference (L3)"
 
 [lints]
 workspace = true
 
 [dependencies]
-lightcraft-denoise = { workspace = true, optional = true }
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-develop = { workspace = true }
-lightcraft-faces = { workspace = true }
-lightcraft-pipeline = { workspace = true }
+lightwaraq-denoise = { workspace = true, optional = true }
+lightwaraq-geom = { workspace = true }
+lightwaraq-color = { workspace = true }
+lightwaraq-raster = { workspace = true }
+lightwaraq-develop = { workspace = true }
+lightwaraq-faces = { workspace = true }
+lightwaraq-pipeline = { workspace = true }
 log = { workspace = true }
 
 # Native only: Metal / Vulkan / DX12 through wgpu (pure Rust; the drivers are the system's).
@@ -24,20 +24,20 @@ log = { workspace = true }
 wgpu = { workspace = true }
 pollster = { workspace = true }
 bytemuck = { workspace = true }
-# the SAM 3 backbone kernels (`sam` feature) implement `lightcraft_segment::BackboneAccel`
-lightcraft-segment = { workspace = true, optional = true }
+# the SAM 3 backbone kernels (`sam` feature) implement `lightwaraq_segment::BackboneAccel`
+lightwaraq-segment = { workspace = true, optional = true }
 
 [features]
 default = []
-denoise = ["dep:lightcraft-denoise", "lightcraft-denoise/runtime"]
+denoise = ["dep:lightwaraq-denoise", "lightwaraq-denoise/runtime"]
 # SAM 3's vision backbone on the GPU (`sam3`); the engine's `sam` feature turns it on
-sam = ["dep:lightcraft-segment"]
+sam = ["dep:lightwaraq-segment"]
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
-lightcraft-scenes = { workspace = true }
-lightcraft-raw = { workspace = true }
+lightwaraq-testkit = { workspace = true }
+lightwaraq-scenes = { workspace = true }
+lightwaraq-raw = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 # the SAM 3 backbone test and benchmark compare against the candle backbone

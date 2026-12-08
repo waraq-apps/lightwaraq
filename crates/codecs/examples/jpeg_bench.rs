@@ -1,6 +1,6 @@
 //! Compare the shared JPEG encoder with `jpeg-encoder` (size, time, PSNR):
-//! `cargo run --release -p lightcraft-codecs --example jpeg_bench [image]` (default: 6000×4000 synthetic).
-use lightcraft_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, Samples, encode_jpeg};
+//! `cargo run --release -p lightwaraq-codecs --example jpeg_bench [image]` (default: 6000×4000 synthetic).
+use lightwaraq_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, Samples, encode_jpeg};
 use std::time::Instant;
 
 fn psnr(a: &[u8], b: &[u8]) -> f64 {
@@ -24,7 +24,7 @@ fn main() {
     let (w, h, rgb) = match std::env::args().nth(1) {
         Some(p) => {
             let bytes = std::fs::read(p).expect("read");
-            let img = lightcraft_codecs::decode(&bytes, lightcraft_codecs::DecodeOptions::default()).expect("open").to_srgb8();
+            let img = lightwaraq_codecs::decode(&bytes, lightwaraq_codecs::DecodeOptions::default()).expect("open").to_srgb8();
             let rgb = img.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
             (img.width as usize, img.height as usize, rgb)
         }
@@ -53,7 +53,7 @@ fn main() {
             out
         });
         let dec = |b: &[u8]| {
-            lightcraft_codecs::decode(b, lightcraft_codecs::DecodeOptions::default())
+            lightwaraq_codecs::decode(b, lightwaraq_codecs::DecodeOptions::default())
                 .unwrap()
                 .to_srgb8()
                 .data

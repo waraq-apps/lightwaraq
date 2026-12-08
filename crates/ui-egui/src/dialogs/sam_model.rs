@@ -1,8 +1,8 @@
-use super::{LightcraftApp, Tokens, json};
+use super::{LightwaraqApp, Tokens, json};
 
 /// No SAM 3 model, no download running and nowhere to download it from: installing it by hand is
 /// all the dialog can offer.
-pub(super) fn sam_by_hand(sam: &lightcraft_engine::segment::Segmenter) -> bool {
+pub(super) fn sam_by_hand(sam: &lightwaraq_engine::segment::Segmenter) -> bool {
     !sam.installed() && !sam.download_status().running && sam.mirrors().is_empty()
 }
 
@@ -10,7 +10,7 @@ pub(super) fn sam_by_hand(sam: &lightcraft_engine::segment::Segmenter) -> bool {
 const SAM_HELP: &str = "https://github.com/waraq-apps/lightwaraq/blob/waraq/docs/ai-masks.md#getting-the-model";
 
 /// Open the configured SAM 3 folder itself; revealing a file opens its parent instead.
-pub(crate) fn show_model_folder(app: &mut LightcraftApp) -> Result<serde_json::Value, String> {
+pub(crate) fn show_model_folder(app: &mut LightwaraqApp) -> Result<serde_json::Value, String> {
     let dir = app.session.segmenter.dir.as_ref().ok_or("no folder is set for the SAM 3 model")?;
     let path = dir.to_str().ok_or("the model folder path is not valid UTF-8")?;
     let open = app.services.open_with.as_mut().ok_or("opening model folders is not available here")?;
@@ -38,8 +38,8 @@ pub(crate) fn show_model_folder(app: &mut LightcraftApp) -> Result<serde_json::V
 }
 
 /// The SAM 3 dialog: what the model is, its size and licence, and the download's progress.
-pub(super) fn sam_model_body(app: &mut LightcraftApp, ui: &mut egui::Ui, error: Option<&str>) {
-    use lightcraft_engine::segment::{LICENSE_NAME, LICENSE_URL, MODEL_BYTES};
+pub(super) fn sam_model_body(app: &mut LightwaraqApp, ui: &mut egui::Ui, error: Option<&str>) {
+    use lightwaraq_engine::segment::{LICENSE_NAME, LICENSE_URL, MODEL_BYTES};
     let t = Tokens::get(ui.ctx());
     let seg = &app.session.segmenter;
     let d = seg.download_status();

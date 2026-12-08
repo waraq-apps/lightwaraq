@@ -2,7 +2,7 @@
 
 use std::ops::Deref;
 
-use lightcraft_develop::{Calibration, DevelopSettings, Process};
+use lightwaraq_develop::{Calibration, DevelopSettings, Process};
 
 pub use craft_develop::colorops::{
     CALIB_HUE, CALIB_SAT, POINT_WORDS, PointK, SHADOW_TINT, WheelK, band_hues, band_weights, calibrate, oklch_hue_of_srgb_hue,
@@ -22,7 +22,7 @@ impl Deref for ColorOps {
 
 impl ColorOps {
     pub fn new(s: &DevelopSettings) -> ColorOps {
-        let mut ops = craft_develop::colorops::ColorOps::new(&crate::bridge::to_craft_settings(s));
+        let mut ops = craft_develop::colorops::ColorOps::new(&crate::bridge::to_shared_settings(s));
         if let Some((wheels, _, _)) = ops.grading.as_mut() {
             wheels[3] = global_wheel(wheels[3], s.process.process());
         }
@@ -44,7 +44,7 @@ fn global_wheel(k: WheelK, process: Process) -> WheelK {
 
 /// The calibration panel's primaries as a white-preserving 3×3 matrix on linear Rec.2020.
 pub fn calibration_matrix(c: &Calibration) -> Option<[[f32; 3]; 3]> {
-    craft_develop::colorops::calibration_matrix(&crate::bridge::to_craft_calibration(c))
+    craft_develop::colorops::calibration_matrix(&crate::bridge::to_shared_calibration(c))
 }
 
 #[cfg(test)]
@@ -55,7 +55,7 @@ mod tests {
     fn v13_global_wheel_tints_less_and_earlier_processes_keep_it() {
         let tint = |p: Process, global: bool| {
             let mut s = DevelopSettings { process: p.version(), ..Default::default() };
-            let w = lightcraft_develop::Wheel { hue: 35.0, sat: 16.0, lum: 10.0 };
+            let w = lightwaraq_develop::Wheel { hue: 35.0, sat: 16.0, lum: 10.0 };
             if global {
                 s.grading.global = w
             } else {

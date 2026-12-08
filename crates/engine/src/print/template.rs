@@ -33,7 +33,7 @@ pub const MAX_TEMPLATES: usize = 200;
 /// File extension of an exported print template (JSON).
 pub const FILE_EXT: &str = "lcprint";
 /// `format` tag of an exported print template file.
-const FILE_FORMAT: &str = "lightcraft.printTemplate";
+const FILE_FORMAT: &str = "lightwaraq.printTemplate";
 /// Version of the template file this build writes and the newest it reads.
 const FILE_VERSION: u64 = 1;
 /// Largest template file read, bytes.
@@ -264,7 +264,7 @@ mod tests {
         assert!(PrintTemplate::from_file(b"not json").unwrap_err().contains("not a print template file"));
         assert!(PrintTemplate::from_file(&vec![b' '; MAX_FILE as usize + 1]).unwrap_err().contains("too large"));
         assert!(file(json!([1, 2])).contains("format"));
-        assert!(file(ok(json!({"format": "lightcraft.slideshowTemplate"}))).contains("format"));
+        assert!(file(ok(json!({"format": "lightwaraq.slideshowTemplate"}))).contains("format"));
         assert!(file(ok(json!({"version": 2}))).contains("version 2"));
         assert!(file(ok(json!({"version": 0}))).contains("version 0"));
         assert!(file(ok(json!({"version": "1"}))).contains("`version` number"));

@@ -1,5 +1,5 @@
 //! Times SAM 3 on this machine (a synthetic gradient image; the first run includes compiling
-//! the GPU kernels and loading the heads): `cargo run -p lightcraft-segment --release --example
+//! the GPU kernels and loading the heads): `cargo run -p lightwaraq-segment --release --example
 //! sam3_bench -- <model dir>`. Each run times the backbone, the click features (tracker neck),
 //! a first and a further click, and a first and a second description of the same image (the
 //! first one computes the detector's features).
@@ -15,19 +15,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = std::path::PathBuf::from(args.next().ok_or("usage: sam3_bench <model dir> [runs]")?);
     let runs: usize = args.next().map(|s| s.parse()).transpose()?.unwrap_or(3);
     let t = Instant::now();
-    let mut model = lightcraft_segment::Sam3::load(&dir)?;
+    let mut model = lightwaraq_segment::Sam3::load(&dir)?;
     eprintln!("load: {} on {}", ms(t.elapsed()), model.backbone_device());
     let (w, h) = (1200, 800);
     let rgb: Vec<u8> = (0..w * h * 3).map(|i| ((i / 3 % w) * 255 / w) as u8).collect();
-    let click = |x, y| lightcraft_segment::Click { x, y, positive: true };
+    let click = |x, y| lightwaraq_segment::Click { x, y, positive: true };
     for run in 0..runs {
         let t = Instant::now();
         let mut enc = model.encode(&rgb, w, h)?;
-        lightcraft_segment::sync(&model)?;
+        lightwaraq_segment::sync(&model)?;
         let encode = t.elapsed();
         let t = Instant::now();
         model.prepare_clicks(&mut enc)?;
-        lightcraft_segment::sync(&model)?;
+        lightwaraq_segment::sync(&model)?;
         let features = t.elapsed();
         let t = Instant::now();
         let p = model.segment_clicks(&mut enc, &[click(0.5, 0.5)])?;

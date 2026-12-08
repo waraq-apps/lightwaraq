@@ -1,9 +1,9 @@
 [package]
-name = "lightcraft-pipeline"
+name = "lightwaraq-pipeline"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft develop pipeline: scene-referred, float, resolution independent (CPU reference) (L2)"
+description = "LightWaraq develop pipeline: scene-referred, float, resolution independent (CPU reference) (L2)"
 
 [lints]
 workspace = true
@@ -15,18 +15,18 @@ craft-color-transform = { workspace = true }
 craft-develop = { workspace = true }
 craft-develop-model = { workspace = true }
 craft-geom = { workspace = true }
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-develop = { workspace = true }
-lightcraft-raw = { workspace = true }
-lightcraft-inpaint = { workspace = true }
+lightwaraq-geom = { workspace = true }
+lightwaraq-color = { workspace = true }
+lightwaraq-raster = { workspace = true }
+lightwaraq-develop = { workspace = true }
+lightwaraq-raw = { workspace = true }
+lightwaraq-inpaint = { workspace = true }
 rayon = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]
 dhat = { workspace = true }
-lightcraft-scenes = { workspace = true }
+lightwaraq-scenes = { workspace = true }
 proptest = { workspace = true }
 craft-image-codecs = { workspace = true }
 serde_json = { workspace = true }

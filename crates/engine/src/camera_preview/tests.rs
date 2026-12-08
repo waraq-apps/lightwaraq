@@ -1,7 +1,7 @@
 use super::proxy::{align_profile_geometry, resample_correspondence};
 use super::tone::{ELASTICITY_BLACK, MAX_TONE_ELASTICITY, TONE_REPAIR_ELASTICITY, limit_elasticity};
 use super::*;
-use lightcraft_raw::profile::{HsvTableApply, ProfileLookHueSat};
+use lightwaraq_raw::profile::{HsvTableApply, ProfileLookHueSat};
 
 fn steep_toe_scene() -> (Rgb32f, Rgb32f) {
     let mut sensor = Rgb32f::new(96, 64);
@@ -250,7 +250,7 @@ fn camera_jpeg_matches_the_sensor_proxy_size_exactly() {
 
 #[test]
 fn linear_arw_gets_a_sensor_proxy_without_demosaicing() {
-    use lightcraft_raw::{BlackLevel, ColorData, OpcodeLists, Orientation, RawData, RawFormat, Rect};
+    use lightwaraq_raw::{BlackLevel, ColorData, OpcodeLists, Orientation, RawData, RawFormat, Rect};
     let mut raw = RawImage {
         format: RawFormat::Arw,
         width: 32,
@@ -269,7 +269,7 @@ fn linear_arw_gets_a_sensor_proxy_without_demosaicing() {
         linearized: true,
         pixel_aspect: 1.0,
         opcodes: OpcodeLists::default(),
-        metadata: lightcraft_meta::Metadata::default(),
+        metadata: lightwaraq_meta::Metadata::default(),
         lens_metadata: Default::default(),
     };
     let proxy = sensor_proxy(&raw, 2, 384).unwrap();
@@ -417,7 +417,7 @@ fn chroma_curve_follows_highlight_bleaching() {
     assert!(chroma[6] < 0.5 * chroma[1], "highlights bleach relative to shadows: {chroma:?}");
     // and the rendered highlights land on the camera's, far closer than without the curve
     let with = ToneMap::camera(&fit.tone, 0.0, 0.0, 0.0);
-    let without = ToneMap::camera(&fit.tone.with_chroma([1.0; lightcraft_pipeline::tone::CHROMA_N]).unwrap(), 0.0, 0.0, 0.0);
+    let without = ToneMap::camera(&fit.tone.with_chroma([1.0; lightwaraq_pipeline::tone::CHROMA_N]).unwrap(), 0.0, 0.0, 0.0);
     let highlight_error = |map: &ToneMap| -> f64 {
         sensor
             .data
@@ -635,14 +635,14 @@ fn hue_sat_keeps_colours_the_table_leaves_bright_exactly_as_before() {
     }
 }
 
-fn raw_of(format: RawFormat, make: &str, model: &str, color: lightcraft_raw::ColorData) -> RawImage {
-    let area = lightcraft_raw::Rect::new(0, 0, 2, 2);
+fn raw_of(format: RawFormat, make: &str, model: &str, color: lightwaraq_raw::ColorData) -> RawImage {
+    let area = lightwaraq_raw::Rect::new(0, 0, 2, 2);
     RawImage {
         format,
         width: 2,
         height: 2,
         cpp: 1,
-        data: lightcraft_raw::RawData::U16(vec![0; 4]),
+        data: lightwaraq_raw::RawData::U16(vec![0; 4]),
         cfa: None,
         bits: 14,
         black: Default::default(),
@@ -655,7 +655,7 @@ fn raw_of(format: RawFormat, make: &str, model: &str, color: lightcraft_raw::Col
         linearized: false,
         pixel_aspect: 1.0,
         opcodes: Default::default(),
-        metadata: lightcraft_raw::Metadata { make: Some(make.to_owned()), model: Some(model.to_owned()), ..Default::default() },
+        metadata: lightwaraq_raw::Metadata { make: Some(make.to_owned()), model: Some(model.to_owned()), ..Default::default() },
         lens_metadata: Default::default(),
     }
 }
@@ -664,7 +664,7 @@ fn raw_of(format: RawFormat, make: &str, model: &str, color: lightcraft_raw::Col
 /// (phone DNGs, which carry colour matrices), a centre outside the area or a non-finite term give none.
 #[test]
 fn lens_geometry_reads_the_first_rectilinear_warp() {
-    use lightcraft_raw::Opcode;
+    use lightwaraq_raw::Opcode;
     let warp = |k0: f64, c: [f64; 2]| Opcode::WarpRectilinear {
         planes: vec![[9.0, 0.0, 0.0, 0.0, 0.0, 0.0], [k0, 0.1, -0.02, 0.003, 0.0, 0.0], [9.0, 0.0, 0.0, 0.0, 0.0, 0.0]],
         center: c,
@@ -675,7 +675,7 @@ fn lens_geometry_reads_the_first_rectilinear_warp() {
     assert!(lens_geometry(&[]).is_none());
     assert!(lens_geometry(&[warp(1.0, [1.5, 0.5])]).is_none());
     assert!(lens_geometry(&[warp(f64::NAN, [0.5, 0.5])]).is_none());
-    let mut p = [0.0; lightcraft_raw::opcodes::WR2_LEN];
+    let mut p = [0.0; lightwaraq_raw::opcodes::WR2_LEN];
     p[0] = 1.0;
     p[18] = 1e6;
     let chain = Opcode::WarpRectilinear2 { planes: vec![p], center: [0.5, 0.5], reciprocal: false, optional: false };
@@ -688,7 +688,7 @@ fn lens_geometry_reads_the_first_rectilinear_warp() {
 #[test]
 fn the_sensor_proxy_follows_the_cameras_lens_warp() {
     let mut raw = raw_of(RawFormat::Nef, "NIKON CORPORATION", "NIKON Z 6_2", Default::default());
-    raw.active_area = lightcraft_raw::Rect::new(0, 0, 64, 48);
+    raw.active_area = lightwaraq_raw::Rect::new(0, 0, 64, 48);
     raw.crop = raw.active_area;
     // a 1/4 proxy whose pixels hold their own coordinates
     let mut img = Rgb32f::new(16, 12);
@@ -711,7 +711,7 @@ fn the_sensor_proxy_follows_the_cameras_lens_warp() {
 /// corpus file the colour fit uses that carries such a warp, and better on those whose JPEG is corrected.
 #[test]
 fn corpus_lens_corrected_jpegs_pair_with_the_warped_sensor() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
@@ -724,13 +724,13 @@ fn corpus_lens_corrected_jpegs_pair_with_the_warped_sensor() {
     let (mut checked, mut gain) = (0, 0.0);
     for path in paths {
         let Ok(bytes) = std::fs::read(&path) else { continue };
-        let Ok(mut raw) = lightcraft_raw::decode(&bytes) else { continue };
+        let Ok(mut raw) = lightwaraq_raw::decode(&bytes) else { continue };
         let Some(lens) = lens_geometry(&raw.opcodes.list3) else { continue };
-        if !file_local_look(raw.format) || lightcraft_raw::color::has_matrix(&raw.color) {
+        if !file_local_look(raw.format) || lightwaraq_raw::color::has_matrix(&raw.color) {
             continue;
         }
         raw.opcodes.list3.retain(|op| !op.is_lens_correction());
-        let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+        let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
         let (Some((plain, reference, _)), Some((chosen, chosen_reference, _))) =
             (proxies(&raw, &bytes, &t, PROXY, 0.0, None, None), proxies(&raw, &bytes, &t, PROXY, 0.0, Some(&lens), None))
         else {
@@ -752,7 +752,7 @@ fn corpus_lens_corrected_jpegs_pair_with_the_warped_sensor() {
 #[test]
 fn a_files_own_matrices_come_first() {
     let own = Mat3([[0.6, -0.1, -0.05], [-0.4, 1.3, 0.1], [-0.1, 0.2, 0.7]]);
-    let color = lightcraft_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(own), None], ..Default::default() };
+    let color = lightwaraq_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(own), None], ..Default::default() };
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "Canon EOS 600D", color.clone());
     let (_, t, look) = starting_colour_with(
         &mut raw,
@@ -770,22 +770,22 @@ fn a_files_own_matrices_come_first() {
 #[test]
 fn an_accepted_jpeg_fit_comes_before_the_spectral_matrices() {
     for (make, model) in [("SONY", "ILCE-7M4"), ("Canon", "Canon EOS 600D")] {
-        assert!(lightcraft_raw::spectral::find(Some(make), model).is_some(), "{model}");
+        assert!(lightwaraq_raw::spectral::find(Some(make), model).is_some(), "{model}");
         let mut raw = raw_of(RawFormat::Cr2, make, model, Default::default());
         let fitted = dro_test_look(&std::array::from_fn(|i| 0.006 * 1.13f32.powi(i as i32)), &|x| x.sqrt());
         let (xy, t, look) = starting_colour_with(
             &mut raw,
             |raw, t| {
-                assert!(t.matrix_is_fallback && !lightcraft_raw::color::has_matrix(&raw.color), "the fit sees the raw without spectral matrices");
+                assert!(t.matrix_is_fallback && !lightwaraq_raw::color::has_matrix(&raw.color), "the fit sees the raw without spectral matrices");
                 (Some(fitted.clone()), false)
             },
             |_, _| panic!("no black-and-white JPEG fit after an accepted fit"),
             |_, _| panic!("no dark tone fit after an accepted fit"),
         );
         assert_eq!(look.map(|l| l.matrix), Some(fitted.matrix), "{model}");
-        assert_eq!(raw.color, lightcraft_raw::ColorData::default(), "{model}: spectral matrices left out");
+        assert_eq!(raw.color, lightwaraq_raw::ColorData::default(), "{model}: spectral matrices left out");
         assert!(t.matrix_is_fallback, "{model}");
-        assert_eq!(xy, lightcraft_raw::color::as_shot_white_xy(&raw));
+        assert_eq!(xy, lightwaraq_raw::color::as_shot_white_xy(&raw));
     }
 }
 
@@ -794,14 +794,14 @@ fn an_accepted_jpeg_fit_comes_before_the_spectral_matrices() {
 #[test]
 fn a_failed_jpeg_fit_falls_back_to_the_spectral_matrices() {
     assert!(crate::camera_profiles::get("ILCE-7M4").is_some());
-    let camera = lightcraft_raw::spectral::find(Some("SONY"), "ILCE-7M4").unwrap();
+    let camera = lightwaraq_raw::spectral::find(Some("SONY"), "ILCE-7M4").unwrap();
     let mut raw = raw_of(RawFormat::Arw, "SONY", "ILCE-7M4", Default::default());
     let (_, t, look) = starting_colour(&mut raw, &[], None, None);
     assert!(look.is_none());
     assert_eq!(raw.color.color_matrix, camera.color_matrix.map(Some));
     assert!(!t.matrix_is_fallback);
 
-    let camera = lightcraft_raw::spectral::find(Some("Canon"), "Canon EOS 600D").unwrap();
+    let camera = lightwaraq_raw::spectral::find(Some("Canon"), "Canon EOS 600D").unwrap();
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "Canon EOS 600D", Default::default());
     let (xy, t, look) =
         starting_colour_with(&mut raw, |_, _| (None, false), |_, _| panic!("a colour JPEG never takes the black-and-white step"), |_, _| None);
@@ -809,7 +809,7 @@ fn a_failed_jpeg_fit_falls_back_to_the_spectral_matrices() {
     assert_eq!(raw.color.illuminant, [17, 21]);
     assert_eq!(raw.color.forward_matrix, camera.forward_matrix.map(Some));
     assert!(!t.matrix_is_fallback);
-    assert_eq!(xy, lightcraft_raw::color::as_shot_white_xy(&raw));
+    assert_eq!(xy, lightwaraq_raw::color::as_shot_white_xy(&raw));
     // white-balanced white stays white
     let w = t.matrix.apply([1.0; 3]);
     assert!(w.iter().all(|v| (v - 1.0).abs() < 1e-4), "{w:?}");
@@ -825,7 +825,7 @@ fn a_black_and_white_jpeg_adds_its_tone_on_top_of_the_colour_it_gets_otherwise()
         tone: dro_test_look(&std::array::from_fn(|i| 0.006 * 1.13f32.powi(i as i32)), &|x| x.sqrt()).tone,
         hue_sat: None,
     };
-    let camera = lightcraft_raw::spectral::find(Some("Canon"), "Canon EOS 600D").unwrap();
+    let camera = lightwaraq_raw::spectral::find(Some("Canon"), "Canon EOS 600D").unwrap();
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "Canon EOS 600D", Default::default());
     let (xy, t, look) = starting_colour_with(
         &mut raw,
@@ -838,7 +838,7 @@ fn a_black_and_white_jpeg_adds_its_tone_on_top_of_the_colour_it_gets_otherwise()
     );
     assert!(look.as_ref().is_some_and(|l| l.matrix == Mat3::IDENTITY && l.hue_sat.is_none()), "the tone curve on top");
     assert!(!t.matrix_is_fallback);
-    assert_eq!(xy, lightcraft_raw::color::as_shot_white_xy(&raw));
+    assert_eq!(xy, lightwaraq_raw::color::as_shot_white_xy(&raw));
 
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "Canon EOS 7D", Default::default());
     let (_, t, look) = starting_colour_with(
@@ -851,7 +851,7 @@ fn a_black_and_white_jpeg_adds_its_tone_on_top_of_the_colour_it_gets_otherwise()
         |_, _| panic!("an accepted monochrome look keeps its tone"),
     );
     assert!(look.is_some() && t.matrix_is_fallback);
-    assert_eq!(raw.color, lightcraft_raw::ColorData::default());
+    assert_eq!(raw.color, lightwaraq_raw::ColorData::default());
 }
 
 /// Step 5: a camera outside the table whose fit fails keeps the neutral fallback.
@@ -860,7 +860,7 @@ fn a_camera_outside_the_table_keeps_the_fallback() {
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "Canon EOS 7D", Default::default());
     let (_, t, look) = starting_colour(&mut raw, &[], None, None);
     assert!(look.is_none() && t.matrix_is_fallback);
-    assert_eq!(raw.color, lightcraft_raw::ColorData::default());
+    assert_eq!(raw.color, lightwaraq_raw::ColorData::default());
     // without a model there is no table row
     let mut raw = raw_of(RawFormat::Cr2, "Canon", "", Default::default());
     raw.metadata.model = None;
@@ -873,22 +873,22 @@ fn a_camera_outside_the_table_keeps_the_fallback() {
 /// matrices of its own.
 #[test]
 fn corpus_colour_precedence() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
     for name in ["arw-sony-a7m4-14bit.arw", "cr2-canon-5d3.cr2", "nef-nikon-d5100-lossless.nef", "cr2-canon-7d.cr2", "dng-canon-5d3-16bit.dng"] {
         let Ok(bytes) = std::fs::read(dir.join(name)) else {
-            lightcraft_testkit::skip!(Corpus, "{name} absent");
+            lightwaraq_testkit::skip!(Corpus, "{name} absent");
             continue;
         };
-        let mut raw = lightcraft_raw::decode(&bytes).unwrap();
+        let mut raw = lightwaraq_raw::decode(&bytes).unwrap();
         let lens = lens_geometry(&raw.opcodes.list3);
         raw.opcodes.list3.retain(|op| !op.is_lens_correction());
-        let own = lightcraft_raw::color::has_matrix(&raw.color);
+        let own = lightwaraq_raw::color::has_matrix(&raw.color);
         let (make, model) = (raw.metadata.make.as_deref(), raw.metadata.model.as_deref().unwrap_or_default());
-        let measured = lightcraft_raw::spectral::find(make, model).is_some();
-        let covered = measured || lightcraft_raw::kelvin_presets::covers(make, model);
+        let measured = lightwaraq_raw::spectral::find(make, model).is_some();
+        let covered = measured || lightwaraq_raw::kelvin_presets::covers(make, model);
         let before = raw.color.clone();
         let (_, t, fitted) = starting_colour(&mut raw, &bytes, lens.as_ref(), None);
         let spectral = !own && fitted.is_none() && measured;
@@ -909,9 +909,9 @@ fn corpus_colour_precedence() {
         }
         // the same as the catalog decides from the probe (format and camera)
         let probe = crate::files::probe_bytes(name, &bytes).unwrap();
-        let mut p = lightcraft_catalog::Photo::new(
-            lightcraft_catalog::PhotoId(1),
-            lightcraft_catalog::Source::File { path: name.into() },
+        let mut p = lightwaraq_catalog::Photo::new(
+            lightwaraq_catalog::PhotoId(1),
+            lightwaraq_catalog::Source::File { path: name.into() },
             name,
             &probe.format,
             1,
@@ -1016,7 +1016,7 @@ fn correspondence_samples_use_only_neighbours_with_nonzero_weight() {
     let mut image = Rgb32f::new(2, 2);
     image.data.fill([f32::NAN; 3]);
     image.set(0, 0, valid);
-    let sample = |image: &Rgb32f, x, y| resample_correspondence(image, |_, _| lightcraft_geom::Point::new(x, y)).get(0, 0);
+    let sample = |image: &Rgb32f, x, y| resample_correspondence(image, |_, _| lightwaraq_geom::Point::new(x, y)).get(0, 0);
     assert_eq!(sample(&image, 0.5, 0.5), valid);
     assert!(sample(&image, 1.0, 1.0).iter().all(|v| v.is_nan()));
     for (x, y) in [(1, 0), (0, 1)] {
@@ -1026,26 +1026,26 @@ fn correspondence_samples_use_only_neighbours_with_nonzero_weight() {
     }
 }
 
-fn synthetic_profile_lens() -> lightcraft_develop::EmbeddedLens {
-    lightcraft_develop::EmbeddedLens {
-        warp: Some(lightcraft_develop::EmbeddedWarp {
+fn synthetic_profile_lens() -> lightwaraq_develop::EmbeddedLens {
+    lightwaraq_develop::EmbeddedLens {
+        warp: Some(lightwaraq_develop::EmbeddedWarp {
             planes: [[1.04, -0.24, 0.08, 0.0, 0.0, 0.0]; 3],
-            center: lightcraft_geom::Point::new(0.48, 0.53),
+            center: lightwaraq_geom::Point::new(0.48, 0.53),
             radius: 0.61,
         }),
-        source: lightcraft_develop::LensSource::Database,
+        source: lightwaraq_develop::LensSource::Database,
         ..Default::default()
     }
 }
 
-fn profile_geometry_target(sensor: &Rgb32f, lens: &lightcraft_develop::EmbeddedLens, framing: Cr3Framing) -> Rgb32f {
-    let mut warp = lightcraft_pipeline::optics::Warp::identity(sensor.width as f64, sensor.height as f64);
+fn profile_geometry_target(sensor: &Rgb32f, lens: &lightwaraq_develop::EmbeddedLens, framing: Cr3Framing) -> Rgb32f {
+    let mut warp = lightwaraq_pipeline::optics::Warp::identity(sensor.width as f64, sensor.height as f64);
     warp.lens = Some(*lens);
     warp.lens_dist = 1.0;
-    let warped = resample_correspondence(sensor, |x, y| warp.corrected_to_source(lightcraft_geom::Point::new(x, y), 1));
+    let warped = resample_correspondence(sensor, |x, y| warp.corrected_to_source(lightwaraq_geom::Point::new(x, y), 1));
     resample_correspondence(&warped, |x, y| {
         let (x, y) = framing.source(x as f32, y as f32, sensor.width, sensor.height);
-        lightcraft_geom::Point::new(f64::from(x), f64::from(y))
+        lightwaraq_geom::Point::new(f64::from(x), f64::from(y))
     })
 }
 
@@ -1073,7 +1073,7 @@ fn external_profile_geometry_aligns_lens_and_framing_before_colour() {
     let mut jpeg = expected.clone();
     jpeg.map_in_place(|p| p.map(|v| v.powf(0.7)));
     let mask = Rgb32f::new(sensor.width, sensor.height);
-    let (aligned, _) = align_profile_geometry(&sensor, &mask, &jpeg, &lens, lightcraft_geom::Orientation::Normal)
+    let (aligned, _) = align_profile_geometry(&sensor, &mask, &jpeg, &lens, lightwaraq_geom::Orientation::Normal)
         .expect("lens and bounded framing pass independent geometry gates");
     assert!(geometry_rms(&aligned, &expected) < 0.008, "the training sensor is correctly registered despite a nonlinear camera tone");
     assert!(geometry_rms(&sensor, &expected) > 0.05, "synthetic mismatch is material");
@@ -1085,11 +1085,11 @@ fn external_profile_geometry_accepts_lens_only_and_rejects_unrelated_or_already_
     let lens = synthetic_profile_lens();
     let expected = profile_geometry_target(&sensor, &lens, Cr3Framing::IDENTITY);
     let mask = Rgb32f::new(sensor.width, sensor.height);
-    let (aligned, _) = align_profile_geometry(&sensor, &mask, &expected, &lens, lightcraft_geom::Orientation::Normal)
+    let (aligned, _) = align_profile_geometry(&sensor, &mask, &expected, &lens, lightwaraq_geom::Orientation::Normal)
         .expect("lens alone aligns; no improvement over its own framing is required");
     assert!(geometry_rms(&aligned, &expected) < 0.001);
     assert!(
-        align_profile_geometry(&sensor, &mask, &sensor, &lens, lightcraft_geom::Orientation::Normal).is_none(),
+        align_profile_geometry(&sensor, &mask, &sensor, &lens, lightwaraq_geom::Orientation::Normal).is_none(),
         "already aligned original is preserved"
     );
     let mut unrelated = sensor.clone();
@@ -1097,11 +1097,11 @@ fn external_profile_geometry_accepts_lens_only_and_rejects_unrelated_or_already_
         let (x, y) = ((i % sensor.width) as f32, (i / sensor.width) as f32);
         *p = [0.35 + 0.13 * (x * 0.41 - y * 0.07).sin() + 0.1 * (x * 0.04 + y * 0.39).cos(); 3];
     }
-    assert!(align_profile_geometry(&sensor, &mask, &unrelated, &lens, lightcraft_geom::Orientation::Normal).is_none());
+    assert!(align_profile_geometry(&sensor, &mask, &unrelated, &lens, lightwaraq_geom::Orientation::Normal).is_none());
     unrelated.data.fill([0.2; 3]);
-    assert!(align_profile_geometry(&sensor, &mask, &unrelated, &lens, lightcraft_geom::Orientation::Normal).is_none());
+    assert!(align_profile_geometry(&sensor, &mask, &unrelated, &lens, lightwaraq_geom::Orientation::Normal).is_none());
     assert!(
-        align_profile_geometry(&sensor, &mask, &expected, &Default::default(), lightcraft_geom::Orientation::Normal).is_none(),
+        align_profile_geometry(&sensor, &mask, &expected, &Default::default(), lightwaraq_geom::Orientation::Normal).is_none(),
         "no geometric profile leaves the established path alone"
     );
 }
@@ -1115,8 +1115,8 @@ fn external_profile_geometry_preserves_oriented_default_crop_and_resolution() {
         let target = profile_geometry_target(&sensor, &lens, Cr3Framing::IDENTITY);
         let mask = Rgb32f::new(w, h);
         for exif in 1..=8 {
-            let orientation = lightcraft_geom::Orientation::from_exif(exif);
-            let oriented = lightcraft_pipeline::optics::reorient_lens(&lens, orientation, w as f64, h as f64);
+            let orientation = lightwaraq_geom::Orientation::from_exif(exif);
+            let oriented = lightwaraq_pipeline::optics::reorient_lens(&lens, orientation, w as f64, h as f64);
             let (aligned, _) =
                 align_profile_geometry(&sensor, &mask, &target, &oriented, orientation).expect("oriented resolved lens maps back to the sensor crop");
             assert!(geometry_rms(&aligned, &target) < 0.001, "orientation {exif}, {w}x{h}");
@@ -1126,7 +1126,7 @@ fn external_profile_geometry_preserves_oriented_default_crop_and_resolution() {
 
 /// A demosaiced CR2 with a default crop inside its active area and no colour matrix.
 fn profile_geometry_raw(scene: &Rgb32f, wb: [f32; 3]) -> RawImage {
-    use lightcraft_raw::{BlackLevel, RawData, Rect};
+    use lightwaraq_raw::{BlackLevel, RawData, Rect};
     let (w, h) = (scene.width, scene.height);
     let mut raw = raw_of(RawFormat::Cr2, "Synthetic", "Uncalibrated", Default::default());
     raw.width = w;
@@ -1144,11 +1144,11 @@ fn profile_geometry_raw(scene: &Rgb32f, wb: [f32; 3]) -> RawImage {
 
 fn profile_geometry_file(target: &Rgb32f, mut ifd: craft_tiff::IfdBuilder) -> Vec<u8> {
     use craft_tiff::{TiffWriter, Value};
-    let to_srgb = lightcraft_color::SRGB.from_xyz().mul(&REC2020.to_xyz());
+    let to_srgb = lightwaraq_color::SRGB.from_xyz().mul(&REC2020.to_xyz());
     let srgb = |v: f32| if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
     let pixels: Vec<u8> = target.data.iter().flat_map(|p| to_srgb.apply_f32(*p).map(|v| (srgb(v).clamp(0.0, 1.0) * 255.0).round() as u8)).collect();
-    let image = lightcraft_codecs::EncodeImage::new(target.width as u32, target.height as u32, 3, lightcraft_codecs::Samples::U8(&pixels));
-    let jpeg = lightcraft_codecs::encode_jpeg(&image, 98, lightcraft_codecs::ChromaSubsampling::S444, &Default::default()).unwrap();
+    let image = lightwaraq_codecs::EncodeImage::new(target.width as u32, target.height as u32, 3, lightwaraq_codecs::Samples::U8(&pixels));
+    let jpeg = lightwaraq_codecs::encode_jpeg(&image, 98, lightwaraq_codecs::ChromaSubsampling::S444, &Default::default()).unwrap();
     ifd.set(0x0201, Value::Long(vec![0]));
     ifd.set(0x0202, Value::Long(vec![jpeg.len() as u32]));
     let offset = TiffWriter::default().write(&[ifd.clone()]).unwrap().len();
@@ -1164,25 +1164,25 @@ fn profile_geometry_file(target: &Rgb32f, mut ifd: craft_tiff::IfdBuilder) -> Ve
 #[test]
 fn rejected_file_warp_cannot_reenter_as_external_geometry() {
     let mut raw = profile_geometry_raw(&profile_geometry_scene(416, 288), [1.0; 3]);
-    raw.opcodes.list3.push(lightcraft_raw::Opcode::WarpRectilinear { planes: vec![[1.0, -0.32, 0.08, 0.0, 0.0, 0.0]], center: [0.48, 1.01] });
+    raw.opcodes.list3.push(lightwaraq_raw::Opcode::WarpRectilinear { planes: vec![[1.0, -0.32, 0.08, 0.0, 0.0, 0.0]], center: [0.48, 1.01] });
     let file_geometry = lens_geometry(&raw.opcodes.list3);
     assert!(file_geometry.is_none());
     // The file's correction is resolved before the colour fit strips lens opcodes from its sensor.
     let file_lens = correspondence_correction(&raw, &[]).unwrap();
-    assert_eq!(file_lens.source, lightcraft_develop::LensSource::File);
+    assert_eq!(file_lens.source, lightwaraq_develop::LensSource::File);
     assert!(file_lens.warp.is_some());
     raw.opcodes.list3.clear();
-    let transform = lightcraft_raw::color::camera_transform(&raw, D65);
+    let transform = lightwaraq_raw::color::camera_transform(&raw, D65);
     let mut sensor = sensor_proxy(&raw, 2, 384).unwrap();
     sensor.map_in_place(|p| transform.matrix.apply_f32(p));
     let target = profile_geometry_target(&sensor, &file_lens, Cr3Framing::IDENTITY);
     let file = profile_geometry_file(&target, craft_tiff::IfdBuilder::new());
-    let samples = |correction: Option<&lightcraft_develop::EmbeddedLens>| {
+    let samples = |correction: Option<&lightwaraq_develop::EmbeddedLens>| {
         let samples = profile_samples(&raw, &file, file_geometry.as_ref(), correction).unwrap();
         (samples.colour, samples.tone)
     };
     let baseline = samples(None);
-    let database = lightcraft_develop::EmbeddedLens { source: lightcraft_develop::LensSource::Database, ..file_lens };
+    let database = lightwaraq_develop::EmbeddedLens { source: lightwaraq_develop::LensSource::Database, ..file_lens };
     assert!(samples(Some(&database)) != baseline, "this JPEG would accept the same radial proposal from a database");
     assert!(samples(Some(&file_lens)) == baseline, "a rejected file warp cannot move pooled samples");
 }
@@ -1194,17 +1194,17 @@ fn configured_lens_geometry_reaches_pool_add_after_raw_decode() {
       <lens><maker>Synthetic</maker><model>Synthetic 18mm</model><mount>T</mount><cropfactor>1.5</cropfactor>
         <calibration><distortion model="poly5" focal="18" k1="-0.24" k2="0.08" /></calibration>
       </lens></lensdatabase>"#;
-    const CHILD: &str = "LIGHTCRAFT_TEST_POOL_DECODE_GEOMETRY_CHILD";
+    const CHILD: &str = "LIGHTWARAQ_TEST_POOL_DECODE_GEOMETRY_CHILD";
     if std::env::var_os(CHILD).is_none() {
-        let dir = std::env::temp_dir().join(format!("lightcraft-pool-decode-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lightwaraq-pool-decode-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("synthetic.xml"), DB).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "camera_preview::tests::configured_lens_geometry_reaches_pool_add_after_raw_decode", "--nocapture"])
             .env(CHILD, "1")
             .env(crate::lens_profiles::ENV, &dir)
-            .env("LIGHTCRAFT_CONFIG_DIR", &dir)
-            .env("LIGHTCRAFT_CAMERA_PROFILES", &dir)
+            .env("LIGHTWARAQ_CONFIG_DIR", &dir)
+            .env("LIGHTWARAQ_CAMERA_PROFILES", &dir)
             .output()
             .unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1250,12 +1250,12 @@ fn configured_lens_geometry_reaches_pool_add_after_raw_decode() {
     exif.set(tags::LENS_MODEL, Value::Ascii("Synthetic 18mm".into()));
     ifd.set_child(tags::EXIF_IFD, exif);
     let shell = TiffWriter::default().write(&[ifd.clone()]).unwrap();
-    let raw = lightcraft_raw::decode(&shell).expect("procedural NEF decodes through the production reader");
+    let raw = lightwaraq_raw::decode(&shell).expect("procedural NEF decodes through the production reader");
     assert_eq!(raw.format, RawFormat::Nef);
     assert!(raw.opcodes.list3.is_empty());
     assert_eq!(raw.info().developed_size(), (w, h));
-    let lens = crate::lens_profiles::for_raw(&raw.info(), || lightcraft_meta::extract(&shell)).expect("configured database resolves EXIF identity");
-    let transform = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let lens = crate::lens_profiles::for_raw(&raw.info(), || lightwaraq_meta::extract(&shell)).expect("configured database resolves EXIF identity");
+    let transform = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     assert!(transform.matrix_is_fallback);
     let mut sensor = sensor_proxy(&raw, 2, 384).unwrap();
     sensor.map_in_place(|p| {
@@ -1264,7 +1264,7 @@ fn configured_lens_geometry_reaches_pool_add_after_raw_decode() {
     let mut target = profile_geometry_target(&sensor, &lens, Cr3Framing { scale: 0.95, offset: [0.006, -0.004] });
     target.map_in_place(|p| p.map(|v| v.powf(0.7)));
     let file = profile_geometry_file(&target, ifd);
-    let decoded = lightcraft_raw::decode(&file).unwrap();
+    let decoded = lightwaraq_raw::decode(&file).unwrap();
     let corrected = profile_samples(&decoded, &file, None, Some(&lens)).expect("corrected decoded NEF contributes samples");
     let plain = profile_samples(&decoded, &file, None, None).unwrap();
     assert!(corrected.colour != plain.colour && corrected.tone != plain.tone, "the distortion changes both sets of correspondences");
@@ -1284,12 +1284,12 @@ fn configured_lens_geometry_reaches_pool_add_after_raw_decode() {
 }
 
 /// Exclude unsaved external shading while keeping the resolved DNG correspondence warp.
-fn assert_external_dng_vignette_contract(raw: &RawImage, sensor: &Rgb32f, lens: &lightcraft_develop::EmbeddedLens, white: &crate::files::DngWhite) {
+fn assert_external_dng_vignette_contract(raw: &RawImage, sensor: &Rgb32f, lens: &lightwaraq_develop::EmbeddedLens, white: &crate::files::DngWhite) {
     // The JPEG shows the shading correction. Opening the RAW can use it, while exporting a DNG
     // keeps only the corrections represented by its opcodes.
     let mut vignetted = *lens;
     vignetted.vignette =
-        Some(lightcraft_develop::EmbeddedVignette { k: [0.5, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.45, 0.55), radius: 0.6 });
+        Some(lightwaraq_develop::EmbeddedVignette { k: [0.5, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.45, 0.55), radius: 0.6 });
     let mut corrected = sensor.clone();
     correct_vignetting(&mut corrected, Some(&vignetted), raw.orientation);
     let mut jpeg = profile_geometry_target(&corrected, lens, Cr3Framing { scale: 0.95, offset: [0.006, -0.004] });
@@ -1306,28 +1306,28 @@ fn assert_external_dng_vignette_contract(raw: &RawImage, sensor: &Rgb32f, lens: 
     assert_eq!(actual, expected_tags, "DNG colour fitting must exclude external vignette gains");
     let mut converted = raw.clone();
     converted.color = actual;
-    let options = lightcraft_raw::DngWriteOptions::default();
-    let saved = lightcraft_raw::write_dng(&converted, &options).unwrap();
+    let options = lightwaraq_raw::DngWriteOptions::default();
+    let saved = lightwaraq_raw::write_dng(&converted, &options).unwrap();
     converted.color = expected_tags;
-    assert_eq!(saved, lightcraft_raw::write_dng(&converted, &options).unwrap(), "saved DNG matches the warp-only colour contract");
-    assert!(lightcraft_raw::decode(&saved).unwrap().opcodes.list3.is_empty());
+    assert_eq!(saved, lightwaraq_raw::write_dng(&converted, &options).unwrap(), "saved DNG matches the warp-only colour contract");
+    assert!(lightwaraq_raw::decode(&saved).unwrap().opcodes.list3.is_empty());
 }
 
 /// A DNG's own vignette is serialized and must remain in its fit and retained opcodes.
 fn assert_file_owned_dng_vignette_contract(
     raw: &mut RawImage,
     file: &[u8],
-    lens: &lightcraft_develop::EmbeddedLens,
+    lens: &lightwaraq_develop::EmbeddedLens,
     white: &crate::files::DngWhite,
     expected_tags: &ColorData,
 ) {
     // A file's own (identity) warp must suppress the unrelated database proposal. This also
     // checks that colour fitting temporarily strips, then restores, the original opcodes.
-    raw.opcodes.list3.push(lightcraft_raw::Opcode::WarpRectilinear { planes: vec![[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]], center: [0.5, 0.5] });
-    raw.opcodes.list3.push(lightcraft_raw::Opcode::FixVignetteRadial { k: [0.3, 0.0, 0.0, 0.0, 0.0], center: [0.5, 0.5] });
+    raw.opcodes.list3.push(lightwaraq_raw::Opcode::WarpRectilinear { planes: vec![[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]], center: [0.5, 0.5] });
+    raw.opcodes.list3.push(lightwaraq_raw::Opcode::FixVignetteRadial { k: [0.3, 0.0, 0.0, 0.0, 0.0], center: [0.5, 0.5] });
     let ops = raw.opcodes.list3.clone();
     let own = crate::files::embedded_lens(&raw.info()).unwrap();
-    assert_eq!(own.source, lightcraft_develop::LensSource::File);
+    assert_eq!(own.source, lightwaraq_develop::LensSource::File);
     assert!(own.vignette.is_some(), "file-owned shading must remain part of the DNG fit and opcodes");
     assert_ne!(own, *lens);
     let mut opened = raw.clone();
@@ -1349,19 +1349,19 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
       <lens><maker>Synthetic</maker><model>Synthetic 18mm</model><mount>T</mount><cropfactor>1.5</cropfactor>
         <calibration><distortion model="poly5" focal="18" k1="-0.24" k2="0.08" /></calibration>
       </lens></lensdatabase>"#;
-    const CHILD: &str = "LIGHTCRAFT_TEST_COLOUR_TAG_LOOKUP_CHILD";
+    const CHILD: &str = "LIGHTWARAQ_TEST_COLOUR_TAG_LOOKUP_CHILD";
     if std::env::var_os(CHILD).is_none() {
         // Set the database only for a fresh process: no mutation of the test runner's environment
         // or races with other tests initializing the process-wide lens database.
-        let dir = std::env::temp_dir().join(format!("lightcraft-colour-tags-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lightwaraq-colour-tags-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("synthetic.xml"), DB).unwrap();
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "camera_preview::tests::external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop", "--nocapture"])
             .env(CHILD, "1")
             .env(crate::lens_profiles::ENV, &dir)
-            .env("LIGHTCRAFT_CONFIG_DIR", &dir)
-            .env("LIGHTCRAFT_CAMERA_PROFILES", &dir)
+            .env("LIGHTWARAQ_CONFIG_DIR", &dir)
+            .env("LIGHTWARAQ_CAMERA_PROFILES", &dir)
             .output()
             .unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1374,13 +1374,13 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
         return;
     }
     let mut raw = profile_geometry_raw(&profile_geometry_scene(416, 288), [1.0; 3]);
-    let transform = lightcraft_raw::color::camera_transform(&raw, D65);
+    let transform = lightwaraq_raw::color::camera_transform(&raw, D65);
     assert!(transform.matrix_is_fallback);
     let mut sensor = sensor_proxy(&raw, 2, 384).unwrap();
     assert_eq!((sensor.width, sensor.height), (384, 256));
     sensor.map_in_place(|p| transform.matrix.apply_f32(p));
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
-    let metadata = lightcraft_meta::Metadata {
+    let db = lightwaraq_lensdb::LensDb::parse(DB).unwrap();
+    let metadata = lightwaraq_meta::Metadata {
         make: Some("Synthetic".into()),
         model: Some("Uncalibrated".into()),
         lens_model: Some("Synthetic 18mm".into()),
@@ -1408,7 +1408,7 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
     assert_eq!(bits(&baseline.0), bits(&proposed.0), "CR3 sensor keeps Main framing");
     assert_eq!(bits(&baseline.1), bits(&proposed.1), "CR3 reference is unchanged");
     assert_eq!(baseline.2, proposed.2, "CR3 clipping is unchanged");
-    let cr3_samples = |correction: Option<&lightcraft_develop::EmbeddedLens>| {
+    let cr3_samples = |correction: Option<&lightwaraq_develop::EmbeddedLens>| {
         let samples = profile_samples(&cr3, &file, None, correction).expect("CR3 colour and tone samples");
         (samples.colour, samples.tone)
     };
@@ -1434,10 +1434,10 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
     let (_, t, look) = starting_colour(&mut opened, &file, None, Some(&lens));
     assert!(look.is_some(), "the synthetic corrected preview supplies a camera look");
     let scale = crate::files::WbScaleOf::new(raw.format, &raw.color, raw.wb_multipliers, &raw.metadata);
-    let white = scale.dng_white(&raw.color, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let white = scale.dng_white(&raw.color, lightwaraq_raw::color::as_shot_white_xy(&raw));
     let expected_tags = dng_colour(&raw.color, &white, &t, look.as_ref()).unwrap();
-    assert_eq!(lightcraft_meta::extract(&file).focal_length, Some(18.0));
-    assert_eq!(crate::lens_profiles::for_raw(&raw.info(), || lightcraft_meta::extract(&file)), Some(lens));
+    assert_eq!(lightwaraq_meta::extract(&file).focal_length, Some(18.0));
+    assert_eq!(crate::lens_profiles::for_raw(&raw.info(), || lightwaraq_meta::extract(&file)), Some(lens));
     let tags = starting_colour_tags(&mut raw.clone(), &file).unwrap();
     assert_eq!(tags, expected_tags, "production DNG tags resolve the database geometry too");
     let mut converted = raw.clone();
@@ -1455,7 +1455,7 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
     let path = std::path::PathBuf::from(std::env::var_os(crate::lens_profiles::ENV).unwrap()).join("synthetic.xml");
     std::fs::write(path, vignetted_db).unwrap();
     crate::lens_profiles::reload();
-    let resolved = crate::lens_profiles::for_raw(&cr3.info(), || lightcraft_meta::extract(&file)).unwrap();
+    let resolved = crate::lens_profiles::for_raw(&cr3.info(), || lightwaraq_meta::extract(&file)).unwrap();
     assert!(resolved.warp.is_some() && resolved.vignette.is_some(), "fixture resolves both corrections");
     let mut main_lens = resolved;
     main_lens.warp = None;
@@ -1463,7 +1463,7 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
     let actual_proxy = proxies(&cr3, &file, &transform, PROXY, 0.0, None, Some(&resolved)).unwrap();
     assert_eq!(bits(&main_proxy.0), bits(&actual_proxy.0), "CR3 keeps Main's vignetting and framing, ignoring the new radial proposal");
     let (mut unshaded, reference, clipped, framing) = super::proxy::framed_proxies(&cr3, &file, &transform, PROXY, 0.0, None, None).unwrap();
-    let frame = ProxyFrame { orientation: lightcraft_geom::Orientation::Normal, framing };
+    let frame = ProxyFrame { orientation: lightwaraq_geom::Orientation::Normal, framing };
     let vignette = resolved.vignette.as_ref().unwrap();
     let share = camera_vignetting_amount(&unshaded, &reference, &clipped, vignette, frame);
     let gains = vignetting_gains(&unshaded, vignette, frame);
@@ -1487,7 +1487,7 @@ fn external_profile_geometry_reaches_file_and_pooled_pairs_in_the_default_crop()
 fn correspondence_mask_keeps_every_contributing_clipped_sample_and_invalid_border() {
     let mut mask = Rgb32f::new(8, 6);
     mask.data[2 * 8 + 3] = [1.0; 3];
-    let result = resample_correspondence(&mask, |x, y| lightcraft_geom::Point::new(x + 0.75, y + 0.5));
+    let result = resample_correspondence(&mask, |x, y| lightwaraq_geom::Point::new(x + 0.75, y + 0.5));
     assert!(result.data[8 + 2][0] > 0.0 && result.data[8 + 3][0] > 0.0);
     assert!(result.data[2 * 8 + 2][0] > 0.0 && result.data[2 * 8 + 3][0] > 0.0);
     assert_eq!(result.data[0][0], 0.0);
@@ -1501,25 +1501,25 @@ fn correspondence_mask_keeps_every_contributing_clipped_sample_and_invalid_borde
 /// download or an unfinished codec cannot make this test claim a successful RAW calibration.
 #[test]
 fn corpus_cr3_gets_a_framing_aligned_camera_look() {
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/cr3-canon-r100-raw.cr3");
     let Ok(bytes) = std::fs::read(&path) else {
-        lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
         return;
     };
-    let raw = match lightcraft_raw::decode(&bytes) {
+    let raw = match lightwaraq_raw::decode(&bytes) {
         Ok(raw) => raw,
-        Err(lightcraft_raw::RawError::Unsupported(why)) => {
-            lightcraft_testkit::skip!(Feature, "CR3 sensor decoder: {why}");
+        Err(lightwaraq_raw::RawError::Unsupported(why)) => {
+            lightwaraq_testkit::skip!(Feature, "CR3 sensor decoder: {why}");
             return;
         }
         Err(error) => panic!("CR3 corpus failed to decode: {error}"),
     };
     assert_eq!(raw.format, RawFormat::Cr3);
     assert_eq!(raw.info().developed_size(), (6000, 4000));
-    let transform = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let transform = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     let look = fit_preview(&raw, &bytes, &transform, None, None).0;
     eprintln!("R100 guarded colour fit accepted: {}", look.is_some());
     assert!(look.is_some(), "this R100 corpus photo has enough matching colour after camera-framing alignment");
@@ -1533,7 +1533,7 @@ fn corpus_cr3_gets_a_framing_aligned_camera_look() {
 /// and passes the acceptance gates with it: the fitted look keeps the profile's matrix and table, which the
 /// photo's own fit (the fallback when a profile is rejected) would not.
 fn corpus_uses_the_bundled_profile(file: &str, model: &str) {
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw")
@@ -1541,7 +1541,7 @@ fn corpus_uses_the_bundled_profile(file: &str, model: &str) {
     let bytes = match std::fs::read(&path) {
         Ok(bytes) => bytes,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+            lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
             return;
         }
         Err(e) => panic!("{}: {e}", path.display()),
@@ -1550,13 +1550,13 @@ fn corpus_uses_the_bundled_profile(file: &str, model: &str) {
     let bundled: crate::camera_profiles::CameraProfile = serde_json::from_str(json).unwrap();
     let used = crate::camera_profiles::get(model).expect("a profile for the model");
     assert_eq!(*used, bundled, "a local {model} profile overrides the built-in one; remove it to run this test");
-    let mut raw = lightcraft_raw::decode(&bytes).unwrap();
+    let mut raw = lightwaraq_raw::decode(&bytes).unwrap();
     assert_eq!(raw.metadata.model.as_deref(), Some(model));
     // as the app does (`files.rs`): the camera's own lens warp pairs the sensor with its JPEG (Nikon's in-file
     // distortion for the Z 6II and Z 8), and the lens corrections leave the opcodes before the proxy is binned
     let lens = lens_geometry(&raw.opcodes.list3);
     raw.opcodes.list3.retain(|op| !op.is_lens_correction());
-    let transform = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let transform = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     let look = fit_preview(&raw, &bytes, &transform, lens.as_ref(), None).0.expect("fit accepted");
     let expected = bundled.matrix().mul(&transform.matrix.inverse().unwrap());
     for (row, want) in look.matrix.0.iter().zip(expected.0) {
@@ -1593,12 +1593,12 @@ fn corpus_z8_uses_the_bundled_profile() {
 /// balance is relative to the as-shot look.
 #[test]
 fn corpus_nef_gets_a_camera_look() {
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/nef-nikon-d7500-lossless14.nef");
     let Ok(bytes) = std::fs::read(&path) else {
-        lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
         return;
     };
     let (_, info) = crate::files::load_bytes(&bytes, 400).unwrap();
@@ -1610,7 +1610,7 @@ fn corpus_nef_gets_a_camera_look() {
 /// ARW2 all get a look fitted to their own JPEG, not the neutral fallback.
 #[test]
 fn corpus_a7cr_codings_get_a_camera_look() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
@@ -1618,7 +1618,7 @@ fn corpus_a7cr_codings_get_a_camera_look() {
         let bytes = match std::fs::read(dir.join(name)) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                lightcraft_testkit::skip!(Corpus, "{name} absent");
+                lightwaraq_testkit::skip!(Corpus, "{name} absent");
                 continue;
             }
             Err(e) => panic!("{name}: {e}"),
@@ -1634,12 +1634,12 @@ fn corpus_a7cr_codings_get_a_camera_look() {
 /// while the embedded JPEG shows the whole sensor; the look is still fitted, against the matching part of it.
 #[test]
 fn corpus_rw2_with_an_in_camera_crop_gets_a_camera_look() {
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/rw2-panasonic-fz1000m2-4x3.rw2");
     let Ok(bytes) = std::fs::read(&path) else {
-        lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
         return;
     };
     let (img, info) = crate::files::load_bytes(&bytes, 400).unwrap();
@@ -1653,12 +1653,12 @@ fn corpus_rw2_with_an_in_camera_crop_gets_a_camera_look() {
 /// (held-out RMS 0.113): it used to open grey with the neutral fallback.
 #[test]
 fn corpus_arw_with_a_lens_corrected_preview_gets_a_camera_look() {
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/arw-sony-a7rm2-12bit-uncompressed.arw");
     let Ok(bytes) = std::fs::read(&path) else {
-        lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
         return;
     };
     let (_, info) = crate::files::load_bytes(&bytes, 400).unwrap();
@@ -1670,7 +1670,7 @@ fn corpus_arw_with_a_lens_corrected_preview_gets_a_camera_look() {
 /// table and its tone curve; without a look, those of the camera transform.
 #[test]
 fn dng_colour_renders_like_the_raws_starting_colour() {
-    use lightcraft_raw::color::{as_shot_white_of, camera_transform_of};
+    use lightwaraq_raw::color::{as_shot_white_of, camera_transform_of};
     let t = camera_transform_of(&ColorData::default(), Xy::new(0.36, 0.37));
     assert!(t.wb.iter().any(|w| (w - 1.0).abs() > 0.1), "a white balance to keep: {:?}", t.wb);
     let look = dro_test_look(&std::array::from_fn(|i| 0.005 * 1.2f32.powi(i as i32)), &|x| 0.95 * x / (x + 0.1));
@@ -1708,7 +1708,7 @@ fn dng_colour_renders_like_the_raws_starting_colour() {
 #[test]
 fn dng_colour_declares_the_white_balance_the_source_shows() {
     use crate::files::DngWhite;
-    use lightcraft_raw::color::{as_shot_white_of, camera_transform_of, wb_multipliers};
+    use lightwaraq_raw::color::{as_shot_white_of, camera_transform_of, wb_multipliers};
     let tags = ColorData::default();
     let as_shot = [2.5039f32, 1.0, 1.5078];
     let t = camera_transform_of(&tags, as_shot_white_of(&tags, Some(as_shot)));
@@ -1727,17 +1727,17 @@ fn dng_colour_declares_the_white_balance_the_source_shows() {
         }
     };
     // a white the source's scale shows (Sony's presets, the relative scale's 6500 K / 0)
-    for xy in [lightcraft_color::cct::temp_tint_to_xy(5600.0, 3.0), lightcraft_color::cct::temp_tint_to_xy(6500.0, 0.0)] {
+    for xy in [lightwaraq_color::cct::temp_tint_to_xy(5600.0, 3.0), lightwaraq_color::cct::temp_tint_to_xy(6500.0, 0.0)] {
         let dng = dng_colour(&tags, &DngWhite::At(xy), &t, Some(&look)).unwrap();
         let back = as_shot_white_of(&dng, None);
         assert!((back.x - xy.x).abs() < 1e-6 && (back.y - xy.y).abs() < 1e-6, "as shot {back:?}, shown {xy:?}");
         renders_as_shot(&dng);
     }
     // a camera with measured matrices (the ILCE-7M3): every white read through them, as for the source
-    let camera = lightcraft_raw::spectral::find(Some("SONY"), "ILCE-7M3").expect("a covered camera");
+    let camera = lightwaraq_raw::spectral::find(Some("SONY"), "ILCE-7M3").expect("a covered camera");
     let mut model = tags.clone();
     assert!(camera.fill(&mut model));
-    let shown = lightcraft_raw::spectral::as_shot_white_through(camera, &tags, Some(as_shot)).unwrap();
+    let shown = lightwaraq_raw::spectral::as_shot_white_through(camera, &tags, Some(as_shot)).unwrap();
     let dng = dng_colour(&tags, &DngWhite::Matrices(Box::new(model.clone())), &t, Some(&look)).unwrap();
     let back = as_shot_white_of(&dng, None);
     assert!((back.x - shown.x).abs() < 1e-5 && (back.y - shown.y).abs() < 1e-5, "as shot {back:?}, shown {shown:?}");
@@ -1753,7 +1753,7 @@ fn dng_colour_declares_the_white_balance_the_source_shows() {
 /// it from the multipliers again leaves the merged DNG rendering as the tags do.
 #[test]
 fn a_merges_white_balance_from_the_multipliers_is_the_one_the_starting_colour_tags_have() {
-    use lightcraft_raw::color::{as_shot_white_of, camera_transform_of};
+    use lightwaraq_raw::color::{as_shot_white_of, camera_transform_of};
     for (model, multipliers) in [("Canon EOS 6D Mark II", [2.0, 1.0, 1.5]), ("Canon EOS 600D", [1.9, 1.0, 1.7])] {
         let mut raw = raw_of(RawFormat::Cr2, "Canon", model, Default::default());
         raw.wb_multipliers = Some(multipliers);
@@ -1764,9 +1764,9 @@ fn a_merges_white_balance_from_the_multipliers_is_the_one_the_starting_colour_ta
         for i in 0..3 {
             assert!((neutral[i] * multipliers[i] as f64 - scale).abs() < 1e-3, "{model}: {neutral:?} vs 1 / {multipliers:?}");
         }
-        let mut merged = lightcraft_merge::FrameColor::Camera(Box::new(tags.clone()));
+        let mut merged = lightwaraq_merge::FrameColor::Camera(Box::new(tags.clone()));
         merged.set_as_shot_multipliers(multipliers);
-        let lightcraft_merge::FrameColor::Camera(merged) = merged else { panic!("camera colour") };
+        let lightwaraq_merge::FrameColor::Camera(merged) = merged else { panic!("camera colour") };
         let (a, b) = (camera_transform_of(&tags, as_shot_white_of(&tags, None)), camera_transform_of(&merged, as_shot_white_of(&merged, None)));
         for i in 0..3 {
             assert!((a.wb[i] - b.wb[i]).abs() < 1e-4 * a.wb[i], "{model}: {:?} vs {:?}", a.wb, b.wb);
@@ -1939,7 +1939,7 @@ fn the_lowered_curve_stays_below_the_fitted_one_past_its_last_knot() {
 /// JPEGs. The ILCE-7M3 sample (DRO off) keeps its own fit.
 #[test]
 fn corpus_arw_with_dro_is_lowered_to_the_dro_off_tone() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
@@ -1953,15 +1953,15 @@ fn corpus_arw_with_dro_is_lowered_to_the_dro_off_tone() {
         let bytes = match std::fs::read(&path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+                lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
                 continue;
             }
             Err(e) => panic!("{}: {e}", path.display()),
         };
-        assert_eq!(lightcraft_raw::embedded_preview_dynamic_range_optimized(&bytes), Some(dro), "{name}");
-        let mut raw = lightcraft_raw::decode(&bytes).unwrap();
+        assert_eq!(lightwaraq_raw::embedded_preview_dynamic_range_optimized(&bytes), Some(dro), "{name}");
+        let mut raw = lightwaraq_raw::decode(&bytes).unwrap();
         raw.opcodes.list3.retain(|op| !op.is_lens_correction());
-        let transform = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+        let transform = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
         let look = fit_preview(&raw, &bytes, &transform, None, None).0.expect("a camera look");
         // the look fitted to the JPEG, as before this change
         let (sensor, reference, clipped) = proxies(&raw, &bytes, &transform, PROXY, 0.0, None, None).unwrap();
@@ -2034,7 +2034,7 @@ fn fits_a_slightly_misaligned_camera_jpeg_away_from_edges() {
 /// corpus files.
 #[test]
 fn corpus_raf_colour_and_white_balance() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
@@ -2060,12 +2060,12 @@ fn corpus_raf_colour_and_white_balance() {
 }
 
 /// Sony ARWs without measured matrices read Kelvin from their white-balance presets
-/// (`lightcraft_raw::kelvin_presets`): the ILCE-3500 sample was shot at 5600 K on the camera's Kelvin setting and
+/// (`lightwaraq_raw::kelvin_presets`): the ILCE-3500 sample was shot at 5600 K on the camera's Kelvin setting and
 /// the ILCE-7S sample on its Shade preset (7500 K on Sony's scale); the SLT-A33's Auto white is within 20 K of its
 /// Daylight preset. Header and decode agree. Skips cleanly without these CC0 corpus files.
 #[test]
 fn corpus_arw_white_balance_in_kelvin_through_the_presets() {
-    let dir = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let dir = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw");
@@ -2079,8 +2079,8 @@ fn corpus_arw_white_balance_in_kelvin_through_the_presets() {
         assert_eq!(header.as_shot_wb, Some((info.as_shot_temp, info.as_shot_tint)), "{name}");
         assert!(info.raw && !info.relative_wb && info.legacy_relative_wb, "{name}: {info:?}");
         assert!((info.as_shot_temp - kelvin).abs() <= 20.0 && info.as_shot_tint.abs() <= 2.0, "{name}: {} {}", info.as_shot_temp, info.as_shot_tint);
-        let camera = format!("SONY {}", lightcraft_meta::extract(&bytes).model.unwrap_or_default());
-        assert!(!lightcraft_catalog::relative_wb_camera("ARW", &camera), "{camera}");
+        let camera = format!("SONY {}", lightwaraq_meta::extract(&bytes).model.unwrap_or_default());
+        assert!(!lightwaraq_catalog::relative_wb_camera("ARW", &camera), "{camera}");
     }
 }
 
@@ -2388,7 +2388,7 @@ fn a_near_black_scene_gets_tone_without_learning_colour() {
         |_, _| (None, false),
         |_, _| None,
         |raw, t| {
-            assert!(!t.matrix_is_fallback && lightcraft_raw::color::has_matrix(&raw.color));
+            assert!(!t.matrix_is_fallback && lightwaraq_raw::color::has_matrix(&raw.color));
             fit_dark_tone(&sensor, &reference, &vec![false; sensor.data.len()])
         },
     );
@@ -2605,7 +2605,7 @@ fn grey_raw_with_jpeg(
     scene: impl Fn(usize, usize) -> f32,
     tint: [f32; 3],
 ) -> (RawImage, Vec<u8>) {
-    use lightcraft_raw::{BlackLevel, ColorData, OpcodeLists, Orientation, RawData, Rect};
+    use lightwaraq_raw::{BlackLevel, ColorData, OpcodeLists, Orientation, RawData, Rect};
     let raw = RawImage {
         format: RawFormat::Arw,
         width: w,
@@ -2624,7 +2624,7 @@ fn grey_raw_with_jpeg(
         linearized: true,
         pixel_aspect: 1.0,
         opcodes: OpcodeLists::default(),
-        metadata: lightcraft_meta::Metadata { make: Some("SONY".into()), model: Some("ILCE-7M4".into()), ..Default::default() },
+        metadata: lightwaraq_meta::Metadata { make: Some("SONY".into()), model: Some("ILCE-7M4".into()), ..Default::default() },
         lens_metadata: Default::default(),
     };
     let srgb = |v: f32| if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
@@ -2634,8 +2634,8 @@ fn grey_raw_with_jpeg(
             tint.map(|t| (srgb(v * t).clamp(0.0, 1.0) * 255.0).round() as u8)
         })
         .collect();
-    let image = lightcraft_codecs::EncodeImage::new(w as u32, h as u32, 3, lightcraft_codecs::Samples::U8(&pixels));
-    let jpeg = lightcraft_codecs::encode_jpeg(&image, 95, lightcraft_codecs::ChromaSubsampling::S444, &Default::default()).unwrap();
+    let image = lightwaraq_codecs::EncodeImage::new(w as u32, h as u32, 3, lightwaraq_codecs::Samples::U8(&pixels));
+    let jpeg = lightwaraq_codecs::encode_jpeg(&image, 95, lightwaraq_codecs::ChromaSubsampling::S444, &Default::default()).unwrap();
     // II*, IFD0 at 8 with JPEGInterchangeFormat (0x201) and its length (0x202), the JPEG after it
     let mut tiff = b"II*\0\x08\0\0\0\x02\0".to_vec();
     for (tag, value) in [(0x0201u16, 38u32), (0x0202, jpeg.len() as u32)] {
@@ -2658,7 +2658,7 @@ fn monochrome_look_reads_the_files_black_and_white_jpeg() {
     let level = |x: usize, y: usize| 0.01 + 0.5 * (x as f32 / w as f32) * (0.3 + 0.7 * y as f32 / h as f32);
     let (raw, grey) = grey_raw_with_jpeg((w, h), level, level, [1.0; 3]);
     assert!(crate::camera_profiles::get("ILCE-7M4").is_some());
-    let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     let look = monochrome_look(&raw, &grey, &t, None, None).expect("a tone curve from the black-and-white JPEG");
     assert!(look.matrix == Mat3::IDENTITY && look.hue_sat.is_none(), "on the transform's colour");
     let curve = ToneMap::camera(&look.tone, 0.0, 0.0, 0.0);
@@ -2673,16 +2673,16 @@ fn monochrome_look_reads_the_files_black_and_white_jpeg() {
 /// then applies it twice (X-S10 RAFs up to 0.3 EV brighter than their camera JPEGs).
 #[test]
 fn the_look_is_fitted_on_the_vignetting_corrected_sensor() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette};
     let (w, h) = (192usize, 128usize);
-    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let gain = |x: usize, y: usize| {
-        let point = lightcraft_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+        let point = lightwaraq_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
     };
     let scene = |x: usize, y: usize| 0.01 + 0.5 * (x as f32 / w as f32) * (0.3 + 0.7 * y as f32 / h as f32);
     let (raw, bytes) = grey_raw_with_jpeg((w, h), |x, y| scene(x, y) / gain(x, y), scene, [1.0; 3]);
-    let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     let lens = EmbeddedLens { vignette: Some(vignette), ..Default::default() };
     let camera = 1.0 - (-0.75f32).exp();
     let at_quarter = |embedded: Option<&EmbeddedLens>| {
@@ -2698,12 +2698,12 @@ fn the_look_is_fitted_on_the_vignetting_corrected_sensor() {
 /// tinted camera JPEG of the vignetted sensor takes the colour path, not the black-and-white one.
 #[test]
 fn the_colour_look_is_fitted_on_the_vignetting_corrected_sensor() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette};
     let (w, h) = (192usize, 128usize);
-    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let gain = |x: usize, y: usize| {
-        let point = lightcraft_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+        let point = lightwaraq_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
     };
     let scene = |x: usize, y: usize| 0.01 + 0.5 * (x as f32 / w as f32) * (0.3 + 0.7 * y as f32 / h as f32);
     let (raw, bytes) = grey_raw_with_jpeg((w, h), |x, y| scene(x, y) / gain(x, y), scene, [1.0, 0.9, 0.8]);
@@ -2724,18 +2724,18 @@ fn the_colour_look_is_fitted_on_the_vignetting_corrected_sensor() {
 /// darker and orange). A camera that corrected its JPEG fully gets the whole correction, as with the file's own data.
 #[test]
 fn a_lens_database_vignetting_reaches_the_fit_as_far_as_the_camera_jpeg_shows_it() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette, LensSource};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette, LensSource};
     let (w, h) = (192usize, 128usize);
-    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let gain = |x: usize, y: usize| {
-        let point = lightcraft_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+        let point = lightwaraq_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
     };
     let scene = |x: usize, y: usize| 0.01 + 0.5 * (x as f32 / w as f32) * (0.3 + 0.7 * y as f32 / h as f32);
     let database = EmbeddedLens { vignette: Some(vignette), source: LensSource::Database, ..Default::default() };
     let camera = 1.0 - (-0.75f32).exp();
     let at_quarter = |raw: &RawImage, bytes: &[u8], embedded: Option<&EmbeddedLens>| {
-        let t = lightcraft_raw::color::camera_transform(raw, lightcraft_raw::color::as_shot_white_xy(raw));
+        let t = lightwaraq_raw::color::camera_transform(raw, lightwaraq_raw::color::as_shot_white_xy(raw));
         let look = monochrome_look(raw, bytes, &t, None, embedded).expect("a tone curve");
         ToneMap::camera(&look.tone, 0.0, 0.0, 0.0).apply(0.25)
     };
@@ -2774,13 +2774,13 @@ fn a_lens_database_vignetting_reaches_the_fit_as_far_as_the_camera_jpeg_shows_it
 /// vignetted sensor, corrected, gives the proxy of the same sensor without vignetting.
 #[test]
 fn the_vignetting_correction_is_applied_before_the_lens_warp() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette};
     // twice the 384 px proxy edge: the demosaiced proxy of this linear raw is then the size a warp needs (bins of 2)
     let (w, h) = (768usize, 512usize);
-    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let gain = |x: usize, y: usize| {
-        let point = lightcraft_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+        let point = lightwaraq_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
     };
     // a texture for the warped candidate to line up with: the JPEG shows the sensor's centre zoomed by 1 / 0.8
     let texture = |x: f64, y: f64| 0.2 * (1.0 + 0.3 * ((x / 48.0).floor() + (y / 48.0).floor()).rem_euclid(2.0)) as f32;
@@ -2790,7 +2790,7 @@ fn the_vignetting_correction_is_applied_before_the_lens_warp() {
     let sensor_proxy = |vignetted: bool, embedded: Option<&EmbeddedLens>| {
         let sensor = |x: usize, y: usize| texture(x as f64, y as f64) / if vignetted { gain(x, y) } else { 1.0 };
         let (raw, bytes) = grey_raw_with_jpeg((w, h), sensor, jpeg, [1.0; 3]);
-        let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+        let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
         let (plain, _, _) = proxies(&raw, &bytes, &t, PROXY, 0.0, None, embedded).unwrap();
         let (sensor, _, _) = proxies(&raw, &bytes, &t, PROXY, 0.0, Some(&warp), embedded).unwrap();
         assert!(sensor.data.iter().zip(&plain.data).any(|(a, b)| a != b), "the warped candidate is chosen");
@@ -2846,7 +2846,7 @@ fn a_black_and_white_jpeg_gives_a_tone_curve_only_when_clearly_better() {
 #[test]
 fn corpus_arw6_full_frame_gets_a_camera_look() {
     const { assert!(FIT_PREVIEW_MAX_PIXELS >= 100_000_000) };
-    let path = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let path = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/arw6-sony-ilce7rm6-ff-land-c.arw");
@@ -2959,19 +2959,19 @@ fn dng_tone_fit_trains_on_dark_pixels() {
 /// The embedded vignetting correction reaches the sensor proxy as the pipeline applies it to the render.
 #[test]
 fn dng_sensor_proxy_gets_the_embedded_vignetting_correction() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette};
     let lens = EmbeddedLens {
-        vignette: Some(EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 }),
+        vignette: Some(EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 }),
         ..Default::default()
     };
     let mut proxy = Rgb32f::new(96, 64);
     proxy.data.fill([0.2; 3]);
-    correct_vignetting(&mut proxy, Some(&lens), lightcraft_geom::Orientation::Normal);
+    correct_vignetting(&mut proxy, Some(&lens), lightwaraq_geom::Orientation::Normal);
     let (centre, corner) = (proxy.data[32 * 96 + 48][1] / 0.2, proxy.data[0][1] / 0.2);
     assert!((centre - 1.0).abs() < 0.01 && (1.9..2.0).contains(&corner), "centre {centre}, corner {corner}");
     let mut plain = Rgb32f::new(96, 64);
     plain.data.fill([0.2; 3]);
-    correct_vignetting(&mut plain, None, lightcraft_geom::Orientation::Normal);
+    correct_vignetting(&mut plain, None, lightwaraq_geom::Orientation::Normal);
     assert!(plain.data.iter().all(|p| *p == [0.2; 3]));
 }
 
@@ -2979,10 +2979,10 @@ fn dng_sensor_proxy_gets_the_embedded_vignetting_correction() {
 /// full-resolution corrections applied once rather than silently losing the tone fit.
 #[test]
 fn dng_sensor_proxy_applies_lens_opcodes_before_downsampling() {
-    use lightcraft_raw::Opcode;
+    use lightwaraq_raw::Opcode;
     let bytes = crate::tests_xmp::synthetic_dng_with(None, Default::default());
-    let mut raw = lightcraft_raw::decode(&bytes).unwrap();
-    raw.data = lightcraft_raw::RawData::U16(vec![4000; raw.width * raw.height]);
+    let mut raw = lightwaraq_raw::decode(&bytes).unwrap();
+    raw.data = lightwaraq_raw::RawData::U16(vec![4000; raw.width * raw.height]);
     raw.opcodes.list3 = vec![Opcode::FixVignetteRadial { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: [0.5, 0.5] }];
     assert!(raw.develop_binned(2, SENSOR_CLIP).unwrap().is_none());
     let proxy = sensor_proxy(&raw, 2, 32).expect("a corrected CFA proxy even when binning is unavailable");
@@ -2990,7 +2990,7 @@ fn dng_sensor_proxy_applies_lens_opcodes_before_downsampling() {
     let center = proxy.data[12 * 32 + 16][1];
     let corner = proxy.data[0][1];
     assert!((1.8..2.1).contains(&(corner / center)), "one vignetting gain, not zero or two: {corner} / {center}");
-    let full = raw.develop(lightcraft_raw::Method::Bilinear).unwrap();
+    let full = raw.develop(lightwaraq_raw::Method::Bilinear).unwrap();
     assert_eq!(proxy.data, full.data, "the same opcode interpretation as raw development");
     let small = sensor_proxy(&raw, 2, 16).unwrap();
     assert_eq!(small.data, fit(&full, 16, 16, Filter::Box).data, "correct first, then reduce");
@@ -3000,12 +3000,12 @@ fn dng_sensor_proxy_applies_lens_opcodes_before_downsampling() {
 /// identity, with or without a look table; and no other raw format.
 #[test]
 fn dng_tone_gates_follow_the_files_own_tags() {
-    use lightcraft_raw::profile::{HsvTable, ToneCurve};
+    use lightwaraq_raw::profile::{HsvTable, ToneCurve};
     let own = Mat3([[0.6, -0.1, -0.05], [-0.4, 1.3, 0.1], [-0.1, 0.2, 0.7]]);
-    let color = lightcraft_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(own), None], ..Default::default() };
-    let eligible = |format: RawFormat, color: lightcraft_raw::ColorData| {
+    let color = lightwaraq_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(own), None], ..Default::default() };
+    let eligible = |format: RawFormat, color: lightwaraq_raw::ColorData| {
         let raw = raw_of(format, "Make", "Model", color);
-        let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+        let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
         dng_tone_eligible(&raw, &t)
     };
     assert!(eligible(RawFormat::Dng, color.clone()));
@@ -3027,12 +3027,12 @@ fn dng_tone_gates_follow_the_files_own_tags() {
 /// The file's own vignetting data still reaches it whole.
 #[test]
 fn dng_tone_fit_takes_a_lens_database_vignetting_as_far_as_the_camera_jpeg_shows_it() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedVignette, LensSource};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedVignette, LensSource};
     let (w, h) = (384usize, 256usize);
-    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    let vignette = EmbeddedVignette { k: [1.0, 0.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let gain = |x: usize, y: usize| {
-        let point = lightcraft_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+        let point = lightwaraq_geom::Point::new(x as f64 + 0.5, y as f64 + 0.5);
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
     };
     // a gradient with blocks of texture, so the preview shows the same picture (`structure_agrees`)
     let texture = |x: usize, y: usize| ((x / 6).wrapping_mul(2_654_435_761) ^ (y / 6).wrapping_mul(40_503)) % 7;
@@ -3045,8 +3045,8 @@ fn dng_tone_fit_takes_a_lens_database_vignetting_as_far_as_the_camera_jpeg_shows
         raw.format = RawFormat::Dng;
         // a camera whose RGB is linear sRGB (XYZ to sRGB under D65): the grey sensor stays grey
         let xyz_to_camera = Mat3([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]]);
-        raw.color = lightcraft_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(xyz_to_camera), None], ..Default::default() };
-        let t = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+        raw.color = lightwaraq_raw::ColorData { illuminant: [21, 0], color_matrix: [Some(xyz_to_camera), None], ..Default::default() };
+        let t = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
         assert!(dng_tone_eligible(&raw, &t), "a DNG whose tone the fit defines");
         let look = fit_dng_tone(&raw, &bytes, &t, embedded).expect("a DNG tone fit");
         ToneMap::camera(&look.tone, 0.0, 0.0, 0.0).apply(0.25)
@@ -3082,7 +3082,7 @@ fn a_photo_no_look_fits_keeps_its_camera_profiles_colour() {
     // too dark for any look, no tone either: the profile's colour, the default raw tone curve
     let look = with_profile_colour(None, Some(colour.clone()), None, |_| None).expect("the profile's colour");
     assert_eq!((look.matrix, look.hue_sat.is_some()), (colour.0, true));
-    assert_eq!(look.tone, lightcraft_pipeline::tone::default_raw_camera_tone().unwrap());
+    assert_eq!(look.tone, lightwaraq_pipeline::tone::default_raw_camera_tone().unwrap());
     // the JPEG's tone curve when it has one
     let toned = dro_test_look(&std::array::from_fn(|i| 0.01 + i as f32 * 0.01), &|x| 0.9 * x);
     let look = with_profile_colour(None, Some(colour.clone()), None, |c| Some(CameraLook { matrix: c.0, ..toned.clone() })).unwrap();
@@ -3423,14 +3423,14 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
     // Leave headroom for nonuniform WB and source-position vignetting in the generated JPEG.
     scene.map_in_place(|p| p.map(|v| v * 0.3));
     let mut raw = profile_geometry_raw(&scene, [1.25, 1.0, 0.8]);
-    let transform = lightcraft_raw::color::camera_transform(&raw, lightcraft_raw::color::as_shot_white_xy(&raw));
+    let transform = lightwaraq_raw::color::camera_transform(&raw, lightwaraq_raw::color::as_shot_white_xy(&raw));
     assert!(transform.wb.windows(2).any(|v| (v[0] - v[1]).abs() > 0.01), "the fixture must exercise nonuniform as-shot WB");
     assert!(transform.matrix_is_fallback);
     let mut sensor = sensor_proxy(&raw, 2, 384).unwrap();
     assert_eq!((sensor.width, sensor.height), (384, 256));
     let mut lens = synthetic_profile_lens();
     let vignette =
-        lightcraft_develop::EmbeddedVignette { k: [1.15, 0.3, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.34, 0.62), radius: 0.6 };
+        lightwaraq_develop::EmbeddedVignette { k: [1.15, 0.3, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.34, 0.62), radius: 0.6 };
     lens.vignette = Some(vignette);
     sensor.map_in_place(|p| {
         transform.matrix.apply_f32(std::array::from_fn(|i| p[i] * transform.wb[i] * 2f32.powf(transform.baseline_exposure as f32)))
@@ -3439,8 +3439,8 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
     let shade = |image: &mut Rgb32f, share: f64| {
         let (w, h) = (image.width, image.height);
         for (i, p) in image.data.iter_mut().enumerate() {
-            let source = lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
-            let full = lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, source, w as f64, h as f64);
+            let source = lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
+            let full = lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, source, w as f64, h as f64);
             *p = p.map(|v| v * (1.0 + share * (full - 1.0)) as f32);
         }
     };
@@ -3450,7 +3450,7 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
         let expected = profile_geometry_target(&shaded, &lens, framing);
         let mut target = expected.clone();
         target.map_in_place(|p| p.map(|v| v.powf(0.7)));
-        let to_srgb = lightcraft_color::SRGB.from_xyz().mul(&REC2020.to_xyz());
+        let to_srgb = lightwaraq_color::SRGB.from_xyz().mul(&REC2020.to_xyz());
         assert!(
             target.data.iter().filter(|p| p.iter().all(|v| v.is_finite())).flat_map(|p| to_srgb.apply_f32(*p)).all(|v| (0.0..=1.0).contains(&v)),
             "the synthetic JPEG must have headroom"
@@ -3459,9 +3459,9 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
         let mut wrong_order = profile_geometry_target(&sensor, &lens, framing);
         shade(&mut wrong_order, share);
         for &exif in orientations {
-            let orientation = lightcraft_geom::Orientation::from_exif(exif);
+            let orientation = lightwaraq_geom::Orientation::from_exif(exif);
             raw.orientation = orientation;
-            let oriented_lens = lightcraft_pipeline::optics::reorient_lens(&lens, orientation, 384.0, 256.0);
+            let oriented_lens = lightwaraq_pipeline::optics::reorient_lens(&lens, orientation, 384.0, 256.0);
             let (aligned, reference, _) = super::look_fit::look_proxies(&raw, &file, &transform, None, Some(&oriented_lens)).unwrap();
             let mut no_warp = oriented_lens;
             no_warp.warp = None;
@@ -3510,13 +3510,13 @@ fn external_profile_vignetting_precedes_geometry_in_every_orientation() {
 /// or all of it is measured as such, and a JPEG without enough usable pixels keeps the whole correction.
 #[test]
 fn camera_vignetting_amount_measures_the_share_the_jpeg_shows() {
-    use lightcraft_develop::EmbeddedVignette;
-    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    use lightwaraq_develop::EmbeddedVignette;
+    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let (w, h) = (96, 64);
     let gain = |i: usize| {
-        lightcraft_pipeline::optics::embedded_vignette_gain(
+        lightwaraq_pipeline::optics::embedded_vignette_gain(
             &vignette,
-            lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5),
+            lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5),
             w as f64,
             h as f64,
         ) as f32
@@ -3536,16 +3536,16 @@ fn camera_vignetting_amount_measures_the_share_the_jpeg_shows() {
             let g = 1.0 + (gain(i) - 1.0) * shown;
             *p = p.map(|c| (c * g).powf(1.0 / 2.2).min(1.0));
         }
-        let amount = camera_vignetting_amount(&sensor, &reference, &clipped, &vignette, ProxyFrame::new(lightcraft_geom::Orientation::Normal));
+        let amount = camera_vignetting_amount(&sensor, &reference, &clipped, &vignette, ProxyFrame::new(lightwaraq_geom::Orientation::Normal));
         assert!((amount - f64::from(shown)).abs() < 0.051, "the JPEG shows {shown}, measured {amount}");
     }
     // too few pixels to measure on: the whole correction, although this JPEG shows none of it
     let (tw, th) = (8, 8);
     let mut tiny = Rgb32f::new(tw, th);
     for (i, p) in tiny.data.iter_mut().enumerate() {
-        let g = lightcraft_pipeline::optics::embedded_vignette_gain(
+        let g = lightwaraq_pipeline::optics::embedded_vignette_gain(
             &vignette,
-            lightcraft_geom::Point::new((i % tw) as f64 + 0.5, (i / tw) as f64 + 0.5),
+            lightwaraq_geom::Point::new((i % tw) as f64 + 0.5, (i / tw) as f64 + 0.5),
             tw as f64,
             th as f64,
         ) as f32;
@@ -3554,7 +3554,7 @@ fn camera_vignetting_amount_measures_the_share_the_jpeg_shows() {
     }
     let mut tiny_reference = tiny.clone();
     tiny_reference.map_in_place(|p| p.map(|c| c.powf(1.0 / 2.2)));
-    let frame = ProxyFrame::new(lightcraft_geom::Orientation::Normal);
+    let frame = ProxyFrame::new(lightwaraq_geom::Orientation::Normal);
     assert_eq!(camera_vignetting_amount(&tiny, &tiny_reference, &[false; 64], &vignette, frame), 1.0);
 }
 
@@ -3563,8 +3563,8 @@ fn camera_vignetting_amount_measures_the_share_the_jpeg_shows() {
 /// renders brighter, is measured as showing none of it.
 #[test]
 fn camera_vignetting_amount_is_not_misled_by_hues_gathered_in_the_corners() {
-    use lightcraft_develop::EmbeddedVignette;
-    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    use lightwaraq_develop::EmbeddedVignette;
+    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let (w, h) = (96, 64);
     let mut seed = 54321u32;
     let mut random = || {
@@ -3574,8 +3574,8 @@ fn camera_vignetting_amount_is_not_misled_by_hues_gathered_in_the_corners() {
     let mut sensor = Rgb32f::new(w, h);
     let mut reference = Rgb32f::new(w, h);
     for (i, (s, r)) in sensor.data.iter_mut().zip(reference.data.iter_mut()).enumerate() {
-        let point = lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
-        let gain = lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32;
+        let point = lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
+        let gain = lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32;
         let radius = ((point.x / w as f64 - 0.5).hypot(point.y / h as f64 - 0.5) / 0.5f64.hypot(0.5)) as f32;
         let v = (0.02 + 0.4 * random()) / gain;
         let blue = random() < radius;
@@ -3584,7 +3584,7 @@ fn camera_vignetting_amount_is_not_misled_by_hues_gathered_in_the_corners() {
         *r = s.map(|c| (c * brightness).powf(1.0 / 2.2).min(1.0));
     }
     let clipped = vec![false; w * h];
-    let amount = camera_vignetting_amount(&sensor, &reference, &clipped, &vignette, ProxyFrame::new(lightcraft_geom::Orientation::Normal));
+    let amount = camera_vignetting_amount(&sensor, &reference, &clipped, &vignette, ProxyFrame::new(lightwaraq_geom::Orientation::Normal));
     assert!(amount < 0.051, "the JPEG shows no correction, measured {amount}");
 }
 
@@ -3592,17 +3592,17 @@ fn camera_vignetting_amount_is_not_misled_by_hues_gathered_in_the_corners() {
 /// not of where it lands.
 #[test]
 fn the_vignetting_gain_of_a_framed_proxy_is_taken_where_its_pixels_come_from() {
-    use lightcraft_develop::EmbeddedVignette;
-    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    use lightwaraq_develop::EmbeddedVignette;
+    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let (w, h) = (96, 64);
     let framing = Cr3Framing { scale: 0.92, offset: [0.02, -0.015] };
-    let frame = ProxyFrame { orientation: lightcraft_geom::Orientation::Normal, framing: Some(framing) };
+    let frame = ProxyFrame { orientation: lightwaraq_geom::Orientation::Normal, framing: Some(framing) };
     let gains = vignetting_gains(&Rgb32f::new(w, h), &vignette, frame);
     for i in [0, w - 1, w * h / 2 + w / 3, w * h - 1] {
         let (x, y) = framing.source((i % w) as f32 + 0.5, (i / w) as f32 + 0.5, w, h);
-        let expected = lightcraft_pipeline::optics::embedded_vignette_gain(
+        let expected = lightwaraq_pipeline::optics::embedded_vignette_gain(
             &vignette,
-            lightcraft_geom::Point::new(f64::from(x), f64::from(y)),
+            lightwaraq_geom::Point::new(f64::from(x), f64::from(y)),
             w as f64,
             h as f64,
         );
@@ -3617,17 +3617,17 @@ fn the_vignetting_gain_of_a_framed_proxy_is_taken_where_its_pixels_come_from() {
 /// clipped in the JPEG are left out without the sensor's clip mask too. Non-finite pixels don't spoil the measurement.
 #[test]
 fn camera_vignetting_amount_falls_back_and_leaves_out_what_it_cannot_measure() {
-    use lightcraft_develop::EmbeddedVignette;
-    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightcraft_geom::Point::new(0.5, 0.5), radius: 0.6 };
+    use lightwaraq_develop::EmbeddedVignette;
+    let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: lightwaraq_geom::Point::new(0.5, 0.5), radius: 0.6 };
     let (w, h) = (96, 64);
     let gains: Vec<f32> = (0..w * h)
         .map(|i| {
-            let point = lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
-            lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
+            let point = lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5);
+            lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, point, w as f64, h as f64) as f32
         })
         .collect();
     let measure = |sensor: &Rgb32f, reference: &Rgb32f, clipped: &[bool]| {
-        camera_vignetting_amount(sensor, reference, clipped, &vignette, ProxyFrame::new(lightcraft_geom::Orientation::Normal))
+        camera_vignetting_amount(sensor, reference, clipped, &vignette, ProxyFrame::new(lightwaraq_geom::Orientation::Normal))
     };
     let unclipped = vec![false; w * h];
 
@@ -3690,8 +3690,8 @@ fn camera_vignetting_amount_falls_back_and_leaves_out_what_it_cannot_measure() {
 /// clockwise takes the gain at (64 - y, x) of the 64 × 96 upright frame, and turned anticlockwise at (y, 96 - x).
 #[test]
 fn the_vignetting_gain_of_a_turned_proxy_is_taken_in_the_upright_frame() {
-    use lightcraft_develop::EmbeddedVignette;
-    use lightcraft_geom::{Orientation, Point};
+    use lightwaraq_develop::EmbeddedVignette;
+    use lightwaraq_geom::{Orientation, Point};
     let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: Point::new(0.3, 0.6), radius: 0.6 };
     let (w, h) = (96usize, 64usize);
     let (wf, hf) = (w as f64, h as f64);
@@ -3704,7 +3704,7 @@ fn the_vignetting_gain_of_a_turned_proxy_is_taken_in_the_upright_frame() {
         let mut differ = 0;
         for i in 0..w * h {
             let (x, y) = upright((i % w) as f64 + 0.5, (i / w) as f64 + 0.5, wf, hf);
-            let expected = lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, Point::new(x, y), hf, wf);
+            let expected = lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, Point::new(x, y), hf, wf);
             assert!((gains[i] - expected).abs() < 1e-9, "{orientation:?}, pixel {i}: {} vs {expected}", gains[i]);
             differ += usize::from((gains[i] - normal[i]).abs() > 1e-3);
         }
@@ -3716,8 +3716,8 @@ fn the_vignetting_gain_of_a_turned_proxy_is_taken_in_the_upright_frame() {
 /// share a JPEG with the whole correction shows is found with the framing, and missed without it.
 #[test]
 fn camera_vignetting_amount_follows_a_cr3_proxys_framing() {
-    use lightcraft_develop::EmbeddedVignette;
-    use lightcraft_geom::{Orientation, Point};
+    use lightwaraq_develop::EmbeddedVignette;
+    use lightwaraq_geom::{Orientation, Point};
     let vignette = EmbeddedVignette { k: [2.0, 1.0, 0.0, 0.0, 0.0], center: Point::new(0.5, 0.5), radius: 0.6 };
     let (w, h) = (96usize, 64usize);
     let framing = Cr3Framing { scale: 0.8, offset: [0.08, -0.06] };
@@ -3731,7 +3731,7 @@ fn camera_vignetting_amount_follows_a_cr3_proxys_framing() {
     let mut source_gains = Vec::with_capacity(w * h);
     for (i, p) in sensor.data.iter_mut().enumerate() {
         let (x, y) = framing.source((i % w) as f32 + 0.5, (i / w) as f32 + 0.5, w, h);
-        let g = lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, Point::new(f64::from(x), f64::from(y)), w as f64, h as f64) as f32;
+        let g = lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, Point::new(f64::from(x), f64::from(y)), w as f64, h as f64) as f32;
         let v = scene(x, y) / g;
         *p = [v, v * 0.9, v * 0.7];
         source_gains.push(g);

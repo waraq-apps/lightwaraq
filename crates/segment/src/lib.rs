@@ -10,7 +10,7 @@
 //!
 //! On macOS the model runs on the GPU through Metal ([`Sam3::load`]). Elsewhere candle runs on
 //! the CPU, and the backbone, most of the work, can run outside candle on an accelerator, with
-//! the two necks after it ([`BackboneAccel`]: `lightcraft-gpu`'s wgpu kernels on Vulkan / DX12, loaded with
+//! the two necks after it ([`BackboneAccel`]: `lightwaraq-gpu`'s wgpu kernels on Vulkan / DX12, loaded with
 //! [`Sam3::load_accelerated`]); when that can't be built or fails on a photo, the candle backbone
 //! takes over ([`Sam3::backbone_fallback`] says why; not while the app is closing: [`BackboneAccel::closing`]).
 //! The accelerator can also run the text detector's DETR encoder (else, or once it fails, candle does:
@@ -25,7 +25,7 @@
 //! verified before use). Nothing in LightWaraq requires the model: without it, AI masks report
 //! that it isn't installed and everything else works.
 //!
-//! Modified work (Apache License 2.0, §4(b)): ported by the LightWaraq contributors in 2026 from
+//! Modified work (Apache License 2.0, §4(b)): ported by the LightCraft contributors in 2026 from
 //! the Python/PyTorch SAM 3 code of Hugging Face Transformers (`src/transformers/models/sam3` and `sam3_tracker`), Copyright The HuggingFace
 //! Team and Meta Platforms, Inc.; translated to Rust on candle and restructured. See NOTICE.
 #![forbid(unsafe_code)]
@@ -122,7 +122,7 @@ pub fn best_device() -> Device {
 pub const BACKBONE_PREFIX: &str = "detector_model.vision_encoder.backbone";
 
 #[cfg(not(target_arch = "wasm32"))]
-/// The vision backbone run outside candle (the wgpu compute kernels of `lightcraft-gpu` on
+/// The vision backbone run outside candle (the wgpu compute kernels of `lightwaraq-gpu` on
 /// Vulkan / DX12 / Metal). It computes what the candle ViT computes, so everything after the
 /// backbone (necks, heads) stays as it is.
 pub trait BackboneAccel: Send + Sync {

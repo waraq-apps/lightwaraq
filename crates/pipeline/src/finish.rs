@@ -1,11 +1,11 @@
 //! The per-pixel stage: everything after the spatial planes are ready, in one parallel pass.
 
-use lightcraft_color::luminance_2020;
-use lightcraft_color::spline::{Lut1, MonotoneCurve};
-use lightcraft_color::transfer::linear_to_srgb;
-use lightcraft_develop::{DevelopSettings, LocalAdjustments, Process, ToneCurve, VignetteStyle};
-use lightcraft_geom::Point;
-use lightcraft_raster::Rgba8;
+use lightwaraq_color::luminance_2020;
+use lightwaraq_color::spline::{Lut1, MonotoneCurve};
+use lightwaraq_color::transfer::linear_to_srgb;
+use lightwaraq_develop::{DevelopSettings, LocalAdjustments, Process, ToneCurve, VignetteStyle};
+use lightwaraq_geom::Point;
+use lightwaraq_raster::Rgba8;
 
 use crate::colorops::ColorOps;
 use crate::geometry::Frame;
@@ -171,7 +171,7 @@ pub fn mask_terms(j: &LocalAdjustments) -> [f32; MASK_TERMS] {
 }
 
 /// Everything the per-pixel stage computes once per render: the CPU loop below and the GPU kernel
-/// (`lightcraft-gpu`) both read their parameters from here, so the two cannot drift apart.
+/// (`lightwaraq-gpu`) both read their parameters from here, so the two cannot drift apart.
 pub struct FinishParams {
     /// A LUT profile and its amount (0..2), applied to the display-encoded colour.
     pub lut: Option<(std::sync::Arc<crate::lut::Lut3d>, f32)>,
@@ -216,7 +216,7 @@ pub struct FinishParams {
     /// Film grain: the model of the photo's process ([`GrainModel`]).
     pub grain: Option<GrainModel>,
     /// Output px → normalized oriented coordinates.
-    pub out_to_norm: lightcraft_geom::Affine,
+    pub out_to_norm: lightwaraq_geom::Affine,
     pub ow: f64,
     pub oh: f64,
     pub w: usize,
@@ -333,8 +333,8 @@ pub const SHADOWS_EASE: f64 = 1.33;
 /// Global Highlights stays linear in every process: on the same edits V6 renders their brightest tones about 5 L*
 /// too dark, but Lightroom's response to Highlights alone is close to linear and depends on the frame's content
 /// (single-slider exports, #3923), which a fixed easing would not follow. Masks keep their linear amounts.
-pub fn tone_slider(value: f64, ease: f64, process: lightcraft_develop::Process) -> f32 {
-    if process < lightcraft_develop::Process::V13 {
+pub fn tone_slider(value: f64, ease: f64, process: lightwaraq_develop::Process) -> f32 {
+    if process < lightwaraq_develop::Process::V13 {
         return (value / 100.0) as f32;
     }
     let a = (value / 100.0).clamp(-1.0, 1.0);
@@ -352,9 +352,9 @@ pub const NEGATIVE_TEXTURE_V13: f64 = 0.67;
 /// From V13 a negative amount smooths at [`NEGATIVE_TEXTURE_V13`] of V6's strength: at Texture −27, V6 left the
 /// 1–8 px detail of four full-size Lightroom exports of real Canon EOS R6 edits at 0.87–0.94 of the exports' and
 /// 0.67 of the amount brings it to 0.94–1.02. Positive amounts, masks and V1 to V10 are unchanged.
-pub fn texture_slider(value: f64, process: lightcraft_develop::Process) -> f32 {
+pub fn texture_slider(value: f64, process: lightwaraq_develop::Process) -> f32 {
     let t = value / 100.0;
-    if process >= lightcraft_develop::Process::V13 && t < 0.0 { (t * NEGATIVE_TEXTURE_V13) as f32 } else { t as f32 }
+    if process >= lightwaraq_develop::Process::V13 && t < 0.0 { (t * NEGATIVE_TEXTURE_V13) as f32 } else { t as f32 }
 }
 
 /// The base tone map (scene → display luminance, with Contrast, Whites and Blacks) of `s`'s
@@ -363,7 +363,7 @@ pub fn texture_slider(value: f64, process: lightcraft_develop::Process) -> f32 {
 /// under V1 keep their look (`docs/process-versions.md`). CPU and GPU both take it from here.
 /// From V4 the camera curve keeps V2 Whites; its Contrast and Blacks are the
 /// calibrated operators that follow the tone map ([`crate::light_v3`], [`FinishParams::light`]).
-/// `peak` is the HDR render's peak relative to SDR white ([`lightcraft_develop::Hdr::peak`]); at 1.0 (SDR)
+/// `peak` is the HDR render's peak relative to SDR white ([`lightwaraq_develop::Hdr::peak`]); at 1.0 (SDR)
 /// every arm is the SDR tone map. An HDR render keeps the camera's look through the midtones and
 /// lifts its highlights past white ([`ToneMap::camera_hdr`]), so it matches the SDR render below them.
 pub fn base_tone(s: &DevelopSettings, info: &SourceInfo, peak: f32) -> ToneMap {
@@ -418,7 +418,7 @@ pub(crate) fn finish(p: &Prepared, s: &DevelopSettings, frame: &Frame, info: &So
         match trc {
             OutputTrc::Srgb => [enc(e[0], d), enc(e[1], d), enc(e[2], d), 255],
             t => {
-                let c = e.map(|v| enc(t.encode(lightcraft_color::transfer::srgb_to_linear(v.clamp(0.0, 1.0))), d));
+                let c = e.map(|v| enc(t.encode(lightwaraq_color::transfer::srgb_to_linear(v.clamp(0.0, 1.0))), d));
                 [c[0], c[1], c[2], 255]
             }
         }
@@ -428,7 +428,7 @@ pub(crate) fn finish(p: &Prepared, s: &DevelopSettings, frame: &Frame, info: &So
 
 /// [`finish`] into 16-bit display-encoded or 32-bit float linear samples (output primaries).
 pub(crate) fn finish_deep(p: &Prepared, s: &DevelopSettings, frame: &Frame, info: &SourceInfo, req: &crate::RenderRequest) -> DeepImage {
-    use lightcraft_color::transfer::srgb_to_linear;
+    use lightwaraq_color::transfer::srgb_to_linear;
     let (space, depth, proof) = (req.space, req.depth, req.proof);
     let (w, h) = (p.img.width, p.img.height);
     let draft = req.quality == crate::Quality::Draft;
@@ -539,8 +539,8 @@ pub(crate) fn finish_with<T: Copy + Default + Send>(
             // --- colour
             d = fp.ops.apply(d, l_sat, l_hue);
             if let Some((dir, amt)) = local.tint {
-                let lab = lightcraft_color::perceptual::oklab_from_2020(d);
-                d = lightcraft_color::perceptual::oklab_to_2020([lab[0], lab[1] + dir[0] * 0.08 * amt, lab[2] + dir[1] * 0.08 * amt]);
+                let lab = lightwaraq_color::perceptual::oklab_from_2020(d);
+                d = lightwaraq_color::perceptual::oklab_to_2020([lab[0], lab[1] + dir[0] * 0.08 * amt, lab[2] + dir[1] * 0.08 * amt]);
             }
 
             // --- vignette (display linear, post-crop)
@@ -913,7 +913,7 @@ fn enc(v: f32, dither: f32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_develop::Process;
+    use lightwaraq_develop::Process;
 
     /// Every process before V13, which renders global Shadows, negative Texture and the Global wheel as before.
     fn before_v13() -> impl Iterator<Item = Process> {
@@ -959,7 +959,7 @@ mod tests {
 
     #[test]
     fn v13_shadows_lift_less_than_v10() {
-        let src = lightcraft_raster::Rgb32f::from_fn(64, 8, |x, _| [0.002 * 1.12f32.powi(x as i32); 3]);
+        let src = lightwaraq_raster::Rgb32f::from_fn(64, 8, |x, _| [0.002 * 1.12f32.powi(x as i32); 3]);
         let mean = |p: Process, shadows: f64| {
             let mut s = DevelopSettings { process: p.version(), ..Default::default() };
             s.light.shadows = shadows;
@@ -1047,7 +1047,7 @@ mod tests {
         assert!(mapped[0] > mapped[1] && mapped[1] >= mapped[2]);
 
         // Pinned real render covering neutral (0.18), highlights (4.0), and channel edges.
-        let mut src = lightcraft_raster::Rgb32f::filled(8, 8, [0.18, 0.18, 0.18]);
+        let mut src = lightwaraq_raster::Rgb32f::filled(8, 8, [0.18, 0.18, 0.18]);
         for x in 0..8 {
             src.data[x] = [4.0, 4.0, 4.0]; // row 0: highlight
             src.data[8 + x] = [1.6, 0.05, 0.02]; // row 1: red edge

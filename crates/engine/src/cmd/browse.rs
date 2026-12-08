@@ -5,15 +5,15 @@
 //!
 //! Each browse records when the folders it listed were browsed. Untouched records of folders
 //! not browsed for [`Session::forget_local_days`] are forgotten (when the library opens, or with
-//! `library.forgetLocal`); see [`lightcraft_catalog::local`] for what "untouched" means. Files
+//! `library.forgetLocal`); see [`lightwaraq_catalog::local`] for what "untouched" means. Files
 //! and sidecars on disk are never touched, and browsing the folder again brings them back. A
 //! browse also forgets at once the untouched records of the folder's files that are gone from
 //! the disk (deleted or moved by another app), so the folder shows what is on disk.
 
 use std::path::{Path, PathBuf};
 
-use lightcraft_catalog::query::in_folder;
-use lightcraft_catalog::{Op, PhotoId, Source};
+use lightwaraq_catalog::query::in_folder;
+use lightwaraq_catalog::{Op, PhotoId, Source};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, bool_or, cmd, str_param};
@@ -132,14 +132,14 @@ const RESTAMP_SECS: i64 = 3600;
 /// Record that `root` and the folders of `files` were browsed now (journaled, not an undo step).
 fn stamp_browsed(s: &mut Session, root: &str, files: &[String]) {
     let now = (s.clock)();
-    let now_s = lightcraft_catalog::stacks::iso_seconds(&now);
+    let now_s = lightwaraq_catalog::stacks::iso_seconds(&now);
     let mut folders: std::collections::BTreeSet<String> =
         files.iter().filter_map(|f| Path::new(f).parent().map(|d| d.to_string_lossy().trim_end_matches(['/', '\\']).to_string())).collect();
     folders.insert(root.to_string());
     let ops: Vec<Op> = folders
         .into_iter()
         .filter(|f| {
-            let at = s.catalog.last_browsed(f).and_then(lightcraft_catalog::stacks::iso_seconds);
+            let at = s.catalog.last_browsed(f).and_then(lightwaraq_catalog::stacks::iso_seconds);
             match (at, now_s) {
                 (Some(at), Some(n)) => n - at >= RESTAMP_SECS || n < at,
                 _ => true,
@@ -188,7 +188,7 @@ impl Session {
     /// Forget untouched Local records whose folder wasn't browsed for `days` (default
     /// [`Session::forget_local_days`]; 0 = never). With `dry_run`, only report what would go.
     /// Journaled (durable, replayed after a crash) but not an undo step; nothing on disk changes.
-    pub fn forget_local(&mut self, dry_run: bool, days: Option<u32>) -> lightcraft_catalog::ForgetPlan {
+    pub fn forget_local(&mut self, dry_run: bool, days: Option<u32>) -> lightwaraq_catalog::ForgetPlan {
         let days = days.unwrap_or(self.forget_local_days);
         let now = (self.clock)();
         let keep = in_use(self);
@@ -443,7 +443,7 @@ fn move_to_folder(s: &mut Session, p: &Value) -> Result<Value> {
         if ph.local {
             return Err(bad(C, format!("{} is not in the library (Local): add it first", ph.file_name)));
         }
-        let lightcraft_catalog::Source::File { path } = &ph.source else {
+        let lightwaraq_catalog::Source::File { path } = &ph.source else {
             return Err(bad(C, format!("{} has no file on disk", ph.file_name)));
         };
         if !moving.insert(path.as_str()) {
@@ -520,7 +520,7 @@ pub(crate) fn follow_folder(s: &mut Session, from: &str, to: &str) {
 /// the folder itself.
 fn follow_library_folder(chosen: &mut Option<String>, from: &str, to: &str, fold_case: bool) {
     let Some(c) = chosen.as_deref() else { return };
-    let rest = lightcraft_catalog::query::folder_rest(c, from).or_else(|| {
+    let rest = lightwaraq_catalog::query::folder_rest(c, from).or_else(|| {
         fold_case
             .then(|| rest_under(Path::new(c), Path::new(from), true).map(|rel| rel.iter().map(|n| n.to_string_lossy().into_owned()).collect()))
             .flatten()
@@ -716,7 +716,7 @@ pub(crate) fn move_folder(s: &mut Session, from: &str, to: &str) -> std::result:
         .catalog
         .photos()
         .filter_map(|p| match &p.source {
-            lightcraft_catalog::Source::File { path } => {
+            lightwaraq_catalog::Source::File { path } => {
                 let fold_case = s.library.as_ref().is_some_and(|l| src.starts_with(&l.dir));
                 rest_under(Path::new(path), src, fold_case).map(|rel| (p.id, p.file_name.clone(), dst.join(rel)))
             }
@@ -725,7 +725,7 @@ pub(crate) fn move_folder(s: &mut Session, from: &str, to: &str) -> std::result:
         .map(|(id, file_name, np)| Op::Relink {
             id,
             file_name,
-            source: lightcraft_catalog::Source::File { path: np.to_string_lossy().to_string() },
+            source: lightwaraq_catalog::Source::File { path: np.to_string_lossy().to_string() },
             format: None,
         })
         .collect();
@@ -737,7 +737,7 @@ pub(crate) fn move_folder(s: &mut Session, from: &str, to: &str) -> std::result:
     let label = if renamed { format!("Rename Folder to “{name}”") } else { format!("Move Folder “{name}”") };
     let folder = crate::FolderMove { from: to.to_string(), to: from.to_string(), on_disk: true };
     if let Err(e) = s.commit_with_folder(&label, Op::Batch { ops }, folder) {
-        if matches!(e, crate::EngineError::Catalog(lightcraft_catalog::CatalogError::PartlyApplied { .. })) {
+        if matches!(e, crate::EngineError::Catalog(lightwaraq_catalog::CatalogError::PartlyApplied { .. })) {
             // part of it stays, and the undo step that takes it back renames the folder: it stays where it is
             return Err(e.to_string());
         }
@@ -753,7 +753,7 @@ pub(crate) fn move_folder(s: &mut Session, from: &str, to: &str) -> std::result:
 /// Downloads): the computer's own folders, which renaming or moving would break for every other
 /// program. `home` is passed in so the check can be tested; the commands read the real one.
 pub(crate) fn is_protected_place(path: &Path, home: &Path) -> bool {
-    use lightcraft_catalog::query::folder_key;
+    use lightwaraq_catalog::query::folder_key;
     let home = home.to_string_lossy();
     if home.is_empty() {
         return false;
@@ -885,7 +885,7 @@ mod tests {
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("lightcraft-protected-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("lightwaraq-protected-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("home/Pictures")).expect("scratch home");
         dir

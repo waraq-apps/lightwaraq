@@ -6,15 +6,15 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_engine::slideshow::Item;
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_engine::slideshow::Item;
 use serde_json::json;
 
 use crate::headless::{Headless, RenderGate};
 use crate::render::Slot;
 use crate::tests_fixtures::SyntheticLibrary;
 use crate::tests_render_fixtures::{HEIGHT, RenderFixture, WIDTH};
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -25,7 +25,7 @@ fn grid() -> Headless {
 
 fn grid_sized(size: [f32; 2]) -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, size, 1.0);
     h.step();
     h
@@ -42,7 +42,7 @@ fn fixture_grid(count: usize, open: Rc<Cell<bool>>) -> (RenderFixture, Headless)
         assert!(!fixture.paths()[..index].contains(path), "each fixture photo has its own path");
     }
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(fixture.session(), services);
+    let app = LightwaraqApp::new(fixture.session(), services);
     let mut h = Headless::new(app, [1000.0, 700.0], 1.0);
     // Control native grid work before its first frame too: asynchronous setup must not
     // consume the wall-clock budget before the slideshow scheduling assertions begin.
@@ -62,7 +62,7 @@ fn run(h: &mut Headless, command: &str, params: serde_json::Value) -> serde_json
     r["result"].clone()
 }
 
-fn play(h: &Headless) -> &lightcraft_engine::slideshow::Playback {
+fn play(h: &Headless) -> &lightwaraq_engine::slideshow::Playback {
     &h.app.ui.slideshow.as_ref().expect("a slideshow is playing").play
 }
 
@@ -466,10 +466,10 @@ fn pan_and_zoom_moves_only_the_visible_photo_at_any_aspect() {
         let mut d = (*h.app.session.develop_of(id).expect("settings")).clone();
         d.crop.geometry.rect = if aspect < own {
             let f = aspect / own;
-            lightcraft_geom::Rect::new(0.5 - f / 2.0, 0.0, 0.5 + f / 2.0, 1.0)
+            lightwaraq_geom::Rect::new(0.5 - f / 2.0, 0.0, 0.5 + f / 2.0, 1.0)
         } else {
             let f = own / aspect;
-            lightcraft_geom::Rect::new(0.0, 0.5 - f / 2.0, 1.0, 0.5 + f / 2.0)
+            lightwaraq_geom::Rect::new(0.0, 0.5 - f / 2.0, 1.0, 0.5 + f / 2.0)
         };
         h.app.session.set_develop(id, d, "Test").expect("edit");
         let shown = h.app.session.slide_photo_aspect(id).unwrap();
@@ -484,7 +484,7 @@ fn pan_and_zoom_moves_only_the_visible_photo_at_any_aspect() {
         assert!(s["view"].is_array(), "{aspect}: a manual slideshow holds the photo at its start view: {s}");
         let tex = h.app.renderer.textures.get(&slot).unwrap();
         assert_eq!(tex.size, [1000, 700]);
-        let v = lightcraft_slideshow::layout(&h.app.session.slide_layout, shown, 1000, 700).visible;
+        let v = lightwaraq_slideshow::layout(&h.app.session.slide_layout, shown, 1000, 700).visible;
         let part = crate::panels::slideshow::moving_part(&h.app, id.into(), tex);
         let px = |r: egui::Rect| [r.min.x * 1000.0, r.min.y * 700.0, r.max.x * 1000.0, r.max.y * 700.0];
         for (got, want) in px(part).into_iter().zip([v.x0, v.y0, v.x1, v.y1]) {
@@ -537,10 +537,10 @@ fn pan_and_zoom_moves_the_composed_strip_of_an_extreme_crop() {
         let mut d = (*h.app.session.develop_of(id).expect("settings")).clone();
         d.crop.geometry.rect = if aspect < own {
             let f = aspect / own;
-            lightcraft_geom::Rect::new(0.5 - f / 2.0, 0.0, 0.5 + f / 2.0, 1.0)
+            lightwaraq_geom::Rect::new(0.5 - f / 2.0, 0.0, 0.5 + f / 2.0, 1.0)
         } else {
             let f = own / aspect;
-            lightcraft_geom::Rect::new(0.0, 0.5 - f / 2.0, 1.0, 0.5 + f / 2.0)
+            lightwaraq_geom::Rect::new(0.0, 0.5 - f / 2.0, 1.0, 0.5 + f / 2.0)
         };
         h.app.session.set_develop(id, d, "Test").expect("edit");
         run(&mut h, "library.select", json!({"ids": [id.0]}));
@@ -588,9 +588,9 @@ fn the_pan_and_zoom_amount_from_the_slider_is_there_when_the_library_reopens() {
     let dir = Folder(std::env::temp_dir().join(format!("lc-ui-pan-zoom-amount-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = lightwaraq_engine::Session::new().with_fs();
     session.open_library(&dir.0, false).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1000.0, 700.0], 1.0);
+    let mut h = Headless::new(LightwaraqApp::new(session, Services { png: None, ..Default::default() }), [1000.0, 700.0], 1.0);
     h.step();
     run(&mut h, "slideshow.playback", json!({"panAndZoom": true}));
     let before = h.app.session.slideshow.pan_and_zoom_amount;
@@ -604,7 +604,7 @@ fn the_pan_and_zoom_amount_from_the_slider_is_there_when_the_library_reopens() {
     assert!(amount < before - 0.1, "the slider moved the amount from {before} to {amount}");
     h.settle(SETTLE);
     drop(h);
-    let mut again = lightcraft_engine::Session::new().with_fs();
+    let mut again = lightwaraq_engine::Session::new().with_fs();
     again.open_library(&dir.0, false).unwrap();
     assert!(again.slideshow.pan_and_zoom, "the checkbox's setting is saved");
     assert_eq!(again.slideshow.pan_and_zoom_amount, amount, "the slider's amount is saved");
@@ -1020,7 +1020,7 @@ fn settings_shows_the_overlays_and_the_preview_follows_them() {
     let r = h.request("ui.clickWidget", json!({"id": "button:slideshowText0Anchor-0"}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.step();
-    assert_eq!(h.app.session.slide_overlays.texts[0].place.anchor, lightcraft_engine::export::Anchor::TopLeft, "picked in the grid");
+    assert_eq!(h.app.session.slide_overlays.texts[0].place.anchor, lightwaraq_engine::export::Anchor::TopLeft, "picked in the grid");
     // removed from its row the text overlay from its row
     reveal(&mut h, "button:slideshowText0Remove");
     let r = h.request("ui.clickWidget", json!({"id": "button:slideshowText0Remove"}), T);
@@ -1178,7 +1178,7 @@ fn settings_shows_the_titles_and_the_preview_shows_a_title_screen() {
         assert!(has(&h, w), "{w}");
     }
     // the preview switched to the intro screen
-    assert_eq!(crate::panels::slide_titles::preview_shows(&h.view.ctx), Some(lightcraft_engine::slideshow::Title::Intro));
+    assert_eq!(crate::panels::slide_titles::preview_shows(&h.view.ctx), Some(lightwaraq_engine::slideshow::Title::Intro));
     run(&mut h, "slideshow.titles", json!({"intro": {"color": "#ff8000", "content": "none"}}));
     assert!(h.step_until(SETTLE, |h| h.app.renderer.textures.get(&Slot::SlidePreview).is_some_and(|t| t.photo == PhotoId(0))));
     reveal(&mut h, "slideshow:preview");
@@ -1192,7 +1192,7 @@ fn settings_shows_the_titles_and_the_preview_shows_a_title_screen() {
     let r = h.request("ui.clickWidget", json!({"id": "button:settingsSlideshowIntroContent-1"}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.step();
-    assert_eq!(h.app.session.slide_titles.intro.content, lightcraft_engine::slide_title::TitleContent::Text);
+    assert_eq!(h.app.session.slide_titles.intro.content, lightwaraq_engine::slide_title::TitleContent::Text);
     h.step();
     assert!(has(&h, "field:slideshowIntroText"));
     // back to the photo's slide
@@ -1203,8 +1203,8 @@ fn settings_shows_the_titles_and_the_preview_shows_a_title_screen() {
     h.settle(SETTLE);
 }
 
-fn tpl_hover_previews_without_changes(h: &mut Headless) -> lightcraft_engine::slide_template::SlideLook {
-    use lightcraft_engine::slide_template::SlideLook;
+fn tpl_hover_previews_without_changes(h: &mut Headless) -> lightwaraq_engine::slide_template::SlideLook {
+    use lightwaraq_engine::slide_template::SlideLook;
     let has = |h: &Headless, w: &str| h.app.widgets.iter().any(|(id, _)| id == w);
     let rect = |h: &Headless, w: &str| h.app.widgets.iter().find(|(id, _)| id == w).map(|(_, r)| *r).unwrap();
     for w in [
@@ -1303,8 +1303,8 @@ fn tpl_rename_in_place(h: &mut Headless) {
     assert!(has(h, "template:user:Summer"), "{:?}", h.app.session.slide_templates().templates.iter().map(|t| t.id.clone()).collect::<Vec<_>>());
 }
 
-fn tpl_delete_then_back_to_previous(h: &mut Headless, dir: &std::path::Path, before: &lightcraft_engine::slide_template::SlideLook) {
-    use lightcraft_engine::slide_template::SlideLook;
+fn tpl_delete_then_back_to_previous(h: &mut Headless, dir: &std::path::Path, before: &lightwaraq_engine::slide_template::SlideLook) {
+    use lightwaraq_engine::slide_template::SlideLook;
     // delete it (after confirming)
     reveal(h, "template:user:Summer");
     let r = h.request("ui.clickWidget", json!({"id": "template:user:Summer", "button": "right"}), T);

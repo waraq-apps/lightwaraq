@@ -7,13 +7,13 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Zoom;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn detail() -> Headless {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     app.ui.settings.gpu = false;
     let mut h = Headless::new(app, [1000.0, 700.0], 1.0);
     h.request("ui.set", json!({"view": "detail", "right": "none"}), T);
@@ -151,8 +151,8 @@ fn the_activity_bar_stands_still_with_reduce_motion_on() {
 
 /// A headless app whose system says `system` (shared, so a test can change it).
 fn with_system(system: std::rc::Rc<std::cell::Cell<Option<bool>>>) -> Headless {
-    let mut app = LightcraftApp::new(
-        lightcraft_engine::Session::with_demo(),
+    let mut app = LightwaraqApp::new(
+        lightwaraq_engine::Session::with_demo(),
         Services { png: None, system_reduce_motion: Some(Box::new(move || system.get())), ..Default::default() },
     );
     app.ui.settings.gpu = false;

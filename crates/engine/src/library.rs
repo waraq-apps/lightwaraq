@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! LightWaraq Library/
-//!   catalog.snap   catalog.log      (lightcraft-catalog journal)
+//!   catalog.snap   catalog.log      (lightwaraq-catalog journal)
 //!   presets.json   view.json        (user presets + favourites; last source/sort/selection)
 //!   prefs.json     (library preferences: XMP sidecars, import defaults, cache size, last export)
 //!   thumbs/        (rendered thumbnail cache, safe to delete)
@@ -22,13 +22,13 @@
 //! [`EngineError::NotSaved`]: its change stays applied in memory and queued, and every later save
 //! retries the queue ([`Session::unsaved`] reports it meanwhile), so nothing is lost once the
 //! disk is writable again. The log is compacted into a snapshot when it
-//! grows (see [`lightcraft_catalog::SnapshotPolicy`]; written by a worker thread on native, see
-//! [`lightcraft_catalog::journal`]) and on [`Session::close_library`].
+//! grows (see [`lightwaraq_catalog::SnapshotPolicy`]; written by a worker thread on native, see
+//! [`lightwaraq_catalog::journal`]) and on [`Session::close_library`].
 
 use std::path::{Path, PathBuf};
 
-use lightcraft_catalog::{FsStore, Journal, LibraryLock, LoadReport, OpenedFolder, Store};
-use lightcraft_develop::Preset;
+use lightwaraq_catalog::{FsStore, Journal, LibraryLock, LoadReport, OpenedFolder, Store};
+use lightwaraq_develop::Preset;
 use serde::{Deserialize, Serialize};
 
 use crate::{EngineError, LibrarySource, Result, Selection, Session};
@@ -47,7 +47,7 @@ pub fn resolve_dir(path: &Path) -> Result<PathBuf> {
     let own = path
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(|n| [lightcraft_catalog::journal::SNAPSHOT, lightcraft_catalog::journal::LOG, lightcraft_catalog::lock::LOCK].contains(&n));
+        .is_some_and(|n| [lightwaraq_catalog::journal::SNAPSHOT, lightwaraq_catalog::journal::LOG, lightwaraq_catalog::lock::LOCK].contains(&n));
     if !own {
         return Err(EngineError::Other(format!("{} is a file; a library is a folder", path.display())));
     }
@@ -59,7 +59,7 @@ pub fn resolve_dir(path: &Path) -> Result<PathBuf> {
 
 /// Whether `dir` already holds a library (its catalog files).
 pub fn is_library(dir: &Path) -> bool {
-    dir.join(lightcraft_catalog::journal::SNAPSHOT).is_file() || dir.join(lightcraft_catalog::journal::LOG).is_file()
+    dir.join(lightwaraq_catalog::journal::SNAPSHOT).is_file() || dir.join(lightwaraq_catalog::journal::LOG).is_file()
 }
 
 /// [`is_library`] that tells "no library there" from "can't tell": `Ok(false)` only when the
@@ -67,7 +67,7 @@ pub fn is_library(dir: &Path) -> bool {
 /// may not read, a share that timed out) is the error, so a library that is there but can't be
 /// read isn't reported as gone (issue #3239).
 pub fn library_state(dir: &Path) -> std::io::Result<bool> {
-    for name in [lightcraft_catalog::journal::SNAPSHOT, lightcraft_catalog::journal::LOG] {
+    for name in [lightwaraq_catalog::journal::SNAPSHOT, lightwaraq_catalog::journal::LOG] {
         match std::fs::metadata(dir.join(name)) {
             Ok(m) if m.is_file() => return Ok(true),
             Ok(_) => {}
@@ -78,15 +78,15 @@ pub fn library_state(dir: &Path) -> std::io::Result<bool> {
     Ok(false)
 }
 
-/// The default library location: `$LIGHTCRAFT_LIBRARY` if set, else `~/Pictures/LightWaraq Library`
+/// The default library location: `$LIGHTWARAQ_LIBRARY` if set, else `~/Pictures/LightWaraq Library`
 /// (`%USERPROFILE%\Pictures\LightWaraq Library` on Windows).
 pub fn default_dir() -> Option<PathBuf> {
-    // A Nightly profile opens its own library: an inherited LIGHTCRAFT_LIBRARY could otherwise point
+    // A Nightly profile opens its own library: an inherited LIGHTWARAQ_LIBRARY could otherwise point
     // Nightly's catalog at Stable's library (the launch-profile validator refuses that variable too).
     if let Some(root) = crate::config::profile_root() {
         return Some(root.join("Library"));
     }
-    if let Some(p) = std::env::var_os("LIGHTCRAFT_LIBRARY").filter(|p| !p.is_empty()) {
+    if let Some(p) = std::env::var_os("LIGHTWARAQ_LIBRARY").filter(|p| !p.is_empty()) {
         return Some(PathBuf::from(p));
     }
     let home = if cfg!(windows) { std::env::var_os("USERPROFILE") } else { std::env::var_os("HOME") }?;
@@ -150,7 +150,7 @@ pub struct Library {
     /// When the frame loop may retry a failed append ([`Session::persist_if_dirty`] backs off).
     retry_at: Option<web_time::Instant>,
     /// What forgetting untouched Local records did when the library opened.
-    pub forgot_local: Option<lightcraft_catalog::ForgetPlan>,
+    pub forgot_local: Option<lightwaraq_catalog::ForgetPlan>,
     /// What presets.json holds (see [`PresetsSaved`]).
     presets_saved: PresetsSaved,
     view_written: Vec<u8>,
@@ -185,7 +185,7 @@ pub struct LibraryStores {
 
 /// What the thumbnail cache asks before it changes its folder: `false` while the library's path leads
 /// to another folder than the one it was opened from (issue #3240). `None`: there is no folder to ask.
-fn disk_gate(folder: Option<&OpenedFolder>) -> Option<lightcraft_preview::WriteGate> {
+fn disk_gate(folder: Option<&OpenedFolder>) -> Option<lightwaraq_preview::WriteGate> {
     let folder = folder?.clone();
     Some(std::sync::Arc::new(move || folder.check().is_ok()))
 }
@@ -256,7 +256,7 @@ struct ViewFile {
     library_folder: Option<String>,
     // No filter: a library opens unfiltered. A date, keyword or person left over from the last session
     // would silently hide photos, with only a small badge to say so.
-    sort: lightcraft_catalog::Sort,
+    sort: lightwaraq_catalog::Sort,
     selection: Selection,
 }
 
@@ -402,12 +402,12 @@ pub(crate) fn lock_in(dir: &Path, folder: &OpenedFolder) -> Result<LibraryLock> 
     Ok(lock)
 }
 
-/// This program, for the lock owner note ("LightWaraq", "lightcraft-cli").
+/// This program, for the lock owner note ("LightWaraq", "lightwaraq-cli").
 fn program_name() -> String {
     let exe = std::env::current_exe().ok().and_then(|p| p.file_stem().map(|s| s.to_string_lossy().to_string()));
     match exe.as_deref() {
         None => "LightWaraq".into(),
-        Some(s) if s.eq_ignore_ascii_case("lightcraft") || s.eq_ignore_ascii_case("lightwaraq") => "LightWaraq".into(),
+        Some(s) if s.eq_ignore_ascii_case("lightwaraq") => "LightWaraq".into(),
         Some(other) => other.to_string(),
     }
 }
@@ -539,7 +539,7 @@ impl Session {
     /// Open (or create) the library at `dir` into this session, replacing its catalog. With
     /// `seed_demo`, a newly created library starts with the procedural demo photos.
     ///
-    /// The library is locked for this session ([`lightcraft_catalog::lock`]): if another process
+    /// The library is locked for this session ([`lightwaraq_catalog::lock`]): if another process
     /// has it open, this fails with [`EngineError::LibraryInUse`] and nothing is read or changed.
     /// Reopening the library this session already has open keeps its lock.
     ///
@@ -691,7 +691,7 @@ impl Session {
         self.slide_layout = prefs.slide_layout.sanitized();
         self.slide_overlays = prefs.slide_overlays.sanitized();
         self.slide_titles = prefs.slide_titles.sanitized();
-        self.forget_local_days = prefs.forget_local_days.unwrap_or(lightcraft_catalog::DEFAULT_FORGET_DAYS);
+        self.forget_local_days = prefs.forget_local_days.unwrap_or(lightwaraq_catalog::DEFAULT_FORGET_DAYS);
         self.hold_view = prefs.hold_view;
         self.refresh_view();
         self.smart_previews_dir = prefs.smart_previews_dir.filter(|_| on_disk).map(PathBuf::from);
@@ -724,8 +724,8 @@ impl Session {
             self.library_folder = v.library_folder.filter(|f| !f.trim().is_empty());
             if self.source == LibrarySource::LibraryFolder {
                 // a folder that is gone (or none): everything, not an empty grid
-                let f = lightcraft_catalog::Filter { library_folder: self.library_folder.clone(), ..Default::default() };
-                let any = self.library_folder.is_some() && !self.catalog.query(&f, &lightcraft_catalog::Sort::default()).is_empty();
+                let f = lightwaraq_catalog::Filter { library_folder: self.library_folder.clone(), ..Default::default() };
+                let any = self.library_folder.is_some() && !self.catalog.query(&f, &lightwaraq_catalog::Sort::default()).is_empty();
                 if !any {
                     self.source = LibrarySource::All;
                     self.library_folder = None;
@@ -814,11 +814,11 @@ impl Session {
     pub fn split_multiline_keywords(&mut self) -> usize {
         let breaks = |k: &str| k.contains(['\r', '\n', '\u{2028}', '\u{2029}']);
         let log_start = self.pending_log.len();
-        let listed: Vec<(String, lightcraft_catalog::keywords::KeywordInfo)> =
+        let listed: Vec<(String, lightwaraq_catalog::keywords::KeywordInfo)> =
             self.catalog.listed_keywords().filter(|k| breaks(&k.path)).map(|k| (k.path.clone(), k.info.clone())).collect();
         for (path, info) in listed {
             let mut ops = Vec::new();
-            for (i, name) in lightcraft_catalog::keywords::from_file(std::slice::from_ref(&path), &[]).into_iter().enumerate() {
+            for (i, name) in lightwaraq_catalog::keywords::from_file(std::slice::from_ref(&path), &[]).into_iter().enumerate() {
                 // where new keywords go stays one keyword: the first name it splits into, listed already or not
                 let parent = info.new_keywords_inside && i == 0;
                 let moved = match self.catalog.keyword_info(&name) {
@@ -828,11 +828,11 @@ impl Session {
                         kept.new_keywords_inside |= parent;
                         kept
                     }
-                    None => lightcraft_catalog::keywords::KeywordInfo { new_keywords_inside: parent, ..info.clone() },
+                    None => lightwaraq_catalog::keywords::KeywordInfo { new_keywords_inside: parent, ..info.clone() },
                 };
-                ops.push(lightcraft_catalog::Op::SetKeyword { path: name, info: Some(moved) });
+                ops.push(lightwaraq_catalog::Op::SetKeyword { path: name, info: Some(moved) });
             }
-            ops.push(lightcraft_catalog::Op::SetKeyword { path, info: None });
+            ops.push(lightwaraq_catalog::Op::SetKeyword { path, info: None });
             for op in ops {
                 match self.catalog.apply(op.clone()) {
                     Ok(_) => self.pending_log.push(op),
@@ -840,19 +840,19 @@ impl Session {
                 }
             }
         }
-        let fix: Vec<(lightcraft_catalog::PhotoId, lightcraft_catalog::Meta)> = self
+        let fix: Vec<(lightwaraq_catalog::PhotoId, lightwaraq_catalog::Meta)> = self
             .catalog
             .photos()
             .filter(|p| p.meta.keywords.iter().any(|k| breaks(k)))
             .map(|p| {
                 let mut meta = p.meta.clone();
-                meta.keywords = lightcraft_catalog::keywords::from_file(&meta.keywords, &[]);
+                meta.keywords = lightwaraq_catalog::keywords::from_file(&meta.keywords, &[]);
                 (p.id, meta)
             })
             .collect();
         let n = fix.len();
         for (id, meta) in fix {
-            let op = lightcraft_catalog::Op::SetMeta { id, meta: Box::new(meta) };
+            let op = lightwaraq_catalog::Op::SetMeta { id, meta: Box::new(meta) };
             match self.catalog.apply(op.clone()) {
                 Ok(_) => self.pending_log.push(op),
                 Err(e) => log::warn!("split keywords: {e}"),
@@ -1209,7 +1209,7 @@ mod resolve_tests {
         s.close_library().unwrap();
         drop(s);
         assert!(is_library(&dir));
-        let snap = dir.join(lightcraft_catalog::journal::SNAPSHOT);
+        let snap = dir.join(lightwaraq_catalog::journal::SNAPSHOT);
         assert_eq!(resolve_dir(&snap).unwrap(), dir);
         let mut s = Session::new().with_fs();
         s.open_library(&snap, false).unwrap();
@@ -1234,10 +1234,10 @@ mod resolve_tests {
         let mut s = Session::new().with_fs();
         s.open_library(&dir, false).unwrap();
         s.close_library().unwrap();
-        assert!(dir.join(lightcraft_catalog::lock::OWNER).exists(), "close_library keeps the lock");
-        assert!(matches!(LibraryLock::acquire(&dir, "other"), Err(lightcraft_catalog::lock::LockError::InUse(_))));
+        assert!(dir.join(lightwaraq_catalog::lock::OWNER).exists(), "close_library keeps the lock");
+        assert!(matches!(LibraryLock::acquire(&dir, "other"), Err(lightwaraq_catalog::lock::LockError::InUse(_))));
         s.release_library_lock();
-        assert!(!dir.join(lightcraft_catalog::lock::OWNER).exists());
+        assert!(!dir.join(lightwaraq_catalog::lock::OWNER).exists());
         drop(LibraryLock::acquire(&dir, "other").unwrap());
         s.release_library_lock();
         assert!(s.library.is_some(), "the library stays open");

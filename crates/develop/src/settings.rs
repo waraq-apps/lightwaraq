@@ -3,7 +3,7 @@
 //! exception is `process`: missing (or unreadable), it is V1, the rendering those older files were
 //! made with.
 
-use lightcraft_geom::{CropGeometry, Homography, Orientation, Point};
+use lightwaraq_geom::{CropGeometry, Homography, Orientation, Point};
 use serde::{Deserialize, Serialize};
 
 pub const SCHEMA_VERSION: u32 = 1;
@@ -88,7 +88,7 @@ pub enum Process {
     V3,
     /// V3, with Contrast and Blacks on a raw's camera look calibrated to Lightroom: the
     /// camera curve keeps V2 Whites and fitted pointwise operators follow it
-    /// (`lightcraft_pipeline::light_v3`, `docs/light-v3.md`).
+    /// (`lightwaraq_pipeline::light_v3`, `docs/light-v3.md`).
     V4,
     /// V4, with a raw's tone curve rolling off into white in stops past its last fitted knot, so
     /// highlights the sensor recorded keep their detail when Exposure lifts them (issue #1632).
@@ -107,7 +107,7 @@ pub enum Process {
     /// `ProcessVersion(9)` names no process: a saved 9 renders as V8.
     V10,
     /// V10, calibrated against Lightroom exports of real edits: global Shadows answers large amounts
-    /// compressively (`lightcraft_pipeline::finish::tone_slider`), a negative Texture smooths less
+    /// compressively (`lightwaraq_pipeline::finish::tone_slider`), a negative Texture smooths less
     /// (`finish::texture_slider`) and the Global grading wheel tints less (`colorops::global_wheel`).
     /// `ProcessVersion(11)` and `ProcessVersion(12)` name no process here (12 is left to the open claim
     /// of #4047): a saved 11 or 12 renders as V10.
@@ -115,7 +115,7 @@ pub enum Process {
     /// V13, with Heal and Remove spots pinned to the photo on the spot's edge: the correction is a
     /// membrane fill of the log ratio of photo to source, the source's fine detail is matched to its
     /// surroundings, and every spot reads its source at whole pixels
-    /// (`lightcraft_pipeline::spots::HealMethod`).
+    /// (`lightwaraq_pipeline::spots::HealMethod`).
     V14,
 }
 
@@ -327,7 +327,7 @@ impl WbMode {
 /// Raws whose camera has colour matrices (in the file, or measured for the model) edit white balance in Kelvin;
 /// before that, raws without matrices in the file were all edited relative to their as-shot look, where 6500 K / 0
 /// means *as shot*. Settings written then carry no scale and keep that meaning (`Legacy`): the pipeline turns them
-/// into the same colour change on the Kelvin scale (`lightcraft_pipeline::local::legacy_to_kelvin`), so no photo's
+/// into the same colour change on the Kelvin scale (`lightwaraq_pipeline::local::legacy_to_kelvin`), so no photo's
 /// look changes. Settings written on the Kelvin scale say so (`Kelvin`). The scale is irrelevant on files the
 /// Kelvin scale does not reach (rendered photos, raws without matrices): their values keep the relative meaning.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -367,7 +367,7 @@ pub struct WhiteBalance {
 impl Default for WhiteBalance {
     fn default() -> Self {
         // (`Legacy`, like an absent field: a default photo's settings JSON stays what it was; the engine marks the
-        // scale when white balance is written on a raw that has one, `lightcraft_pipeline::local::normalize_wb`)
+        // scale when white balance is written on a raw that has one, `lightwaraq_pipeline::local::normalize_wb`)
         Self { mode: WbMode::AsShot, temp: 6500.0, tint: 0.0, scale: WbScale::Legacy }
     }
 }
@@ -768,7 +768,7 @@ impl Default for Optics {
 
 /// Lens corrections embedded in the file, converted to the oriented, default-cropped image: a DNG's `OpcodeList3`
 /// (`WarpRectilinear`, `FixVignetteRadial`), or a raw reader's equivalent of the camera's own correction (Panasonic /
-/// Leica RW2 distortion, `lightcraft_raw`'s `vendor/rw2.rs`). This is camera/file data (stored on the photo record, not in the develop
+/// Leica RW2 distortion, `lightwaraq_raw`'s `vendor/rw2.rs`). This is camera/file data (stored on the photo record, not in the develop
 /// settings); "Enable Profile Corrections" applies it, scaled by the profile distortion/vignetting amounts.
 /// LightWaraq never uses Adobe LCP lens profiles.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -943,7 +943,7 @@ pub struct LocalAdjustments {
     pub noise: f64,
     pub moire: f64,
     pub defringe: f64,
-    /// Lens Blur inside the mask, 0..100 (`lightcraft_pipeline::lens_blur`): disc (bokeh) blur
+    /// Lens Blur inside the mask, 0..100 (`lightwaraq_pipeline::lens_blur`): disc (bokeh) blur
     /// whose radius follows the mask's strength. Omitted while 0, so masks without it keep their
     /// JSON (and hash).
     #[serde(skip_serializing_if = "is_zero")]
@@ -1180,7 +1180,7 @@ pub struct Mask {
     /// shot (user orientation, before lens corrections, Upright and Transform), so the mask stays
     /// on the same content whatever those do; `false`, a mask from before that, on the corrected
     /// frame. Read as `false` when absent; [`Mask::default`] (every new mask) is `true`, and an
-    /// edit converts an old one (`lightcraft_pipeline::mask_space::attach`).
+    /// edit converts an old one (`lightwaraq_pipeline::mask_space::attach`).
     #[serde(default, skip_serializing_if = "is_false")]
     pub on_photo: bool,
 }
@@ -1335,7 +1335,7 @@ impl Default for RedEye {
     }
 }
 
-/// Lens Blur: a shallow depth of field added after the fact (`lightcraft_pipeline::lens_blur`).
+/// Lens Blur: a shallow depth of field added after the fact (`lightwaraq_pipeline::lens_blur`).
 /// What stays sharp is the photo's subject, or the selection of the mask [`LensBlur::focus_mask`]
 /// names; everything else gets disc-shaped (bokeh) blur up to [`LensBlur::amount`].
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

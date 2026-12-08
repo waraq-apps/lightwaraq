@@ -9,12 +9,12 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 fn demo(size: [f32; 2]) -> Headless {
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default()), size, 1.0);
+    let mut h = Headless::new(LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services::default()), size, 1.0);
     // let the first renders finish (a render still running at exit can crash in GPU teardown)
     h.settle(T);
     h
@@ -370,7 +370,7 @@ fn a_changed_display_profile_is_read_again_while_the_filter_has_text() {
     assert!(!found(&h).is_empty(), "no display profile: the page says so");
     // When a profile is in use from now on, the filter still holding its text
     let p3 =
-        lightcraft_engine::display::Display::from_bytes("p3.icc", &lightcraft_codecs::icc::write_named(lightcraft_codecs::NamedSpace::DisplayP3))
+        lightwaraq_engine::display::Display::from_bytes("p3.icc", &lightwaraq_codecs::icc::write_named(lightwaraq_codecs::NamedSpace::DisplayP3))
             .unwrap();
     h.app.renderer.set_display(Some(std::sync::Arc::new(p3)));
     steps(&mut h);

@@ -1,7 +1,7 @@
 use super::settings_hash::SettingsHashes;
 use super::source::{DecodedSource, DenoiseSpec, PairLoader, RENDERED_MEM_BYTES, SourceLevel, SourceRef, THUMB_SOURCE_BYTES};
 use super::{Arc, DcpProfile, DevelopSettings, HashMap, Hasher128, Lru, MediaCache, Photo, PhotoId, PreviewCache, Rgb32f, Source, SourceInfo};
-use lightcraft_preview::WriteGate;
+use lightwaraq_preview::WriteGate;
 
 /// The photos that have a cached denoised picture for the denoise model in use. Only memory: nothing here touches the
 /// file system, so it can be asked on the UI thread.
@@ -87,7 +87,7 @@ impl MediaCache {
     /// Keep rendered thumbnails on disk in `dir` as well. The cache this replaces is retired
     /// (its files stay): render jobs still holding it can't write through it any more, even
     /// into a directory a later clear emptied (`dir` may be the same one). `gate` is asked before
-    /// the cache changes its folder (`lightcraft_preview::DiskCache::set_gate`).
+    /// the cache changes its folder (`lightwaraq_preview::DiskCache::set_gate`).
     pub fn attach_disk_cache(&mut self, dir: &std::path::Path, disk_bytes: u64, gate: Option<WriteGate>) {
         self.rendered.retire();
         let cache = PreviewCache::with_disk(rendered_budget(self.budget), dir, disk_bytes);
@@ -200,11 +200,11 @@ impl MediaCache {
         match level {
             SourceLevel::Thumb => self.thumbs.get(&id).cloned(),
             SourceLevel::Preview => self.previews.iter_mut().find(|e| e.0 == id).map(|e| {
-                e.2 = lightcraft_preview::next_tick();
+                e.2 = lightwaraq_preview::next_tick();
                 e.1.clone()
             }),
             SourceLevel::Full => self.full.iter_mut().find(|e| e.0 == id).map(|e| {
-                e.2 = lightcraft_preview::next_tick();
+                e.2 = lightwaraq_preview::next_tick();
                 e.1.clone()
             }),
         }
@@ -234,12 +234,12 @@ impl MediaCache {
 
     /// A decoded source with what the decoder reported about it (tests: photos of another as-shot white).
     #[cfg(test)]
-    pub(crate) fn insert_with_info(&mut self, id: PhotoId, level: SourceLevel, img: Arc<Rgb32f>, info: lightcraft_pipeline::SourceInfo) {
+    pub(crate) fn insert_with_info(&mut self, id: PhotoId, level: SourceLevel, img: Arc<Rgb32f>, info: lightwaraq_pipeline::SourceInfo) {
         self.insert_source(id, level, DecodedSource::new(img, Some(info)));
     }
 
     pub(crate) fn insert_source(&mut self, id: PhotoId, level: SourceLevel, img: DecodedSource) {
-        let tick = lightcraft_preview::next_tick();
+        let tick = lightwaraq_preview::next_tick();
         match level {
             SourceLevel::Thumb => {
                 let cost = img.bytes();
@@ -436,7 +436,7 @@ impl MediaCache {
         match origin {
             Source::Demo { scene } => {
                 if self.scenes.is_empty() {
-                    self.scenes = lightcraft_scenes::demo_library();
+                    self.scenes = lightwaraq_scenes::demo_library();
                 }
                 match self.scenes.iter().find(|s| s.id == *scene) {
                     Some(s) => SourceRef::Demo { scene: Box::new(s.clone()), max_edge },

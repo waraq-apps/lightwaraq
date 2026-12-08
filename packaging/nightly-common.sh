@@ -5,22 +5,22 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${LIGHTCRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'LIGHTCRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${LIGHTCRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${LIGHTCRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${LIGHTCRAFT_VERSION##*.g}" == "${LIGHTCRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${LIGHTCRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${LIGHTCRAFT_VERSION#*-nightly.}"
+  [[ "${LIGHTWARAQ_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'LIGHTWARAQ_BUILD_CHANNEL must be nightly-v1'
+  [[ "${LIGHTWARAQ_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${LIGHTWARAQ_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${LIGHTWARAQ_VERSION##*.g}" == "${LIGHTWARAQ_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${LIGHTWARAQ_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${LIGHTWARAQ_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${LIGHTCRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${LIGHTWARAQ_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTCRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTWARAQ_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
-  if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
-    nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
+  if [[ -n "${EXTRA_FONTS_DIR:-}" && ! -d "$EXTRA_FONTS_DIR/fonts" ]]; then
+    nightly_die 'declared EXTRA_FONTS_DIR has no fonts directory'
   fi
   # env.sh retains the established notice copier. Required values above prohibit its stable fallbacks.
   # shellcheck source=env.sh
@@ -36,26 +36,26 @@ nightly_init() {
 nightly_compile_gui() {
   # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).
   nightly_refuse_signing_env
-  (cd "$ROOT" && LIGHTCRAFT_OVERRIDE_VERSION="$VERSION" cargo build --release --locked -p lightcraft --features heif --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/lightcraft"
+  (cd "$ROOT" && LIGHTWARAQ_OVERRIDE_VERSION="$VERSION" cargo build --release --locked -p lightwaraq --features heif --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/release/lightwaraq"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
   nightly_compile_gui
   local actual launcher
   # What the binary really prints: the prepared feed identity plus the channel, as build_flavor's
-  # version string makes it (apps/lightcraft/src/build_flavor.rs). Both query forms are answered by
+  # version string makes it (apps/lightwaraq/src/build_flavor.rs). Both query forms are answered by
   # prepare_launch before any profile or window work, so neither may need a profile on disk.
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
-  [[ "$actual" == "LightCraft $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
+  [[ "$actual" == "LightWaraq $VERSION (nightly-v1)" ]] || nightly_die 'the built version/flavor is not the prepared identity'
   launcher="$("$NIGHTLY_GUI" --launch-profile nightly-v1 --profile-root "$NIGHTLY_WORK/profile-query" --version)" \
     || nightly_die 'the Launcher profile version query failed'
   [[ "$launcher" == "$actual" ]] || nightly_die 'the Launcher profile query differs from the plain version query'
   # prepare_launch answers that query before any profile work, so it must leave nothing behind.
   [[ ! -e "$NIGHTLY_WORK/profile-query" ]] || nightly_die 'the Launcher version query created a profile'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$LIGHTWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Every signing name release.yml passes, for every platform, and import-cert.sh's outputs. A step that

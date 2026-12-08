@@ -1,16 +1,16 @@
 //! Upright detector on saved analysis planes (a developer tool, not part of the app): reads the `.lum` planes
-//! that `lightcraft-engine`'s `upright_eval` example saves, runs the line finder and the solver at the app's
+//! that `lightwaraq-engine`'s `upright_eval` example saves, runs the line finder and the solver at the app's
 //! analysis size and writes one JSON line per plane (the Vertical / Auto / Full transforms and why a mode found
 //! nothing), so a change to the detector can be scored against the photographer's own corrections quickly.
 //!
-//! `cargo run --release -p lightcraft-pipeline --example upright_planes -- <planes dir> <out.jsonl>`
+//! `cargo run --release -p lightwaraq-pipeline --example upright_planes -- <planes dir> <out.jsonl>`
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use std::io::Write;
 
-use lightcraft_develop::Upright;
-use lightcraft_pipeline::upright;
-use lightcraft_raster::Plane;
+use lightwaraq_develop::Upright;
+use lightwaraq_pipeline::upright;
+use lightwaraq_raster::Plane;
 
 fn read_plane(path: &std::path::Path) -> Plane {
     let b = std::fs::read(path).unwrap();

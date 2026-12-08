@@ -59,13 +59,13 @@ pub use demosaic::{Method, demosaic};
 pub use dngwrite::{DngCompression, DngWriteOptions, write_dng, write_rendered_dng};
 pub use hotpixel::HOT_PIXEL_MAX_SHARE;
 pub use lens_metadata::LensMetadata;
-pub use lightcraft_color::Mat3;
-pub use lightcraft_geom::Orientation;
-pub use lightcraft_meta::Metadata;
-pub use lightcraft_raster::Rgb32f;
+pub use lightwaraq_color::Mat3;
+pub use lightwaraq_geom::Orientation;
+pub use lightwaraq_meta::Metadata;
+pub use lightwaraq_raster::Rgb32f;
 pub use opcodes::{Opcode, OpcodeLists};
 
-use lightcraft_color::Xy;
+use lightwaraq_color::Xy;
 use serde::{Deserialize, Serialize};
 
 /// Checked product of input-derived dimensions, in u64 so it cannot wrap
@@ -203,7 +203,7 @@ pub struct ColorData {
     /// The file's own camera-profile look (`ProfileHueSatMap*`, `ProfileLookTable*`,
     /// `ProfileToneCurve`), applied by [`color`]'s users at render time, and its
     /// `ProfileGainTableMap*`, kept (a DNG export writes it back) and rendered only when a photo's
-    /// "Camera local tone mapping" option asks for it (`lightcraft_pipeline::local_tone`).
+    /// "Camera local tone mapping" option asks for it (`lightwaraq_pipeline::local_tone`).
     #[serde(default)]
     pub profile: profile::ProfileLook,
     /// The camera's white-balance presets at stated temperatures (Sony ARW, Canon CR2), which give a raw without colour
@@ -395,27 +395,27 @@ impl RawImage {
     /// [`Self::develop`] with white balance `wb` applied to the mosaic before directional demosaicing,
     /// then divided back to camera RGB.
     pub fn develop_balanced(&self, method: Method, wb: [f32; 3]) -> Result<Rgb32f> {
-        let mut craft = bridge::to_craft_raw_header(self);
-        craft.data = self.data.clone();
-        craft_develop::sensor::RawDevelopExt::develop_balanced(&craft, method, wb).map(bridge::from_craft_rgb32f)
+        let mut waraq = bridge::to_shared_raw_header(self);
+        waraq.data = self.data.clone();
+        craft_develop::sensor::RawDevelopExt::develop_balanced(&waraq, method, wb).map(bridge::from_shared_rgb32f)
     }
 
     /// [`Self::develop_balanced`] with a per-pixel sensor clip mask for [`highlight::reconstruct_masked`].
     pub fn develop_balanced_masked(&self, method: Method, wb: [f32; 3], clip: f32) -> Result<(Rgb32f, Option<Vec<u8>>)> {
-        let mut craft = bridge::to_craft_raw_header(self);
-        craft.data = self.data.clone();
-        let (rgb, mask) = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&craft, method, wb, clip)?;
-        Ok((bridge::from_craft_rgb32f(rgb), mask))
+        let mut waraq = bridge::to_shared_raw_header(self);
+        waraq.data = self.data.clone();
+        let (rgb, mask) = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip)?;
+        Ok((bridge::from_shared_rgb32f(rgb), mask))
     }
 
     /// Like [`Self::develop_balanced_masked`], moving `self.data` temporarily to avoid cloning raw samples.
     pub fn take_develop_balanced_masked(&mut self, method: Method, wb: [f32; 3], clip: f32) -> Result<(Rgb32f, Option<Vec<u8>>)> {
-        let mut craft = bridge::to_craft_raw_header(self);
-        craft.data = std::mem::replace(&mut self.data, RawData::U16(Vec::new()));
-        let res = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&craft, method, wb, clip);
-        self.data = craft.data;
+        let mut waraq = bridge::to_shared_raw_header(self);
+        waraq.data = std::mem::replace(&mut self.data, RawData::U16(Vec::new()));
+        let res = craft_develop::sensor::RawDevelopExt::develop_balanced_masked(&waraq, method, wb, clip);
+        self.data = waraq.data;
         let (rgb, mask) = res?;
-        Ok((bridge::from_craft_rgb32f(rgb), mask))
+        Ok((bridge::from_shared_rgb32f(rgb), mask))
     }
 
     /// The last steps of [`Self::develop`] for camera RGB made some other way (a denoiser that demosaics too) from
@@ -434,7 +434,7 @@ impl RawImage {
         if h == rgb.height {
             return rgb;
         }
-        lightcraft_raster::resample::resize(&rgb, rgb.width, h, lightcraft_raster::resample::Filter::Mitchell)
+        lightwaraq_raster::resample::resize(&rgb, rgb.width, h, lightwaraq_raster::resample::Filter::Mitchell)
     }
 
     /// The part of a `width × height` demosaiced picture (the active area) that [`Self::develop`] keeps: the default

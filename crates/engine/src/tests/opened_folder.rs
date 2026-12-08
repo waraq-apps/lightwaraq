@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use lightcraft_catalog::{LibraryLock, OpenedFolder};
+use lightwaraq_catalog::{LibraryLock, OpenedFolder};
 use serde_json::json;
 
 use crate::{EngineError, Session};
@@ -200,8 +200,8 @@ fn thumbnails_are_not_cached_into_a_folder_that_replaced_the_open_library() {
     let _away = put_another_library_at(&lib);
     let theirs = files_in(&lib);
 
-    let key = lightcraft_preview::hash_bytes(b"a thumbnail");
-    s.media.rendered.put(key, Arc::new(lightcraft_raster::Rgba8 { width: 4, height: 4, data: vec![[10, 20, 30, 255]; 16] }));
+    let key = lightwaraq_preview::hash_bytes(b"a thumbnail");
+    s.media.rendered.put(key, Arc::new(lightwaraq_raster::Rgba8 { width: 4, height: 4, data: vec![[10, 20, 30, 255]; 16] }));
     assert!(s.media.rendered.get(key).is_some(), "kept in memory");
     assert_eq!(files_in(&lib), theirs, "no thumbnail folder is made in the folder at the path now");
     let _ = std::fs::remove_dir_all(&base);

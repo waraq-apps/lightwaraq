@@ -6,7 +6,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -14,12 +14,12 @@ const SETTLE: Duration = Duration::from_secs(120);
 /// The Library grid with the Keywords panel open and two photos selected: the first with beach and
 /// Weddings, the second with beach.
 fn two_selected() -> (Headless, Vec<u64>) {
-    two_selected_in(lightcraft_engine::Session::with_demo())
+    two_selected_in(lightwaraq_engine::Session::with_demo())
 }
 
 /// [`two_selected`] in `session`'s library.
-fn two_selected_in(session: lightcraft_engine::Session) -> (Headless, Vec<u64>) {
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+fn two_selected_in(session: lightwaraq_engine::Session) -> (Headless, Vec<u64>) {
+    let app = LightwaraqApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let ids: Vec<u64> = h.app.session.visible_cloned().iter().take(2).map(|p| p.0).collect();
     for (method, params) in [
@@ -46,7 +46,7 @@ fn has(h: &Headless, id: &str) -> bool {
 }
 
 fn keywords_of(h: &Headless, id: u64) -> Vec<String> {
-    h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
+    h.app.session.catalog.photo(lightwaraq_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
 }
 
 /// The chips are the keywords of every selected photo, not only the active one's; a keyword only
@@ -910,7 +910,7 @@ fn an_offer_out_of_sight_is_not_taken() {
 #[test]
 fn offers_never_cover_the_box() {
     for height in [1000.0, 420.0, 300.0, 230.0, 180.0] {
-        let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+        let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services { png: None, ..Default::default() });
         let mut h = Headless::new(app, [1400.0, height], 1.0);
         let ids: Vec<u64> = h.app.session.visible_cloned().iter().take(12).map(|p| p.0).collect();
         ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
@@ -1080,7 +1080,7 @@ fn enter_keywords_gives_up_an_edit_when_another_library_opens() {
         enter(&mut h, "beach, Weddings*, pier");
         ask(&mut h, "ui.set", json!({"right": "info"}));
         h.step();
-        h.app.session = lightcraft_engine::Session::with_demo();
+        h.app.session = lightwaraq_engine::Session::with_demo();
         ask(&mut h, "engine.execute", json!({"command": "library.select", "params": {"ids": ids}}));
         let before: Vec<Vec<String>> = ids.iter().map(|id| keywords_of(&h, *id)).collect();
         if folded {
@@ -1116,11 +1116,11 @@ fn enter_keywords_refuses_a_name_ending_in_an_asterisk() {
 fn enter_keywords_treats_an_edit_saved_only_in_memory_as_applied() {
     use std::sync::atomic::Ordering;
     let store = super::unsaved::Flaky::default();
-    let mut session = lightcraft_engine::Session::new();
-    let stores = lightcraft_engine::library::LibraryStores {
+    let mut session = lightwaraq_engine::Session::new();
+    let stores = lightwaraq_engine::library::LibraryStores {
         dir: "flaky".into(),
         catalog: Box::new(store.clone()),
-        files: Box::new(lightcraft_catalog::MemStore::new()),
+        files: Box::new(lightwaraq_catalog::MemStore::new()),
         on_disk: false,
     };
     session.open_library_in(stores, true).unwrap();

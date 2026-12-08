@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use lightcraft_catalog::PhotoId;
+use lightwaraq_catalog::PhotoId;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, bool_or, cmd, str_param};
@@ -112,7 +112,7 @@ fn install(s: &mut Session, p: &Value) -> Result<Value> {
         .get("model")
         .ok_or_else(|| bad(C, "`model` is required: the model `aiDefringe.models.inspect` gave, as the user accepted it"))
         .and_then(|v| aidefringe::Manifest::parse(&v.to_string()).map_err(|e| bad(C, e)))?;
-    let dir = s.aidefringe_models_dir().ok_or_else(|| bad(C, "no folder for defringe models (set LIGHTCRAFT_DEFRINGE_MODELS)"))?;
+    let dir = s.aidefringe_models_dir().ok_or_else(|| bad(C, "no folder for defringe models (set LIGHTWARAQ_DEFRINGE_MODELS)"))?;
     let m = aidefringe::install(Path::new(path), &dir, &accepted).map_err(|e| bad(C, e))?;
     s.aidefringe_model_changed();
     Ok(json!({"installed": true, "model": model_json(&m)}))

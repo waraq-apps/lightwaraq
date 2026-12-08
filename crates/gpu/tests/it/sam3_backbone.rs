@@ -1,18 +1,18 @@
 //! The SAM 3 backbone on the GPU against the candle backbone on the CPU (the reference), on one photo, and what the
 //! difference does to the masks downstream (a click mask and a Describe mask).
 //!
-//! Needs the checkpoint: `LIGHTCRAFT_SAM3_DIR=<model dir> cargo test --release -p lightcraft-gpu --features sam
+//! Needs the checkpoint: `LIGHTWARAQ_SAM3_DIR=<model dir> cargo test --release -p lightwaraq-gpu --features sam
 //! --test it sam3_backbone:: -- --nocapture`. The photo is a procedural one, or the input of a reference file made by
-//! `tools/sam3_reference.py` (`LIGHTCRAFT_SAM3_REF=<ref.safetensors>`; then the backbone is also checked against
-//! Hugging Face's). `LIGHTCRAFT_SAM3_PROMPT` names the Describe prompt (default "sky"); `LIGHTCRAFT_SAM3_GPU_F16=1`
+//! `tools/sam3_reference.py` (`LIGHTWARAQ_SAM3_REF=<ref.safetensors>`; then the backbone is also checked against
+//! Hugging Face's). `LIGHTWARAQ_SAM3_PROMPT` names the Describe prompt (default "sky"); `LIGHTWARAQ_SAM3_GPU_F16=1`
 //! stores the GPU weights as f16 (bounds as for f32 do not apply then: the errors are printed). Skipped without a
 //! model or a GPU.
 
 use std::path::PathBuf;
 
 use candle_core::{Device, Tensor};
-use lightcraft_gpu::sam3::{self, Precision};
-use lightcraft_segment::{BackboneAccel, Click, INPUT, Sam3, WeightReader};
+use lightwaraq_gpu::sam3::{self, Precision};
+use lightwaraq_segment::{BackboneAccel, Click, INPUT, Sam3, WeightReader};
 
 fn values(t: &Tensor) -> Vec<f32> {
     t.to_device(&Device::Cpu).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap()
@@ -50,20 +50,20 @@ fn mask_diff(a: &[f32], b: &[f32]) -> (f32, f32) {
 /// The photo as preprocessed pixels `[1, 3, 1008, 1008]`, and the reference backbone (72 × 72 tokens of 1024) if there
 /// is a reference file.
 fn photo() -> (Tensor, Option<Tensor>) {
-    if let Some(path) = std::env::var_os("LIGHTCRAFT_SAM3_REF").map(PathBuf::from) {
+    if let Some(path) = std::env::var_os("LIGHTWARAQ_SAM3_REF").map(PathBuf::from) {
         let mut r = candle_core::safetensors::load(&path, &Device::Cpu).unwrap();
         return (r.remove("pixel_values").unwrap(), r.remove("backbone"));
     }
-    let img = lightcraft_scenes::demo_library()[0].render_fit(1600).to_srgb8();
+    let img = lightwaraq_scenes::demo_library()[0].render_fit(1600).to_srgb8();
     let rgb: Vec<u8> = img.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
-    let px = lightcraft_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
+    let px = lightwaraq_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
     (Tensor::from_vec(px, (1, 3, INPUT, INPUT), &Device::Cpu).unwrap(), None)
 }
 
 #[test]
 fn the_gpu_backbone_matches_the_cpu_backbone() {
-    let Some(dir) = std::env::var_os("LIGHTCRAFT_SAM3_DIR").map(PathBuf::from).filter(|d| lightcraft_segment::is_model_dir(d)) else {
-        lightcraft_testkit::skip!(Model, "set LIGHTCRAFT_SAM3_DIR to the SAM 3 model directory");
+    let Some(dir) = std::env::var_os("LIGHTWARAQ_SAM3_DIR").map(PathBuf::from).filter(|d| lightwaraq_segment::is_model_dir(d)) else {
+        lightwaraq_testkit::skip!(Model, "set LIGHTWARAQ_SAM3_DIR to the SAM 3 model directory");
         return;
     };
     let adapter = match sam3::adapter() {
@@ -71,13 +71,13 @@ fn the_gpu_backbone_matches_the_cpu_backbone() {
         // a kernel that doesn't compile is a failure, not a missing GPU
         Err(e) if e.contains("did not compile") => panic!("{e}"),
         Err(e) => {
-            lightcraft_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
+            lightwaraq_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
             return;
         }
     };
     let (pixels, reference) = photo();
     let mut cpu = Sam3::load_on(&dir, Device::Cpu).unwrap();
-    let want_f16 = std::env::var("LIGHTCRAFT_SAM3_GPU_F16").is_ok_and(|v| v == "1");
+    let want_f16 = std::env::var("LIGHTWARAQ_SAM3_GPU_F16").is_ok_and(|v| v == "1");
     let mut gpu = if want_f16 {
         let make = |w: &WeightReader| -> Result<Box<dyn BackboneAccel>, String> { Ok(Box::new(sam3::load(w, Precision::F16)?)) };
         Sam3::load_accelerated(&dir, Device::Cpu, make).unwrap()
@@ -122,7 +122,7 @@ fn the_gpu_backbone_matches_the_cpu_backbone() {
         );
         assert!(i > 0.99, "click mask IoU {i}");
     }
-    let prompt = std::env::var("LIGHTCRAFT_SAM3_PROMPT").unwrap_or_else(|_| "sky".into());
+    let prompt = std::env::var("LIGHTWARAQ_SAM3_PROMPT").unwrap_or_else(|_| "sky".into());
     let (d_cpu, d_gpu) = (cpu.segment_text(&mut want, &prompt, 0.5).unwrap(), gpu.segment_text(&mut got, &prompt, 0.5).unwrap());
     match (d_cpu, d_gpu) {
         (Some(c), Some(g)) => {

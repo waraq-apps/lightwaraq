@@ -8,11 +8,11 @@
 //! pinned: craft-crw changed both on purpose (border padding no longer lowers the black level; the
 //! white level follows these bodies' low-ISO clip near 4000), so they are only checked for sanity.
 
-use lightcraft_raw::{RawData, RawError, decode};
+use lightwaraq_raw::{RawData, RawError, decode};
 use std::path::{Path, PathBuf};
 
 fn corpus() -> PathBuf {
-    std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
+    std::env::var_os("LIGHTWARAQ_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
 }
 
 fn fnv1a(samples: &[u16]) -> u64 {
@@ -48,7 +48,7 @@ fn crw_samples_match_the_earlier_in_tree_decoder() {
         seen += 1;
     }
     if seen == 0 {
-        lightcraft_testkit::skip!(Corpus, "no CRW files in {}", corpus().join("raw").display());
+        lightwaraq_testkit::skip!(Corpus, "no CRW files in {}", corpus().join("raw").display());
     }
 }
 
@@ -57,7 +57,7 @@ fn crw_samples_match_the_earlier_in_tree_decoder() {
 fn a_damaged_real_crw_is_an_error() {
     let path = corpus().join("raw").join("crw-canon-eos-d60.crw");
     let Ok(bytes) = std::fs::read(&path) else {
-        lightcraft_testkit::skip!(Corpus, "{} absent", path.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", path.display());
         return;
     };
     // cut in half: the CIFF heap's record table sits at the end, so the file no longer parses

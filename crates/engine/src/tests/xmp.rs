@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use lightcraft_catalog::{ColorLabel, Flag, PhotoId};
+use lightwaraq_catalog::{ColorLabel, Flag, PhotoId};
 use serde_json::json;
 
 use crate::Session;
@@ -38,27 +38,27 @@ pub(crate) fn temp_dir(tag: &str) -> PathBuf {
 fn write_png(path: &Path, seed: u8) {
     let (w, h) = (40usize, 24usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i % w * 6) as u8, (i / w * 9) as u8, seed, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = lightwaraq_raster::Rgba8 { width: w, height: h, data };
+    let bytes = lightwaraq_codecs::encode_png(&lightwaraq_codecs::EncodeImage::rgba8(&img), &lightwaraq_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
 
-pub(crate) fn synthetic_psd_with_metadata(metadata: &lightcraft_meta::Metadata) -> Vec<u8> {
-    let exif = lightcraft_meta::write_exif(metadata);
-    let xmp = lightcraft_meta::write_xmp(metadata, None);
+pub(crate) fn synthetic_psd_with_metadata(metadata: &lightwaraq_meta::Metadata) -> Vec<u8> {
+    let exif = lightwaraq_meta::write_exif(metadata);
+    let xmp = lightwaraq_meta::write_xmp(metadata, None);
     let pixels = [40, 80, 120];
-    let image = lightcraft_codecs::EncodeImage::new(1, 1, 3, lightcraft_codecs::Samples::U8(&pixels));
-    let embedded = lightcraft_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() };
-    lightcraft_codecs::encode_psd(&image, &embedded).unwrap()
+    let image = lightwaraq_codecs::EncodeImage::new(1, 1, 3, lightwaraq_codecs::Samples::U8(&pixels));
+    let embedded = lightwaraq_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() };
+    lightwaraq_codecs::encode_psd(&image, &embedded).unwrap()
 }
 
-pub(crate) fn synthetic_psb_with_metadata(metadata: &lightcraft_meta::Metadata) -> Vec<u8> {
-    let exif = lightcraft_meta::write_exif(metadata);
-    let xmp = lightcraft_meta::write_xmp(metadata, None);
+pub(crate) fn synthetic_psb_with_metadata(metadata: &lightwaraq_meta::Metadata) -> Vec<u8> {
+    let exif = lightwaraq_meta::write_exif(metadata);
+    let xmp = lightwaraq_meta::write_xmp(metadata, None);
     let pixels = [1024u16, 2048, 3072];
-    let image = lightcraft_codecs::EncodeImage::new(1, 1, 3, lightcraft_codecs::Samples::U16(&pixels));
-    let embedded = lightcraft_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() };
-    let psd = lightcraft_codecs::encode_psd(&image, &embedded).unwrap();
+    let image = lightwaraq_codecs::EncodeImage::new(1, 1, 3, lightwaraq_codecs::Samples::U16(&pixels));
+    let embedded = lightwaraq_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() };
+    let psd = lightwaraq_codecs::encode_psd(&image, &embedded).unwrap();
     let colour_length = usize::try_from(u32::from_be_bytes(psd[26..30].try_into().unwrap())).unwrap();
     let resource_length_offset = 30 + colour_length;
     let resource_length = usize::try_from(u32::from_be_bytes(psd[resource_length_offset..resource_length_offset + 4].try_into().unwrap())).unwrap();
@@ -275,7 +275,7 @@ fn the_keyword_repair_writes_the_sidecar_with_auto_write_on() {
     let id = only(&s);
     let mut meta = s.catalog.photo(id).unwrap().meta.clone();
     meta.keywords = vec!["Bride\r\nGroom".into()];
-    s.catalog.apply(lightcraft_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
+    s.catalog.apply(lightwaraq_catalog::Op::SetMeta { id, meta: Box::new(meta) }).unwrap();
     assert_eq!(s.split_multiline_keywords(), 1);
     let xmp = std::fs::read_to_string(src.join("frame.xmp")).expect("the sidecar is written");
     assert!(xmp.contains(">Bride<") && xmp.contains(">Groom<") && !xmp.contains("Bride\r") && !xmp.contains("Bride\n"), "{xmp}");
@@ -344,7 +344,7 @@ fn saving_a_sidecar_writes_keyword_names_flat_and_paths_hierarchical() {
     s.execute("photo.rate", &json!({"ids": [id.0], "rating": 3})).unwrap();
 
     let lists = |text: &str| {
-        let x = lightcraft_meta::parse_xmp(text).unwrap();
+        let x = lightwaraq_meta::parse_xmp(text).unwrap();
         (x.metadata.keywords, x.metadata.hierarchical_keywords)
     };
     let text = std::fs::read_to_string(&sidecar).unwrap();
@@ -550,7 +550,7 @@ fn regions_from_sidecar_are_read_on_import() {
     assert_eq!(p.meta.regions.len(), 1);
     let region = &p.meta.regions[0];
     assert_eq!(region.name.as_deref(), Some("Jane Doe"));
-    assert_eq!(region.kind, lightcraft_meta::RegionKind::Face);
+    assert_eq!(region.kind, lightwaraq_meta::RegionKind::Face);
     assert!((region.rect.width() - 0.3).abs() < 1e-9, "{:?}", region.rect);
     let _ = std::fs::remove_dir_all(&src);
 }
@@ -580,11 +580,11 @@ const STORED_FRAME_REGIONS: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/">
 
 /// A JPEG of 32 × 24 pixels stored sideways (Exif orientation 6, shown 24 × 32), with `packet` embedded when given.
 fn write_turned_jpeg(path: &Path, packet: Option<&str>) {
-    let img = lightcraft_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
+    let img = lightwaraq_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
     let exif =
-        lightcraft_meta::write_exif(&lightcraft_meta::Metadata { orientation: Some(lightcraft_meta::Orientation::Rotate90), ..Default::default() });
-    let meta = lightcraft_codecs::EncodeMeta { exif: Some(&exif), xmp: packet, ..Default::default() };
-    let bytes = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
+        lightwaraq_meta::write_exif(&lightwaraq_meta::Metadata { orientation: Some(lightwaraq_meta::Orientation::Rotate90), ..Default::default() });
+    let meta = lightwaraq_codecs::EncodeMeta { exif: Some(&exif), xmp: packet, ..Default::default() };
+    let bytes = lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
 
@@ -673,7 +673,7 @@ fn an_orientation_only_the_xmp_states_leaves_stored_frame_regions_as_written() {
     let src = temp_dir("regions-xmp-orientation");
     let file = src.join("p.jpg");
     let packet = STORED_FRAME_REGIONS.replace(r#"rdf:about="""#, r#"rdf:about="" xmlns:tiff="http://ns.adobe.com/tiff/1.0/" tiff:Orientation="6""#);
-    let img = lightcraft_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
+    let img = lightwaraq_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
     // an Exif that states the size as stored (32 × 24, as cameras do) and no orientation
     let exif = {
         use craft_tiff::{ByteOrder, IfdBuilder, TiffWriter, Value, tags as t};
@@ -684,8 +684,8 @@ fn an_orientation_only_the_xmp_states_leaves_stored_frame_regions_as_written() {
         ifd0.set_child(t::EXIF_IFD, sub);
         [b"Exif\0\0".as_slice(), &TiffWriter::new(ByteOrder::Little, false).write(&[ifd0]).unwrap()].concat()
     };
-    let meta = lightcraft_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&packet), ..Default::default() };
-    std::fs::write(&file, lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap())
+    let meta = lightwaraq_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&packet), ..Default::default() };
+    std::fs::write(&file, lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap())
         .unwrap();
     let mut s = Session::new().with_fs();
     s.execute("library.import", &json!({"paths": [file.to_string_lossy()]})).unwrap();
@@ -715,7 +715,7 @@ fn an_orientation_only_the_xmp_states_leaves_stored_frame_regions_as_written() {
 fn a_raws_decoder_orientation_turns_stored_frame_regions_on_import_and_reread() {
     let src = temp_dir("regions-mef-orientation");
     let file = src.join("p.mef");
-    // 16 × 6 CFA strip, orientation 6 on the raw IFD only (IFD0 has none) — same shape as `lightcraft_raw`'s MEF fixture.
+    // 16 × 6 CFA strip, orientation 6 on the raw IFD only (IFD0 has none) — same shape as `lightwaraq_raw`'s MEF fixture.
     let px: Vec<u16> = (0..16 * 6).map(|i| (i * 41 % 4096) as u16).collect();
     let strip: Vec<u8> = px.chunks(2).flat_map(|p| [(p[0] >> 4) as u8, ((p[0] & 15) << 4) as u8 | (p[1] >> 8) as u8, p[1] as u8]).collect();
     {
@@ -737,10 +737,10 @@ fn a_raws_decoder_orientation_turns_stored_frame_regions_on_import_and_reread() 
         ifd0.add_sub_ifd(raw);
         std::fs::write(&file, TiffWriter::new(ByteOrder::Big, false).write(&[ifd0]).unwrap()).unwrap();
     }
-    assert!(lightcraft_meta::extract(&std::fs::read(&file).unwrap()).orientation.is_none(), "IFD0 states no orientation");
+    assert!(lightwaraq_meta::extract(&std::fs::read(&file).unwrap()).orientation.is_none(), "IFD0 states no orientation");
     assert_eq!(
-        lightcraft_raw::probe_info(&std::fs::read(&file).unwrap()).unwrap().orientation,
-        lightcraft_meta::Orientation::Rotate90,
+        lightwaraq_raw::probe_info(&std::fs::read(&file).unwrap()).unwrap().orientation,
+        lightwaraq_meta::Orientation::Rotate90,
         "decoder reads the raw IFD"
     );
     let packet = STORED_FRAME_REGIONS.replace(r#"stDim:w="32" stDim:h="24""#, r#"stDim:w="16" stDim:h="6""#);
@@ -771,8 +771,8 @@ fn a_raws_decoder_orientation_turns_stored_frame_regions_on_import_and_reread() 
 
 /// A raw LightWaraq can't decode: a TIFF whose first IFD holds Exif orientation 6, a 40 × 30 JPEG and `packet`.
 fn turned_preview_only_raw(packet: &str) -> Vec<u8> {
-    let img = lightcraft_raster::Rgba8::from_fn(40, 30, |x, y| [(x * 6) as u8, (y * 8) as u8, 90, 255]);
-    let jpeg = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &Default::default()).unwrap();
+    let img = lightwaraq_raster::Rgba8::from_fn(40, 30, |x, y| [(x * 6) as u8, (y * 8) as u8, 90, 255]);
+    let jpeg = lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &Default::default()).unwrap();
     let data = 8 + 2 + 4 * 12 + 4;
     let (jpeg_len, packet_at) = (u32::try_from(jpeg.len()).unwrap(), u32::try_from(data + jpeg.len()).unwrap());
     let mut f = b"II*\0\x08\0\0\0\x04\0".to_vec();
@@ -929,19 +929,19 @@ fn rereading_a_sidecar_clears_regions_only_when_it_states_them() {
 }
 
 fn synthetic_dng(xmp: &str) -> Vec<u8> {
-    synthetic_dng_with(Some(xmp), lightcraft_meta::Metadata::default())
+    synthetic_dng_with(Some(xmp), lightwaraq_meta::Metadata::default())
 }
 
 /// A tiny Bayer DNG written by our own DNG writer (optional embedded XMP, camera metadata).
-pub(crate) fn synthetic_dng_with(xmp: Option<&str>, metadata: lightcraft_meta::Metadata) -> Vec<u8> {
+pub(crate) fn synthetic_dng_with(xmp: Option<&str>, metadata: lightwaraq_meta::Metadata) -> Vec<u8> {
     let (w, h) = (32usize, 24usize);
     let data: Vec<u16> = (0..w * h).map(|i| 256 + ((i % w) * 300 + (i / w) * 200) as u16).collect();
     synthetic_dng_of(w, h, "RGGB", data, xmp, metadata)
 }
 
 /// A synthetic Bayer DNG for denoise and cache tests.
-pub(crate) fn synthetic_dng_of(w: usize, h: usize, cfa: &str, data: Vec<u16>, xmp: Option<&str>, metadata: lightcraft_meta::Metadata) -> Vec<u8> {
-    use lightcraft_raw::*;
+pub(crate) fn synthetic_dng_of(w: usize, h: usize, cfa: &str, data: Vec<u16>, xmp: Option<&str>, metadata: lightwaraq_meta::Metadata) -> Vec<u8> {
+    use lightwaraq_raw::*;
     let cfa = Cfa::bayer(cfa).unwrap();
     let raw = RawImage {
         format: RawFormat::Dng,
@@ -959,8 +959,8 @@ pub(crate) fn synthetic_dng_of(w: usize, h: usize, cfa: &str, data: Vec<u16>, xm
         color: ColorData {
             illuminant: [17, 21],
             color_matrix: [
-                Some(lightcraft_color::Mat3([[0.9, 0.2, -0.15], [-0.3, 1.25, 0.08], [0.02, -0.12, 0.85]])),
-                Some(lightcraft_color::Mat3([[0.7, 0.3, -0.1], [-0.35, 1.3, 0.1], [0.05, -0.2, 1.0]])),
+                Some(lightwaraq_color::Mat3([[0.9, 0.2, -0.15], [-0.3, 1.25, 0.08], [0.02, -0.12, 0.85]])),
+                Some(lightwaraq_color::Mat3([[0.7, 0.3, -0.1], [-0.35, 1.3, 0.1], [0.05, -0.2, 1.0]])),
             ],
             as_shot_neutral: Some([0.5, 1.0, 0.7]),
             ..Default::default()
@@ -987,7 +987,7 @@ fn dng_embedded_crs_settings_are_read_on_import() {
     let r = s.execute("library.import", &json!({"paths": [src.to_string_lossy()]})).unwrap();
     assert_eq!((r["imported"].as_array().unwrap().len(), r["sidecars"].as_u64()), (1, Some(1)), "{r}");
     let p = s.catalog.photos().next().unwrap();
-    assert_eq!(p.kind, lightcraft_catalog::MediaKind::Raw);
+    assert_eq!(p.kind, lightwaraq_catalog::MediaKind::Raw);
     assert_eq!((p.develop.wb.temp, p.develop.wb.tint), (4300.0, 7.0));
     assert_eq!((p.develop.light.contrast, p.develop.effects.dehaze), (30.0, 12.0));
     assert_eq!(p.develop.detail.sharpen_amount, 40.0, "raw defaults kept for fields the XMP doesn't set");
@@ -1005,7 +1005,7 @@ fn dng_embedded_crs_settings_are_read_on_import() {
 }
 
 fn warm_green_raw_dng(w: usize, h: usize) -> Vec<u8> {
-    use lightcraft_raw::{ColorData, DngCompression, DngWriteOptions, RawFormat, color::has_matrix, decode, write_dng};
+    use lightwaraq_raw::{ColorData, DngCompression, DngWriteOptions, RawFormat, color::has_matrix, decode, write_dng};
 
     // Original Bayer tiles with distinct red, green, and blue photo-site values, no embedded preview.
     let samples = (0..w * h)
@@ -1028,10 +1028,10 @@ fn warm_green_raw_dng(w: usize, h: usize) -> Vec<u8> {
 /// A catalog keeps a saved V8 raw edit on legacy Bradford white balance after reopening.
 #[test]
 fn saved_v8_warm_green_raw_reopens_with_the_same_cpu_render() {
-    use lightcraft_color::cct::temp_tint_to_xy;
-    use lightcraft_develop::{Process, WbMode};
-    use lightcraft_pipeline::local::{effective_wb, wb_matrix_for};
-    use lightcraft_pipeline::{RenderRequest, render};
+    use lightwaraq_color::cct::temp_tint_to_xy;
+    use lightwaraq_develop::{Process, WbMode};
+    use lightwaraq_pipeline::local::{effective_wb, wb_matrix_for};
+    use lightwaraq_pipeline::{RenderRequest, render};
 
     let (w, h) = (32, 24);
     let dir = temp_dir("saved-v8-warm-green-raw");
@@ -1042,7 +1042,7 @@ fn saved_v8_warm_green_raw_reopens_with_the_same_cpu_render() {
     session.open_library(&library, false).unwrap();
     session.execute("library.import", &json!({"paths": [path.to_string_lossy()]})).unwrap();
     let id = only(&session);
-    assert_eq!(session.catalog.photo(id).unwrap().kind, lightcraft_catalog::MediaKind::Raw);
+    assert_eq!(session.catalog.photo(id).unwrap().kind, lightwaraq_catalog::MediaKind::Raw);
     let mut warm = (*session.develop_of(id).unwrap()).clone();
     warm.process = Process::V8.version();
     (warm.wb.mode, warm.wb.temp, warm.wb.tint) = (WbMode::Custom, 3_000.0, 100.0);
@@ -1056,7 +1056,7 @@ fn saved_v8_warm_green_raw_reopens_with_the_same_cpu_render() {
     assert_eq!(effective_wb(&info, &saved), (3_000.0, 100.0));
     let mut control = (*saved).clone();
     control.wb.tint = 0.0;
-    let blue_cone = |tint| lightcraft_color::BRADFORD.apply(temp_tint_to_xy(3_000.0, tint).to_xyz())[2];
+    let blue_cone = |tint| lightwaraq_color::BRADFORD.apply(temp_tint_to_xy(3_000.0, tint).to_xyz())[2];
     assert!(blue_cone(control.wb.tint) > 0.0 && blue_cone(saved.wb.tint) < 0.0);
     let warm_matrix = wb_matrix_for(&info, &saved).unwrap();
     assert!(warm_matrix.iter().flatten().all(|value| value.is_finite()));
@@ -1094,32 +1094,32 @@ fn saved_v8_warm_green_raw_reopens_with_the_same_cpu_render() {
 fn saved_warm_green_raw_gpu_follows_process_update_undo_and_redo() {
     use std::sync::Arc;
 
-    use lightcraft_develop::{DevelopSettings, Process, ProcessVersion, WbMode};
-    use lightcraft_pipeline::{RenderRequest, SourceInfo, StageCache, render, render_cached};
-    use lightcraft_raster::{Rgb32f, Rgba8};
+    use lightwaraq_develop::{DevelopSettings, Process, ProcessVersion, WbMode};
+    use lightwaraq_pipeline::{RenderRequest, SourceInfo, StageCache, render, render_cached};
+    use lightwaraq_raster::{Rgb32f, Rgba8};
 
     // Ordinary CI may lack a physical device. A hardware verification run must not pass by skipping.
-    let require_gpu = match std::env::var("LIGHTCRAFT_PHYSICAL_GPU_REQUIRED").as_deref() {
+    let require_gpu = match std::env::var("LIGHTWARAQ_PHYSICAL_GPU_REQUIRED").as_deref() {
         Ok("1") => true,
         Ok("") | Err(std::env::VarError::NotPresent) => false,
-        other => panic!("LIGHTCRAFT_PHYSICAL_GPU_REQUIRED must be unset, empty, or 1; got {other:?}"),
+        other => panic!("LIGHTWARAQ_PHYSICAL_GPU_REQUIRED must be unset, empty, or 1; got {other:?}"),
     };
-    if std::env::var_os("LIGHTCRAFT_GPU_ALLOW_SOFTWARE").is_some() {
+    if std::env::var_os("LIGHTWARAQ_GPU_ALLOW_SOFTWARE").is_some() {
         assert!(!require_gpu, "software adapters must not be enabled for the hardware test");
-        lightcraft_testkit::skip!(Gpu, "physical adapter required; software adapters enabled");
+        lightwaraq_testkit::skip!(Gpu, "physical adapter required; software adapters enabled");
         return;
     }
-    if !lightcraft_gpu::available() {
-        let reason = lightcraft_gpu::unavailable_reason().unwrap_or_default();
+    if !lightwaraq_gpu::available() {
+        let reason = lightwaraq_gpu::unavailable_reason().unwrap_or_default();
         assert!(!require_gpu && !reason.contains("kernels failed to build"), "physical GPU unavailable: {reason}");
-        lightcraft_testkit::skip!(Gpu, "no physical GPU adapter");
+        lightwaraq_testkit::skip!(Gpu, "no physical GPU adapter");
         return;
     }
-    let adapter = lightcraft_gpu::adapter_name().expect("physical GPU adapter");
+    let adapter = lightwaraq_gpu::adapter_name().expect("physical GPU adapter");
     // The renderer rejects CPU adapters by default; its public device label does not expose
     // the device type. The strict run must select a separately verified physical adapter.
     if require_gpu {
-        let selected = std::env::var("LIGHTCRAFT_GPU_ADAPTER").expect("select the physical adapter for this run");
+        let selected = std::env::var("LIGHTWARAQ_GPU_ADAPTER").expect("select the physical adapter for this run");
         let selected = selected.trim();
         assert!(!selected.is_empty() && adapter.to_ascii_lowercase().contains(&selected.to_ascii_lowercase()), "requested {selected}, got {adapter}");
     }
@@ -1135,7 +1135,7 @@ fn saved_warm_green_raw_gpu_follows_process_update_undo_and_redo() {
      -> (Rgba8, Rgba8) {
         assert!(info.raw && info.camera_color.is_none() && !info.relative_wb && !info.legacy_relative_wb);
         let cpu = render(source, info, edit, &request).image;
-        let gpu = lightcraft_gpu::try_render(source, info, edit, &request, None).expect("render on the device, not the CPU fallback").image;
+        let gpu = lightwaraq_gpu::try_render(source, info, edit, &request, None).expect("render on the device, not the CPU fallback").image;
         assert_eq!((cpu.width, cpu.height, cpu.data.len()), (w, h, w * h));
         assert_eq!((gpu.width, gpu.height, gpu.data.len()), (w, h, w * h));
         let (mut sum, mut max) = (0u64, 0u8);
@@ -1151,7 +1151,7 @@ fn saved_warm_green_raw_gpu_follows_process_update_undo_and_redo() {
         assert!(mean < 0.5 && max <= 3, "{phase}: CPU/GPU mean {mean:.4}, max {max} LSB");
         if let Some((cpu_cache, gpu_cache)) = caches {
             let cached_cpu = render_cached(source, info, edit, &request, cpu_cache).image;
-            let cached_gpu = lightcraft_gpu::try_render(source, info, edit, &request, Some(gpu_cache))
+            let cached_gpu = lightwaraq_gpu::try_render(source, info, edit, &request, Some(gpu_cache))
                 .expect("cached render on the device, not the CPU fallback")
                 .image;
             assert_eq!(cached_cpu.data, cpu.data, "{phase}: retained CPU cache");
@@ -1170,7 +1170,7 @@ fn saved_warm_green_raw_gpu_follows_process_update_undo_and_redo() {
         session.open_library(&library, false).unwrap();
         session.execute("library.import", &json!({"paths": [path.to_string_lossy()]})).unwrap();
         let id = only(&session);
-        assert_eq!(session.catalog.photo(id).unwrap().kind, lightcraft_catalog::MediaKind::Raw);
+        assert_eq!(session.catalog.photo(id).unwrap().kind, lightwaraq_catalog::MediaKind::Raw);
         let mut warm = (*session.develop_of(id).unwrap()).clone();
         warm.process = original;
         (warm.wb.mode, warm.wb.temp, warm.wb.tint) = (WbMode::Custom, 3_000.0, 100.0);
@@ -1240,14 +1240,14 @@ fn saved_warm_green_raw_gpu_follows_process_update_undo_and_redo() {
 }
 
 fn jpeg_xmp_packet(rating: i8, title: &str) -> String {
-    lightcraft_meta::write_xmp(&lightcraft_meta::Metadata { rating: Some(rating), title: Some(title.into()), ..Default::default() }, None)
+    lightwaraq_meta::write_xmp(&lightwaraq_meta::Metadata { rating: Some(rating), title: Some(title.into()), ..Default::default() }, None)
 }
 
 fn write_jpeg_xmp(path: &Path, packet: &str) -> Vec<u8> {
-    let img = lightcraft_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
-    let meta = lightcraft_codecs::EncodeMeta { xmp: Some(packet), ..Default::default() };
-    let bytes = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
-    assert_eq!(lightcraft_meta::embedded(&bytes).xmp.as_deref(), Some(packet), "the procedural JPEG carries the requested packet");
+    let img = lightwaraq_raster::Rgba8::from_fn(32, 24, |x, y| [(x * 7) as u8, (y * 9) as u8, 90, 255]);
+    let meta = lightwaraq_codecs::EncodeMeta { xmp: Some(packet), ..Default::default() };
+    let bytes = lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
+    assert_eq!(lightwaraq_meta::embedded(&bytes).xmp.as_deref(), Some(packet), "the procedural JPEG carries the requested packet");
     std::fs::write(path, &bytes).unwrap();
     bytes
 }
@@ -1261,7 +1261,7 @@ fn embedded_jpeg_xmp_reread_refreshes_metadata_and_undoes_once() {
     let imported = s.execute("library.import", &json!({"paths": [file.to_string_lossy()]})).unwrap();
     assert_eq!(imported["imported"].as_array().unwrap().len(), 1, "{imported}");
     let id = only(&s);
-    assert_eq!(s.catalog.photo(id).unwrap().kind, lightcraft_catalog::MediaKind::Image);
+    assert_eq!(s.catalog.photo(id).unwrap().kind, lightwaraq_catalog::MediaKind::Image);
     s.execute("library.select", &json!({"ids": [id.0]})).unwrap();
     s.execute("photo.rate", &json!({"rating": 2})).unwrap();
     s.execute("photo.setMeta", &json!({"title": "Catalog title"})).unwrap();
@@ -1307,7 +1307,7 @@ fn embedded_jpeg_xmp_reread_keeps_sidecar_precedence() {
 
     // A malformed sidecar must report its failure, not fall back to the valid embedded packet.
     let malformed = "<a>".repeat(1000);
-    assert!(lightcraft_meta::parse_xmp(&malformed).is_err());
+    assert!(lightwaraq_meta::parse_xmp(&malformed).is_err());
     std::fs::write(&sidecar, &malformed).unwrap();
     let read = s.execute("photo.readMetadataFromFile", &json!({"ids": [id.0]})).unwrap();
     assert_eq!(read["read"], json!([]), "{read}");
@@ -1335,7 +1335,7 @@ fn embedded_jpeg_xmp_reread_malformed_input_preserves_state_and_undo() {
     s.execute("photo.setMeta", &json!({"title": "Catalog title"})).unwrap();
     let before = s.catalog.photo(id).unwrap().clone();
     let malformed = "<a>".repeat(1000);
-    assert!(lightcraft_meta::parse_xmp(&malformed).is_err());
+    assert!(lightwaraq_meta::parse_xmp(&malformed).is_err());
     let broken_packet = write_jpeg_xmp(&file, &malformed);
     let truncated_container = vec![0xff, 0xd8, 0xff, 0xe1, 0, 40, b'x'];
     for bytes in [broken_packet, truncated_container] {
@@ -1460,10 +1460,10 @@ fn demo_photos_have_no_sidecar() {
 fn all_metadata_lists_exif_and_xmp() {
     let dir = temp_dir("allmeta");
     let path = dir.join("tagged.jpg");
-    let img = lightcraft_raster::Rgba8 { width: 16, height: 8, data: vec![[90, 120, 200, 255]; 128] };
-    let exif = lightcraft_meta::write_exif(&lightcraft_meta::Metadata { make: Some("Maker".into()), iso: Some(800), ..Default::default() });
-    let meta = lightcraft_codecs::EncodeMeta { exif: Some(&exif), ..Default::default() };
-    let jpg = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
+    let img = lightwaraq_raster::Rgba8 { width: 16, height: 8, data: vec![[90, 120, 200, 255]; 128] };
+    let exif = lightwaraq_meta::write_exif(&lightwaraq_meta::Metadata { make: Some("Maker".into()), iso: Some(800), ..Default::default() });
+    let meta = lightwaraq_codecs::EncodeMeta { exif: Some(&exif), ..Default::default() };
+    let jpg = lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
     std::fs::write(&path, jpg).unwrap();
     let mut s = Session::new().with_fs();
     s.execute("library.import", &json!({"paths": [path.to_string_lossy()]})).unwrap();
@@ -1481,7 +1481,7 @@ fn all_metadata_lists_exif_and_xmp() {
 /// photo relinked and its edits kept; undo goes back to the original; non-raws are skipped.
 #[test]
 fn convert_raw_to_dng() {
-    let corpus = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let corpus = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/nef-nikon-d5100-uncompressed.nef");
@@ -1494,7 +1494,7 @@ fn convert_raw_to_dng() {
     let r = s.execute("photo.convertToDng", &json!({})).unwrap();
     assert_eq!((r["converted"].as_array().unwrap().len(), r["skipped"].as_array().unwrap().len()), (0, 1));
     if !corpus.exists() {
-        lightcraft_testkit::skip!(Corpus, "{} absent", corpus.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", corpus.display());
         return;
     }
     let nef = dir.join("shot.nef");
@@ -1509,7 +1509,7 @@ fn convert_raw_to_dng() {
     assert!(dir.join("shot.dng").exists() && nef.exists(), "the original is kept");
     assert_eq!(p.develop.light.exposure, 0.6, "edits kept");
     let bytes = std::fs::read(dir.join("shot.dng")).unwrap();
-    assert_eq!(lightcraft_raw::probe(&bytes), Some(lightcraft_raw::RawFormat::Dng));
+    assert_eq!(lightwaraq_raw::probe(&bytes), Some(lightwaraq_raw::RawFormat::Dng));
     assert!(s.render_now(id, 64, 64).is_ok(), "the DNG renders");
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.catalog.photo(id).unwrap().file_name, "shot.nef");
@@ -1529,7 +1529,7 @@ fn convert_raw_to_dng() {
     let names: Vec<String> = std::fs::read_dir(&dest).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
     assert_eq!(names, ["DSC_1.dng"]);
     assert!(card.join("DSC_1.NEF").exists(), "the card is untouched");
-    let id2 = lightcraft_catalog::PhotoId(r["imported"][0].as_u64().unwrap());
+    let id2 = lightwaraq_catalog::PhotoId(r["imported"][0].as_u64().unwrap());
     assert_eq!(s.catalog.photo(id2).unwrap().format, "DNG");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1549,10 +1549,10 @@ fn convert_to_dng_is_verified_and_atomic() {
     let id = s.catalog.photos().next().unwrap().id;
     let path = raw.to_string_lossy().to_string();
     s.catalog
-        .apply(lightcraft_catalog::Op::Relink {
+        .apply(lightwaraq_catalog::Op::Relink {
             id,
             file_name: "shot.dng".into(),
-            source: lightcraft_catalog::Source::File { path: path.clone() },
+            source: lightwaraq_catalog::Source::File { path: path.clone() },
             format: Some("NEF".into()),
         })
         .unwrap();
@@ -1564,21 +1564,21 @@ fn convert_to_dng_is_verified_and_atomic() {
     };
     {
         // the drive fills up part-way
-        let _fault = lightcraft_catalog::safe_file::fail_writes_after(200);
+        let _fault = lightwaraq_catalog::safe_file::fail_writes_after(200);
         let r = s.execute("photo.convertToDng", &json!({})).unwrap();
         assert_eq!(r["converted"].as_array().unwrap().len(), 0, "{r}");
         assert!(r["skipped"][0][1].as_str().unwrap().contains("the raw is kept"), "{r}");
     }
     assert_eq!(names(), ["shot.dng"], "no partial DNG");
-    assert_eq!(s.catalog.photo(id).unwrap().source, lightcraft_catalog::Source::File { path: path.clone() }, "not relinked");
+    assert_eq!(s.catalog.photo(id).unwrap().source, lightwaraq_catalog::Source::File { path: path.clone() }, "not relinked");
     // a good conversion: a new name (the existing file is not replaced), decodable, relinked
     let r = s.execute("photo.convertToDng", &json!({})).unwrap();
     let out = r["converted"][0]["path"].as_str().unwrap().to_string();
     assert!(out.ends_with("shot-2.dng"), "{r}");
     assert_eq!(std::fs::read(&raw).unwrap(), bytes, "the raw is untouched");
-    let back = lightcraft_raw::decode(&std::fs::read(&out).unwrap()).unwrap();
-    assert_eq!(back.data, lightcraft_raw::decode(&bytes).unwrap().data);
-    assert_eq!(s.catalog.photo(id).unwrap().source, lightcraft_catalog::Source::File { path: out });
+    let back = lightwaraq_raw::decode(&std::fs::read(&out).unwrap()).unwrap();
+    assert_eq!(back.data, lightwaraq_raw::decode(&bytes).unwrap().data);
+    assert_eq!(s.catalog.photo(id).unwrap().source, lightwaraq_catalog::Source::File { path: out });
     assert_eq!(names(), ["shot-2.dng", "shot.dng"], "no temp file left");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1598,9 +1598,9 @@ fn external_edit_copy_is_stacked() {
     let path = r["path"].as_str().unwrap().to_string();
     assert!(path.ends_with("beach-Edit.tif"), "{path}");
     let bytes = std::fs::read(&path).unwrap();
-    let d = lightcraft_codecs::decode(&bytes, Default::default()).unwrap();
+    let d = lightwaraq_codecs::decode(&bytes, Default::default()).unwrap();
     assert_eq!(d.bit_depth, 16);
-    let new = lightcraft_catalog::PhotoId(r["id"].as_u64().unwrap());
+    let new = lightwaraq_catalog::PhotoId(r["id"].as_u64().unwrap());
     assert_eq!(s.active(), Some(new));
     let st = s.catalog.stack_of(new).expect("stacked");
     assert_eq!((st.top(), st.photos.contains(&orig)), (new, true));
@@ -1635,9 +1635,9 @@ fn external_edit_copies_every_selected_photo() {
     for (copy, orig) in copies.iter().zip(&originals) {
         assert_eq!(copy["original"].as_u64(), Some(*orig));
         assert!(copy["path"].as_str().unwrap().ends_with("-Edit.tif"), "{copy}");
-        let new = lightcraft_catalog::PhotoId(copy["id"].as_u64().unwrap());
+        let new = lightwaraq_catalog::PhotoId(copy["id"].as_u64().unwrap());
         let st = s.catalog.stack_of(new).expect("stacked");
-        assert_eq!((st.top(), st.photos.contains(&lightcraft_catalog::PhotoId(*orig))), (new, true));
+        assert_eq!((st.top(), st.photos.contains(&lightwaraq_catalog::PhotoId(*orig))), (new, true));
         assert!(s.selection.contains(new), "the copies are selected");
     }
     assert_eq!(r["path"], copies[0]["path"], "the single-copy fields name the first copy");
@@ -1654,14 +1654,14 @@ fn external_edit_copies_every_selected_photo() {
 fn external_edit_copy_as_psd_round_trips() {
     let dir = temp_dir("extedit-psd");
     let src = dir.join("pier.png");
-    let capture = lightcraft_meta::DateTime::parse_iso("2023-05-14T14:40:39").unwrap();
-    let source_meta = lightcraft_meta::Metadata { capture_time: Some(capture), title: Some("Dated original".into()), ..Default::default() };
-    let exif = lightcraft_meta::write_exif(&source_meta);
-    let xmp = lightcraft_meta::write_xmp(&source_meta, None);
-    let rgba = lightcraft_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 40, 255]);
-    let png = lightcraft_codecs::encode_png(
-        &lightcraft_codecs::EncodeImage::rgba8(&rgba),
-        &lightcraft_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() },
+    let capture = lightwaraq_meta::DateTime::parse_iso("2023-05-14T14:40:39").unwrap();
+    let source_meta = lightwaraq_meta::Metadata { capture_time: Some(capture), title: Some("Dated original".into()), ..Default::default() };
+    let exif = lightwaraq_meta::write_exif(&source_meta);
+    let xmp = lightwaraq_meta::write_xmp(&source_meta, None);
+    let rgba = lightwaraq_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 40, 255]);
+    let png = lightwaraq_codecs::encode_png(
+        &lightwaraq_codecs::EncodeImage::rgba8(&rgba),
+        &lightwaraq_codecs::EncodeMeta { exif: Some(&exif), xmp: Some(&xmp), ..Default::default() },
     )
     .unwrap();
     std::fs::write(&src, png).unwrap();
@@ -1673,10 +1673,10 @@ fn external_edit_copy_as_psd_round_trips() {
     let r = s.execute("photo.editExternal", &json!({"format": "psd", "bitDepth": 16})).unwrap();
     let path = r["path"].as_str().unwrap().to_string();
     assert!(path.ends_with("pier-Edit.psd"), "{path}");
-    let d = lightcraft_codecs::decode(&std::fs::read(&path).unwrap(), Default::default()).unwrap();
+    let d = lightwaraq_codecs::decode(&std::fs::read(&path).unwrap(), Default::default()).unwrap();
     assert_eq!(d.bit_depth, 16);
     assert!(d.icc.is_some(), "the colour space travels with the file");
-    let new = lightcraft_catalog::PhotoId(r["id"].as_u64().unwrap());
+    let new = lightwaraq_catalog::PhotoId(r["id"].as_u64().unwrap());
     assert_eq!(s.catalog.photo(new).unwrap().captured.as_deref(), Some("2023-05-14T14:40:39"));
     let all_metadata = s.execute("photo.allMetadata", &json!({"id": new.0})).unwrap();
     assert!(all_metadata["exif"].as_array().unwrap().iter().any(|row| row["tag"] == json!(0x9003)), "{all_metadata}");
@@ -1690,7 +1690,7 @@ fn external_edit_copy_as_psd_round_trips() {
     let (w, h) = (d.width as u32, d.height as u32);
     let px = vec![1000u16; (w * h * 3) as usize];
     let saved =
-        lightcraft_codecs::encode_psd(&lightcraft_codecs::EncodeImage::new(w, h, 3, lightcraft_codecs::Samples::U16(&px)), &Default::default())
+        lightwaraq_codecs::encode_psd(&lightwaraq_codecs::EncodeImage::new(w, h, 3, lightwaraq_codecs::Samples::U16(&px)), &Default::default())
             .unwrap();
     std::fs::write(&path, saved).unwrap();
     assert_eq!(s.execute("photo.reload", &json!({"ids": [new.0]})).unwrap()["reloaded"], json!([new.0]));
@@ -1698,7 +1698,7 @@ fn external_edit_copy_as_psd_round_trips() {
     // 8-bit, and what it can't do
     s.execute("library.select", &json!({"ids": [orig.0]})).unwrap();
     let r8 = s.execute("photo.editExternal", &json!({"format": "psd", "bitDepth": 8})).unwrap();
-    let d8 = lightcraft_codecs::decode(&std::fs::read(r8["path"].as_str().unwrap()).unwrap(), Default::default()).unwrap();
+    let d8 = lightwaraq_codecs::decode(&std::fs::read(r8["path"].as_str().unwrap()).unwrap(), Default::default()).unwrap();
     assert_eq!(d8.bit_depth, 8);
     assert!(s.execute("photo.editExternal", &json!({"format": "jpeg"})).is_err());
     assert!(s.execute("photo.editExternal", &json!({"bitDepth": 32})).is_err());
@@ -1709,16 +1709,16 @@ fn external_edit_copy_as_psd_round_trips() {
 fn psb_import_retains_capture_time_and_all_metadata() {
     let dir = temp_dir("import-psb-metadata");
     let path = dir.join("dated.psb");
-    let capture = lightcraft_meta::DateTime::parse_exif("2023:05:14 14:40:39");
-    let metadata = lightcraft_meta::Metadata {
+    let capture = lightwaraq_meta::DateTime::parse_exif("2023:05:14 14:40:39");
+    let metadata = lightwaraq_meta::Metadata {
         capture_time: capture,
-        gps: Some(lightcraft_meta::Gps { latitude: 45.0, longitude: 7.0, altitude: None }),
+        gps: Some(lightwaraq_meta::Gps { latitude: 45.0, longitude: 7.0, altitude: None }),
         title: Some("PSB original".into()),
         ..Default::default()
     };
     let bytes = synthetic_psb_with_metadata(&metadata);
-    assert_eq!(lightcraft_meta::extract(&bytes).capture_time, capture);
-    assert_eq!(lightcraft_meta::extract(&bytes).gps, metadata.gps);
+    assert_eq!(lightwaraq_meta::extract(&bytes).capture_time, capture);
+    assert_eq!(lightwaraq_meta::extract(&bytes).gps, metadata.gps);
     std::fs::write(&path, bytes).unwrap();
 
     let mut session = Session::new().with_fs();
@@ -1765,12 +1765,12 @@ fn duplicate_copies_the_file_and_the_edits() {
     s.execute("photo.rate", &json!({"rating": 4})).unwrap();
     let alb = s.execute("album.create", &json!({"name": "Keep", "addSelected": true})).unwrap()["id"].as_u64().unwrap();
     let r = s.execute("photo.duplicate", &json!({})).unwrap();
-    let dup = lightcraft_catalog::PhotoId(r["ids"][0].as_u64().unwrap());
+    let dup = lightwaraq_catalog::PhotoId(r["ids"][0].as_u64().unwrap());
     let d = s.catalog.photo(dup).unwrap().clone();
     assert_eq!(d.file_name, "pic-copy.png");
     assert!(dir.join("pic-copy.png").exists());
     assert_eq!((d.develop.light.exposure, d.rating), (0.8, 4));
-    assert_eq!(s.catalog.album_count(lightcraft_catalog::AlbumId(alb)), 2);
+    assert_eq!(s.catalog.album_count(lightwaraq_catalog::AlbumId(alb)), 2);
     assert_ne!(dup, orig);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.catalog.photo(dup).is_none(), "one undo step");
@@ -1786,7 +1786,7 @@ fn gps_typed_in_is_saved_to_xmp() {
     let (la, lo) = s.catalog.photo(id).unwrap().meta.gps.unwrap();
     assert!((la - 48.8583).abs() < 1e-3 && (lo - 2.2944).abs() < 1e-3, "{la} {lo}");
     let x = crate::sidecar::sidecar_packet(s.catalog.photo(id).unwrap(), &s.catalog);
-    let back = lightcraft_meta::parse_xmp(&x).unwrap().metadata.gps.unwrap();
+    let back = lightwaraq_meta::parse_xmp(&x).unwrap().metadata.gps.unwrap();
     assert!((back.latitude - la).abs() < 1e-5 && (back.longitude - lo).abs() < 1e-5);
     assert!(s.execute("photo.setMeta", &json!({"gps": "north pole-ish"})).is_err());
     s.execute("photo.setMeta", &json!({"gps": null})).unwrap();
@@ -1796,12 +1796,12 @@ fn gps_typed_in_is_saved_to_xmp() {
 /// DNG export compression: lossless, zip and none all decode; none is the biggest.
 #[test]
 fn dng_export_compression_choices() {
-    let corpus = std::env::var_os("LIGHTCRAFT_CORPUS")
+    let corpus = std::env::var_os("LIGHTWARAQ_CORPUS")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
         .join("raw/nef-nikon-d5100-uncompressed.nef");
     if !corpus.exists() {
-        lightcraft_testkit::skip!(Corpus, "{} absent", corpus.display());
+        lightwaraq_testkit::skip!(Corpus, "{} absent", corpus.display());
         return;
     }
     let mut s = Session::new().with_fs();
@@ -1816,7 +1816,7 @@ fn dng_export_compression_choices() {
             Ok(())
         };
         crate::export::export_batch(&mut s, &[id], &o, &crate::export::Destination { dir: "x".into(), exact: None }, &mut write, &|_| false).unwrap();
-        let raw = lightcraft_raw::decode(&out).unwrap_or_else(|e| panic!("{c}: {e}"));
+        let raw = lightwaraq_raw::decode(&out).unwrap_or_else(|e| panic!("{c}: {e}"));
         assert!(raw.width > 1000, "{c}");
         sizes.push((c, out.len()));
     }
@@ -1830,21 +1830,21 @@ fn dng_export_compression_choices() {
 /// look is fitted to its JPEG when there is one).
 #[test]
 fn dngs_of_raws_without_colour_matrices_carry_the_colour_they_open_with() {
-    use lightcraft_raw::color::{as_shot_white_xy, camera_transform, has_matrix};
+    use lightwaraq_raw::color::{as_shot_white_xy, camera_transform, has_matrix};
     let dir = temp_dir("dng-colour");
     let samples = [[0.2, 0.3, 0.1], [0.05, 0.02, 0.4], [0.6, 0.6, 0.6], [0.01, 0.5, 0.03]];
-    let render = |t: &lightcraft_raw::color::CameraTransform, c: [f64; 3]| {
+    let render = |t: &lightwaraq_raw::color::CameraTransform, c: [f64; 3]| {
         t.matrix.apply(std::array::from_fn(|i| c[i] * t.wb[i] as f64)).map(|v| v * t.baseline_exposure.exp2())
     };
     for (model, measured) in [("NIKON Z f", true), ("NIKON Z 9", false)] {
-        let metadata = lightcraft_meta::Metadata { make: Some("NIKON CORPORATION".into()), model: Some(model.into()), ..Default::default() };
-        let mut raw = lightcraft_raw::decode(&synthetic_dng_with(None, metadata)).unwrap();
+        let metadata = lightwaraq_meta::Metadata { make: Some("NIKON CORPORATION".into()), model: Some(model.into()), ..Default::default() };
+        let mut raw = lightwaraq_raw::decode(&synthetic_dng_with(None, metadata)).unwrap();
         // a vendor raw's colour: a white balance, no matrices
-        raw.color = lightcraft_raw::ColorData { as_shot_neutral: Some([0.5, 1.0, 0.7]), ..Default::default() };
-        let bytes = lightcraft_raw::write_dng(&raw, &Default::default()).unwrap();
+        raw.color = lightwaraq_raw::ColorData { as_shot_neutral: Some([0.5, 1.0, 0.7]), ..Default::default() };
+        let bytes = lightwaraq_raw::write_dng(&raw, &Default::default()).unwrap();
         let path = dir.join(format!("{model}.dng"));
         std::fs::write(&path, &bytes).unwrap();
-        let mut opened = lightcraft_raw::decode(&bytes).unwrap();
+        let mut opened = lightwaraq_raw::decode(&bytes).unwrap();
         assert!(!has_matrix(&opened.color));
         let (_, want, look) = crate::camera_preview::starting_colour(&mut opened, &bytes, None, None);
         assert_eq!((want.matrix_is_fallback, look.is_none()), (!measured, true), "{model}");
@@ -1861,7 +1861,7 @@ fn dngs_of_raws_without_colour_matrices_carry_the_colour_they_open_with() {
         crate::export::export_batch(&mut s, &[id], &o, &crate::export::Destination { dir: "x".into(), exact: None }, &mut write, &|_| false).unwrap();
         let converted = crate::cmd::convert::write_dng_with(None, &path.to_string_lossy(), String::new()).unwrap();
         for (how, dng) in [("export", exported), ("convert", std::fs::read(&converted).unwrap())] {
-            let back = lightcraft_raw::decode(&dng).unwrap();
+            let back = lightwaraq_raw::decode(&dng).unwrap();
             assert!(back.color.color_matrix[0].is_some() && back.color.illuminant[0] != 0, "{model} {how}: {:?}", back.color);
             let got = camera_transform(&back, as_shot_white_xy(&back));
             for c in samples {
@@ -1877,12 +1877,12 @@ fn dngs_of_raws_without_colour_matrices_carry_the_colour_they_open_with() {
 fn write_jpeg(path: &Path, capture: Option<&str>) {
     let (w, h) = (32usize, 24usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i % w * 7) as u8, (i / w * 9) as u8, 90, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
+    let img = lightwaraq_raster::Rgba8 { width: w, height: h, data };
     let exif = capture.map(|c| {
-        lightcraft_meta::write_exif(&lightcraft_meta::Metadata { capture_time: lightcraft_meta::DateTime::parse_iso(c), ..Default::default() })
+        lightwaraq_meta::write_exif(&lightwaraq_meta::Metadata { capture_time: lightwaraq_meta::DateTime::parse_iso(c), ..Default::default() })
     });
-    let meta = lightcraft_codecs::EncodeMeta { exif: exif.as_deref(), ..Default::default() };
-    let bytes = lightcraft_codecs::encode_jpeg(&lightcraft_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
+    let meta = lightwaraq_codecs::EncodeMeta { exif: exif.as_deref(), ..Default::default() };
+    let bytes = lightwaraq_codecs::encode_jpeg(&lightwaraq_codecs::EncodeImage::rgba8(&img), 90, Default::default(), &meta).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
 
@@ -1911,13 +1911,13 @@ fn sidecar_capture_time_fills_in_when_the_file_has_none() {
     let by_name = |s: &Session, n: &str| s.catalog.photos().find(|p| p.file_name == n).unwrap().clone();
     let sample = by_name(&s, "sample.jpg");
     assert_eq!(sample.captured.as_deref(), Some("2026-01-14T05:58:48"));
-    let lightcraft_catalog::Source::File { path } = &sample.source else { panic!("not a file") };
+    let lightwaraq_catalog::Source::File { path } = &sample.source else { panic!("not a file") };
     assert!(Path::new(path).starts_with(lib.join("Originals").join("2026").join("2026-01-14")), "{path}");
     assert_eq!(by_name(&s, "dated.jpg").captured.as_deref(), Some("2020-05-06T07:08:09"));
 
     // Read Metadata from File fills in a missing capture time too
     let id = sample.id;
-    s.catalog.apply(lightcraft_catalog::Op::SetCaptured { id, captured: None }).unwrap();
+    s.catalog.apply(lightwaraq_catalog::Op::SetCaptured { id, captured: None }).unwrap();
     std::fs::copy(src.join("sample.jpg.xmp"), format!("{path}.xmp")).unwrap();
     s.execute("library.select", &json!({"ids": [id.0]})).unwrap();
     s.execute("photo.readMetadataFromFile", &json!({})).unwrap();
@@ -1931,7 +1931,7 @@ fn sidecar_capture_time_fills_in_when_the_file_has_none() {
 /// Management fields and read back on a fresh import.
 #[test]
 fn copyright_status_usage_terms_and_url_round_trip() {
-    use lightcraft_catalog::CopyrightStatus;
+    use lightwaraq_catalog::CopyrightStatus;
     let src = temp_dir("rights-src");
     let lib = temp_dir("rights-lib");
     write_png(&src.join("a.png"), 1);
@@ -2063,7 +2063,7 @@ fn saving_preserves_foreign_namespace_prefix_collisions() {
         assert_eq!(result["merged"], json!([path.to_string_lossy()]), "{result}");
         let saved = std::fs::read_to_string(&path).unwrap();
         assert!(saved.contains(foreign), "lost foreign bytes: {saved}");
-        assert_eq!(lightcraft_meta::parse_xmp(&saved).unwrap().metadata.rating, Some(5));
+        assert_eq!(lightwaraq_meta::parse_xmp(&saved).unwrap().metadata.rating, Some(5));
     }
     drop(s);
     std::fs::remove_dir_all(src).unwrap();
@@ -2097,7 +2097,7 @@ fn saving_merges_into_another_apps_sidecar() {
     ] {
         assert!(out.contains(part), "lost {part:?}:\n{out}");
     }
-    let d = lightcraft_meta::parse_xmp(&out).unwrap();
+    let d = lightwaraq_meta::parse_xmp(&out).unwrap();
     assert_eq!(d.metadata.rating, Some(5), "ours replaces theirs");
     assert_eq!(d.metadata.title.as_deref(), Some("Harbour"));
     assert_eq!(d.properties.get("crs:Version"), Some(&vec!["99.0".to_string()]));
@@ -2112,7 +2112,7 @@ fn saving_merges_into_another_apps_sidecar() {
     let again = std::fs::read_to_string(src.join("shot.xmp")).unwrap();
     assert_eq!(again.matches("<rdf:Description").count(), 2, "{again}");
     assert!(again.contains("other:Secret=\"keep me\"") && again.contains("crs:Exposure2012=\"+0.65\""));
-    assert_eq!(lightcraft_meta::parse_xmp(&again).unwrap().metadata.rating, Some(3));
+    assert_eq!(lightwaraq_meta::parse_xmp(&again).unwrap().metadata.rating, Some(3));
 
     // a sidecar that isn't XMP is kept as a backup before it is replaced
     std::fs::write(src.join("shot.xmp"), b"<not xmp").unwrap();
@@ -2120,7 +2120,7 @@ fn saving_merges_into_another_apps_sidecar() {
     let backup = r["backups"][0]["backup"].as_str().unwrap().to_string();
     assert!(backup.contains("shot.xmp.bak-"), "{r}");
     assert_eq!(std::fs::read(&backup).unwrap(), b"<not xmp");
-    assert_eq!(lightcraft_meta::parse_xmp(&std::fs::read_to_string(src.join("shot.xmp")).unwrap()).unwrap().metadata.rating, Some(3));
+    assert_eq!(lightwaraq_meta::parse_xmp(&std::fs::read_to_string(src.join("shot.xmp")).unwrap()).unwrap().metadata.rating, Some(3));
     // … and another one never overwrites the first backup
     std::fs::write(src.join("shot.xmp"), b"<still not xmp").unwrap();
     let r = s.execute("photo.saveMetadataToFile", &json!({})).unwrap();
@@ -2140,7 +2140,7 @@ fn files_sharing_a_stem_get_their_own_sidecars() {
     let src = temp_dir("stem");
     let lib = temp_dir("stem-lib");
     write_png(&src.join("IMG_1.png"), 1);
-    let img = lightcraft_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 7, 255]);
+    let img = lightwaraq_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 7, 255]);
     let jpg =
         crate::export::encode_image(&img, &crate::export::ExportOptions { format: crate::export::ExportFormat::Jpeg, ..Default::default() }).unwrap();
     std::fs::write(src.join("IMG_1.jpg"), jpg).unwrap();
@@ -2155,7 +2155,7 @@ fn files_sharing_a_stem_get_their_own_sidecars() {
     s.execute("photo.rate", &json!({"ids": [p.0], "rating": 5})).unwrap();
     let r = s.execute("photo.saveMetadataToFile", &json!({"ids": [j.0, p.0]})).unwrap();
     assert_eq!(r["written"].as_array().unwrap().len(), 2, "{r}");
-    let rating = |f: &str| lightcraft_meta::parse_xmp(&std::fs::read_to_string(src.join(f)).unwrap()).unwrap().metadata.rating;
+    let rating = |f: &str| lightwaraq_meta::parse_xmp(&std::fs::read_to_string(src.join(f)).unwrap()).unwrap().metadata.rating;
     assert_eq!(rating("IMG_1.xmp"), Some(2));
     assert_eq!(rating("IMG_1.png.xmp"), Some(5));
     // each reads its own back
@@ -2173,7 +2173,7 @@ fn a_non_owner_does_not_read_its_siblings_stem_sidecar() {
     let src = temp_dir("stem-read");
     let lib = temp_dir("stem-read-lib");
     write_png(&src.join("IMG_1.png"), 1);
-    let img = lightcraft_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 7, 255]);
+    let img = lightwaraq_raster::Rgba8::from_fn(40, 24, |x, y| [(x * 6) as u8, (y * 9) as u8, 7, 255]);
     let jpg =
         crate::export::encode_image(&img, &crate::export::ExportOptions { format: crate::export::ExportFormat::Jpeg, ..Default::default() }).unwrap();
     std::fs::write(src.join("IMG_1.jpg"), jpg).unwrap();
@@ -2219,7 +2219,7 @@ fn lossy_dng_export_scales_and_shrinks() {
     };
     let lossless = export(json!({"format": "dng"}));
     let lossy = export(json!({"format": "dng", "dngCompression": "lossy", "quality": 80, "longEdge": 32}));
-    let raw = lightcraft_raw::decode(&lossy).unwrap();
+    let raw = lightwaraq_raw::decode(&lossy).unwrap();
     assert_eq!((raw.cpp, raw.cfa.is_none(), raw.width.max(raw.height)), (3, true, 32));
     assert_eq!(raw.color.as_shot_neutral, Some([0.5, 1.0, 0.7]));
     assert!(lossy.len() < lossless.len(), "{} vs {}", lossy.len(), lossless.len());

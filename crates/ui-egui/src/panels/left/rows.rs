@@ -1,6 +1,6 @@
 use super::albums::MARK_W;
 use super::sections::visible_right;
-use super::{Align2, Icon, LightcraftApp, Rect, Sense, Tokens, paint, pos2, register, vec2};
+use super::{Align2, Icon, LightwaraqApp, Rect, Sense, Tokens, paint, pos2, register, vec2};
 
 /// How wide the sidebar's content needs to be, from the widest row of the last frame: rows are
 /// drawn at this width (or the panel's, if wider), and the sidebar scrolls sideways when it
@@ -148,18 +148,18 @@ impl<'a> Row<'a> {
     }
 
     /// Draw the row; the response is the row's.
-    pub(super) fn show(self, app: &mut LightcraftApp, ui: &mut egui::Ui) -> egui::Response {
+    pub(super) fn show(self, app: &mut LightwaraqApp, ui: &mut egui::Ui) -> egui::Response {
         draw_row(app, ui, self)
     }
 }
 
 /// Draw a [`Row`].
-fn draw_row(app: &mut LightcraftApp, ui: &mut egui::Ui, row: Row) -> egui::Response {
+fn draw_row(app: &mut LightwaraqApp, ui: &mut egui::Ui, row: Row) -> egui::Response {
     let Row { id, icon, label, spoken, count, selected, indent, sense, mark } = row;
     let label = if matches!(id, "all" | "recentlyAdded" | "picks" | "missing" | "recentlyDeleted") { crate::i18n::tr(label) } else { label };
     // a name is drawn on one line: one holding line breaks (a whole keyword list read as one
     // keyword) would spill over the rows around it
-    let one_line = lightcraft_catalog::keywords::one_line(label);
+    let one_line = lightwaraq_catalog::keywords::one_line(label);
     let label: &str = &one_line;
     let t = Tokens::get(ui.ctx());
     let indent = drawn_indent(ui, indent);
@@ -236,7 +236,7 @@ fn draw_row(app: &mut LightcraftApp, ui: &mut egui::Ui, row: Row) -> egui::Respo
 /// rows scroll by), and the caller skips it. A library can have thousands of keywords or folders,
 /// and drawing them all every frame slows the whole app down (issue #1011). A row the sidebar is
 /// asked to scroll to is drawn. `label`, `count` and `mark` as for [`row_sensed`].
-pub(super) fn out_of_sight(app: &LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, count: Option<usize>, indent: f32, mark: bool) -> bool {
+pub(super) fn out_of_sight(app: &LightwaraqApp, ui: &mut egui::Ui, id: &str, label: &str, count: Option<usize>, indent: f32, mark: bool) -> bool {
     let r = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), ROW_HEIGHT));
     if ui.is_rect_visible(r) || scroll_asked(ui, id) {
         return false;
@@ -247,7 +247,7 @@ pub(super) fn out_of_sight(app: &LightcraftApp, ui: &mut egui::Ui, id: &str, lab
     let t = Tokens::get(ui.ctx());
     let painter = ui.painter();
     // measured as the row paints it: on one line
-    let name_w = painter.layout_no_wrap(lightcraft_catalog::keywords::one_line(label).into_owned(), t.font(13.5), t.text_label).size().x;
+    let name_w = painter.layout_no_wrap(lightwaraq_catalog::keywords::one_line(label).into_owned(), t.font(13.5), t.text_label).size().x;
     let count_w = count.filter(|_| app.ui.show_counts).map(|n| painter.layout_no_wrap(n.to_string(), t.font(12.5), t.text_dim).size().x);
     let mark_w = if mark { MARK_W } else { 0.0 };
     let mut needed = row_need(indent, name_w, mark_w, count_w);

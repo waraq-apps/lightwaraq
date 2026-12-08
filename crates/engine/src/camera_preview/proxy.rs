@@ -96,7 +96,7 @@ pub(super) fn proxies(
     size: usize,
     min_fraction: f64,
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<(Rgb32f, Rgb32f, Vec<bool>)> {
     framed_proxies(raw, bytes, transform, size, min_fraction, lens, embedded).map(|(sensor, reference, clipped, _)| (sensor, reference, clipped))
 }
@@ -110,12 +110,12 @@ pub(super) fn framed_proxies(
     size: usize,
     min_fraction: f64,
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<(Rgb32f, Rgb32f, Vec<bool>, Option<Cr3Framing>)> {
     let edge = (2 * size).max(384) as u32;
     let decoded = crate::files::decode_raw_preview(
         bytes,
-        lightcraft_codecs::DecodeOptions { max_size: Some((edge, edge)), max_pixels: FIT_PREVIEW_MAX_PIXELS },
+        lightwaraq_codecs::DecodeOptions { max_size: Some((edge, edge)), max_pixels: FIT_PREVIEW_MAX_PIXELS },
         None,
     )?;
     let (a, crop) = (raw.active_area, raw.crop.clipped(raw.active_area.width, raw.active_area.height));
@@ -149,7 +149,7 @@ pub(super) fn framed_proxies(
     let mut framing = None;
     // A database describes the lens; only the share of its shading correction visible in the JPEG
     // belongs in the fit. File-owned corrections describe what the camera applied to this image.
-    let database_vignette = embedded.filter(|e| e.source == lightcraft_develop::LensSource::Database && lens.is_none()).and_then(|e| e.vignette);
+    let database_vignette = embedded.filter(|e| e.source == lightwaraq_develop::LensSource::Database && lens.is_none()).and_then(|e| e.vignette);
     if database_vignette.is_none() {
         correct_vignetting(&mut sensor, embedded, raw.orientation);
     }
@@ -170,7 +170,7 @@ pub(super) fn framed_proxies(
                 && file_local_look(raw.format)
                 && transform.matrix_is_fallback
                 && lens.is_none()
-                && correction.source == lightcraft_develop::LensSource::Database
+                && correction.source == lightwaraq_develop::LensSource::Database
                 && correction.warp.is_some()
         })
         .and_then(|correction| {
@@ -212,7 +212,7 @@ pub(super) fn framed_proxies(
     }
     if let Some(vignette) = database_vignette.filter(|_| !external_applied) {
         // CR3 is now in the JPEG’s oriented frame. Other proxies are still in sensor orientation.
-        let orientation = if raw.format == RawFormat::Cr3 { lightcraft_geom::Orientation::Normal } else { raw.orientation };
+        let orientation = if raw.format == RawFormat::Cr3 { lightwaraq_geom::Orientation::Normal } else { raw.orientation };
         database_vignetting(&mut sensor, &reference, &clipped, &vignette, ProxyFrame { orientation, framing });
     }
     Some((sensor, reference, clipped, framing))
@@ -225,7 +225,7 @@ fn clipped_pixels(mask: &Rgb32f, sensor: &Rgb32f) -> Vec<bool> {
 /// The camera JPEG at exactly the sensor proxy's size, so the two pair pixel for pixel. Fitting it
 /// into the proxy's box instead keeps its own aspect, which can round a pixel short: an ILCE-7RM4's
 /// 1616×1080 preview, decoded at 384×257, fits a 192×128 proxy as 191×128, and `collect_pairs`
-/// then rejected every file `lightcraft-cli calibrate` was given. `proxies` has already checked
+/// then rejected every file `lightwaraq-cli calibrate` was given. `proxies` has already checked
 /// that the aspects agree within 2 %.
 pub(super) fn reference_at(reference: &Rgb32f, sensor: &Rgb32f) -> Rgb32f {
     resize(reference, sensor.width, sensor.height, Filter::Box)
@@ -394,7 +394,7 @@ fn estimate_framing_against(sensor: &Rgb32f, reference: &Rgb32f, original: Optio
     if best.0 < 0.9 || best.0 < best.2 + 0.04 || held_after < 0.9 || held_after < held_before + 0.04 {
         return None;
     }
-    if lightcraft_pipeline::profiling() {
+    if lightwaraq_pipeline::profiling() {
         eprintln!("[profile] camera JPEG framing {:?}, held-out edge agreement {held_before:.4} -> {held_after:.4}", best.1);
     }
     Some(best.1)
@@ -425,7 +425,7 @@ fn align_cr3_framing(sensor: Rgb32f, clipped: Rgb32f, reference: &Rgb32f) -> (Rg
 /// Resample a correspondence image with a common source map. Nonfinite/outside coordinates
 /// become NaN so they cannot contribute colour or tone training pairs. A nonnegative clip mask
 /// uses the same bilinear map: any clipped contributing sample remains strictly positive.
-pub(super) fn resample_correspondence(image: &Rgb32f, source: impl Fn(f64, f64) -> lightcraft_geom::Point) -> Rgb32f {
+pub(super) fn resample_correspondence(image: &Rgb32f, source: impl Fn(f64, f64) -> lightwaraq_geom::Point) -> Rgb32f {
     let (w, h) = (image.width, image.height);
     let mut out = Rgb32f::new(w, h);
     if w == 0 || h == 0 {
@@ -464,29 +464,29 @@ pub(super) fn align_profile_geometry(
     sensor: &Rgb32f,
     clipped: &Rgb32f,
     reference: &Rgb32f,
-    correction: &lightcraft_develop::EmbeddedLens,
-    orientation: lightcraft_geom::Orientation,
+    correction: &lightwaraq_develop::EmbeddedLens,
+    orientation: lightwaraq_geom::Orientation,
 ) -> Option<(Rgb32f, Rgb32f)> {
     if correction.warp.is_none() || (sensor.width, sensor.height) != (clipped.width, clipped.height) {
         return None;
     }
     let (w, h) = (sensor.width as f64, sensor.height as f64);
     let (ow, oh) = if orientation.swaps_axes() { (h, w) } else { (w, h) };
-    let correction = lightcraft_pipeline::optics::reorient_lens(correction, orientation.inverse(), ow, oh);
-    let mut warp = lightcraft_pipeline::optics::Warp::identity(w, h);
+    let correction = lightwaraq_pipeline::optics::reorient_lens(correction, orientation.inverse(), ow, oh);
+    let mut warp = lightwaraq_pipeline::optics::Warp::identity(w, h);
     warp.lens = Some(correction);
     warp.lens_dist = 1.0;
-    let source = |x, y| warp.corrected_to_source(lightcraft_geom::Point::new(x, y), 1);
+    let source = |x, y| warp.corrected_to_source(lightwaraq_geom::Point::new(x, y), 1);
     let candidate = resample_correspondence(sensor, source);
     let framing = estimate_framing_against(&candidate, reference, Some(sensor))?;
     let mask = resample_correspondence(clipped, source);
     let frame = |x: f64, y: f64| {
         let (x, y) = framing.source(x as f32, y as f32, sensor.width, sensor.height);
-        lightcraft_geom::Point::new(f64::from(x), f64::from(y))
+        lightwaraq_geom::Point::new(f64::from(x), f64::from(y))
     };
     let mask = resample_correspondence(&mask, frame);
     let aligned = resample_correspondence(&candidate, frame);
-    let Some(vignette) = correction.vignette.filter(|_| correction.source == lightcraft_develop::LensSource::Database) else {
+    let Some(vignette) = correction.vignette.filter(|_| correction.source == lightwaraq_develop::LensSource::Database) else {
         return Some((aligned, mask));
     };
 
@@ -497,7 +497,7 @@ pub(super) fn align_profile_geometry(
         let x = ((i % small.width) as f64 + 0.5) * w / small.width as f64;
         let y = ((i / small.width) as f64 + 0.5) * h / small.height as f64;
         let framed = frame(x, y);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, source(framed.x, framed.y), w, h)
+        lightwaraq_pipeline::optics::embedded_vignette_gain(&vignette, source(framed.x, framed.y), w, h)
     });
     let amount = vignetting_amount_from_gains(&small, &reference_at(reference, &small), &clipped_pixels(&mask, &small), gains);
     if amount == 0.0 {
@@ -505,7 +505,7 @@ pub(super) fn align_profile_geometry(
     }
     // Apply the measured share before interpolation, exactly where the sensor samples came from.
     let mut shaded = sensor.clone();
-    apply_vignetting(&mut shaded, &vignette, ProxyFrame::new(lightcraft_geom::Orientation::Normal), amount);
+    apply_vignetting(&mut shaded, &vignette, ProxyFrame::new(lightwaraq_geom::Orientation::Normal), amount);
     Some((resample_correspondence(&resample_correspondence(&shaded, source), frame), mask))
 }
 
@@ -518,19 +518,19 @@ pub(crate) struct ProfileSamples {
     pub tone: Vec<([f64; 3], f64)>,
 }
 
-/// A raw's colour and tone samples for a pooled camera profile (`lightcraft-cli calibrate`): white-balanced camera
+/// A raw's colour and tone samples for a pooled camera profile (`lightwaraq-cli calibrate`): white-balanced camera
 /// RGB (with the baseline exposure) → its camera JPEG (linear Rec.2020). `None` for formats with their own colour
 /// matrices, other files or unusable previews.
 pub(crate) fn profile_samples(
     raw: &RawImage,
     bytes: &[u8],
     lens: Option<&LensGeometry>,
-    correction: Option<&lightcraft_develop::EmbeddedLens>,
+    correction: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<ProfileSamples> {
-    if !file_local_look(raw.format) || lightcraft_raw::color::has_matrix(&raw.color) {
+    if !file_local_look(raw.format) || lightwaraq_raw::color::has_matrix(&raw.color) {
         return None;
     }
-    let transform = lightcraft_raw::color::camera_transform(raw, lightcraft_raw::color::as_shot_white_xy(raw));
+    let transform = lightwaraq_raw::color::camera_transform(raw, lightwaraq_raw::color::as_shot_white_xy(raw));
     let (sensor, reference, clipped) = proxies(raw, bytes, &transform, PROFILE_PROXY, 0.0, lens, correction)?;
     let to_camera = transform.matrix.inverse()?;
     // clipped sensor pixels don't record the scene's colour (see `fit_look`)
@@ -599,12 +599,12 @@ pub(super) fn extend_tone(photo: &CameraTone, pooled: &CameraTone) -> CameraTone
     let Some((extra, own)) =
         (2..=((span * EXTEND_KNOTS_PER_EV).round() as usize).clamp(2, 16)).rev().find_map(|extra| thinned_knots(own, 32 - extra).map(|k| (extra, k)))
     else {
-        if lightcraft_pipeline::profiling() {
+        if lightwaraq_pipeline::profiling() {
             eprintln!("[profile] camera look: the photo's curve can't make room for the pooled one, kept as fitted");
         }
         return *photo;
     };
-    if lightcraft_pipeline::profiling() {
+    if lightwaraq_pipeline::profiling() {
         eprintln!("[profile] camera look: pooled tone curve joined with {extra} knots past the photo's");
     }
     let at_end = pooled.apply(end[0]);
@@ -679,9 +679,9 @@ pub(crate) struct LensGeometry {
     pub(super) center: [f64; 2],
 }
 
-pub(crate) fn lens_geometry(list3: &[lightcraft_raw::Opcode]) -> Option<LensGeometry> {
-    use lightcraft_raw::Opcode;
-    let ops: Vec<&Opcode> = lightcraft_raw::opcodes::applied_ops(list3).collect();
+pub(crate) fn lens_geometry(list3: &[lightwaraq_raw::Opcode]) -> Option<LensGeometry> {
+    use lightwaraq_raw::Opcode;
+    let ops: Vec<&Opcode> = lightwaraq_raw::opcodes::applied_ops(list3).collect();
     if ops.iter().any(|op| matches!(op, Opcode::WarpRectilinear2 { .. })) {
         return None;
     }
@@ -739,7 +739,7 @@ pub(super) fn alignment(a: &Rgb32f, b: &Rgb32f) -> f64 {
 pub(super) fn into_lens_geometry(img: &Rgb32f, raw: &RawImage, k: usize, lens: &LensGeometry) -> Option<Rgb32f> {
     let a = raw.active_area;
     let c = raw.crop.clipped(a.width, a.height);
-    let c = if c.width < k || c.height < k { lightcraft_raw::Rect::new(0, 0, a.width, a.height) } else { c };
+    let c = if c.width < k || c.height < k { lightwaraq_raw::Rect::new(0, 0, a.width, a.height) } else { c };
     let (w, h) = (img.width, img.height);
     if k == 0 || w != c.width / k || h != c.height / k || w == 0 || h == 0 || a.width < 2 || a.height < 2 {
         return None;
@@ -772,7 +772,7 @@ pub(super) fn sensor_proxy(raw: &RawImage, k: usize, edge: usize) -> Option<Rgb3
         Some(sensor) => sensor,
         // Lens opcodes cannot be applied to a binned mosaic: they are defined at full resolution.
         None if (raw.cpp == 3 && raw.cfa.is_none()) || (raw.format == RawFormat::Dng && !raw.opcodes.list3.is_empty()) => {
-            fit(&raw.develop(lightcraft_raw::Method::Bilinear).ok()?, edge, edge, Filter::Box)
+            fit(&raw.develop(lightwaraq_raw::Method::Bilinear).ok()?, edge, edge, Filter::Box)
         }
         None => return None,
     })

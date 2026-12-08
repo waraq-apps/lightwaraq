@@ -1,21 +1,21 @@
 {
-  description = "LightCraft — photo library and non-destructive raw developer, in pure Rust";
+  description = "LightWaraq — photo library and non-destructive raw developer, in pure Rust";
 
   inputs = {
-    # LightCraft needs edition 2024 and rustc ≥ 1.95, so the flake tracks unstable. Consumers on a
-    # release channel can retarget it: `inputs.lightcraft.inputs.nixpkgs.follows = "nixpkgs";`
+    # LightWaraq needs edition 2024 and rustc ≥ 1.95, so the flake tracks unstable. Consumers on a
+    # release channel can retarget it: `inputs.lightwaraq.inputs.nixpkgs.follows = "nixpkgs";`
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # Optional build input of the repository: the default fonts (BIZ UDPGothic Regular/Bold, BIZ UDMincho,
     # Shippori Mincho, Noto Sans CJK SC, Noto Sans Arabic, Noto Sans Thai, Noto Sans Georgian,
     # NanumGothic, Noto Sans Symbols, Noto Sans Symbols 2, Noto Sans Hebrew and Noto Sans Devanagari)
-    # listed in craft-fonts' `fonts/manifest.txt`, which `crates/engine/build.rs` embeds when
-    # `CRAFT_FONTS_DIR` is set. The opt-in LXGW WenKai Lite face in `fonts/simplified-chinese-manifest.txt`
+    # listed in extra-fonts' `fonts/manifest.txt`, which `crates/engine/build.rs` embeds when
+    # `EXTRA_FONTS_DIR` is set. The opt-in LXGW WenKai Lite face in `fonts/simplified-chinese-manifest.txt`
     # is not part of that default set and is not embedded. Official releases always build with the
     # default fonts; without them everything works but non-Latin text lacks glyphs. Pinned to the same
     # revision CI, the release workflow and the standalone packaging helpers use — bump all of them
-    # together (`nix flake update craft-fonts`).
-    craft-fonts = {
+    # together (`nix flake update extra-fonts`).
+    extra-fonts = {
       url = "github:storytold/craft-fonts/b076417b5880bd4154bd22f00695b1d28c6bea83";
       flake = false;
     };
@@ -25,7 +25,7 @@
     {
       self,
       nixpkgs,
-      craft-fonts,
+      extra-fonts,
     }:
     let
       inherit (nixpkgs) lib;
@@ -51,7 +51,7 @@
           "1970-01-01";
 
       packageArgs = {
-        inherit craft-fonts buildDate;
+        inherit extra-fonts buildDate;
       };
 
       forAllSystems = f: lib.genAttrs systems (system: f (import nixpkgs { inherit system; }) system);
@@ -60,29 +60,29 @@
       packages = forAllSystems (
         pkgs: _:
         let
-          lightcraft = pkgs.callPackage ./nix/package.nix packageArgs;
+          lightwaraq = pkgs.callPackage ./nix/package.nix packageArgs;
         in
         {
-          inherit lightcraft;
-          default = lightcraft;
+          inherit lightwaraq;
+          default = lightwaraq;
         }
       );
 
-      # `nixpkgs.overlays = [ inputs.lightcraft.overlays.default ]` → `pkgs.lightcraft` everywhere.
+      # `nixpkgs.overlays = [ inputs.lightwaraq.overlays.default ]` → `pkgs.lightwaraq` everywhere.
       overlays.default = final: _prev: {
-        lightcraft = final.callPackage ./nix/package.nix packageArgs;
+        lightwaraq = final.callPackage ./nix/package.nix packageArgs;
       };
 
       devShells = forAllSystems (
         pkgs: system:
         let
-          lightcraft = self.packages.${system}.lightcraft;
+          lightwaraq = self.packages.${system}.lightwaraq;
         in
         {
           default = pkgs.mkShell (
             {
               # The package's own native inputs, so `cargo build` in the shell needs no extra setup.
-              inputsFrom = [ lightcraft ];
+              inputsFrom = [ lightwaraq ];
               packages = with pkgs; [
                 cargo
                 rustc
@@ -91,12 +91,12 @@
                 rust-analyzer
               ];
               # `cargo run` dlopens the Vulkan loader and libxkbcommon like the packaged binary.
-              LD_LIBRARY_PATH = lib.makeLibraryPath lightcraft.passthru.runtimeLibs;
+              LD_LIBRARY_PATH = lib.makeLibraryPath lightwaraq.passthru.runtimeLibs;
               RUST_BACKTRACE = "1";
             }
-            // lib.optionalAttrs (craft-fonts != null) {
-              # CJK glyphs in `cargo run` too; build.rs reads this as CRAFT_FONTS_DIR.
-              CRAFT_FONTS_DIR = toString craft-fonts;
+            // lib.optionalAttrs (extra-fonts != null) {
+              # CJK glyphs in `cargo run` too; build.rs reads this as EXTRA_FONTS_DIR.
+              EXTRA_FONTS_DIR = toString extra-fonts;
             }
           );
         }
@@ -104,10 +104,10 @@
 
       checks = forAllSystems (
         pkgs: system: {
-          lightcraft = self.packages.${system}.lightcraft;
+          lightwaraq = self.packages.${system}.lightwaraq;
 
           # `nix fmt` formats the flake; this keeps it formatted.
-          formatting = pkgs.runCommand "lightcraft-nix-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
+          formatting = pkgs.runCommand "lightwaraq-nix-formatting" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
             nixfmt --check ${./flake.nix} ${./nix}
             touch $out
           '';

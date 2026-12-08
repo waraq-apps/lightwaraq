@@ -45,7 +45,7 @@ use index::file_path;
 pub use index::{file_name_index_key, folder_index_key, photo_folder_index_key};
 pub use journal::{Journal, LoadReport, PersistStats, SnapshotPolicy, SnapshotTiming};
 pub use keywords::KeywordNode;
-use lightcraft_develop::DevelopSettings;
+use lightwaraq_develop::DevelopSettings;
 pub use local::{DEFAULT_FORGET_DAYS, ForgetPlan, LocalRecords, folder_of};
 pub use lock::{LibraryLock, LockError, LockOwner};
 pub use model::*;
@@ -241,7 +241,7 @@ pub enum Op {
     /// The lens data a photo's file carries (what Reload finds when it was read after import).
     SetEmbeddedLens {
         id: PhotoId,
-        lens: Option<Box<lightcraft_develop::EmbeddedLens>>,
+        lens: Option<Box<lightwaraq_develop::EmbeddedLens>>,
     },
     /// A raw's as-shot white balance (Kelvin, tint) as its file reads now: what a decode or Reload finds when the
     /// camera's colour matrices give the file a Kelvin scale it was imported without (issue #730). Bookkeeping,
@@ -302,7 +302,7 @@ pub struct Catalog {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     folder_records: BTreeMap<String, FolderRecord>,
     /// Segmentation grids shared by this snapshot's masks: each distinct grid's data once, in
-    /// first-appearance order, referenced by index from the masks ([`lightcraft_develop::\
+    /// first-appearance order, referenced by index from the masks ([`lightwaraq_develop::\
     /// SegMask::grid`] is a position here). A serialization detail of snapshots
     /// ([`journal`]): never held in the live catalog — [`Catalog::repair`] resolves the
     /// references and clears the table when a snapshot is read.

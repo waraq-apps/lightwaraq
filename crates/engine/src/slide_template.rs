@@ -28,7 +28,7 @@ use crate::slide_title::TitleSettings;
 use crate::slideshow::PlaybackSettings;
 
 /// The `format` of a template document.
-pub const FORMAT: &str = "lightcraft.slideshowTemplate";
+pub const FORMAT: &str = "lightwaraq.slideshowTemplate";
 /// The newest document version this build reads (and the one it writes).
 pub const VERSION: u64 = 1;
 /// Largest template file read (bytes).
@@ -113,7 +113,7 @@ impl SlideLook {
     pub fn warnings(&self, s: &Session) -> Vec<String> {
         let mut out = Vec::new();
         if let Some(id) = self.layout.background_image
-            && s.catalog.photo(lightcraft_catalog::PhotoId(id)).is_none()
+            && s.catalog.photo(lightwaraq_catalog::PhotoId(id)).is_none()
         {
             out.push(format!("the background image (photo {id}) isn't in this library; the backdrop colour shows instead"));
         }
@@ -293,7 +293,7 @@ pub fn builtins() -> Vec<Template> {
     BUILTINS
         .iter()
         .filter_map(|(slug, json)| {
-            let p = parse(json.as_bytes()).inspect_err(|e| eprintln!("lightcraft: built-in slideshow template {slug}: {e}")).ok()?;
+            let p = parse(json.as_bytes()).inspect_err(|e| eprintln!("lightwaraq: built-in slideshow template {slug}: {e}")).ok()?;
             Some(Template {
                 id: format!("{BUILTIN}{slug}"),
                 name: p.name.unwrap_or_else(|| (*slug).to_string()),
@@ -425,7 +425,7 @@ fn write_json(path: &Path, v: &Value) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    lightcraft_catalog::safe_file::write_atomic(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
+    lightwaraq_catalog::safe_file::write_atomic(path, &bytes).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 impl Session {
@@ -513,7 +513,7 @@ impl Session {
 
     fn templates_dir(&self) -> Result<PathBuf, String> {
         self.slide_templates_dir.clone().ok_or_else(|| {
-            "user templates need a settings folder, and this LightWaraq has none (the web build, or LIGHTCRAFT_CONFIG_DIR is set empty)".into()
+            "user templates need a settings folder, and this LightWaraq has none (the web build, or LIGHTWARAQ_CONFIG_DIR is set empty)".into()
         })
     }
 

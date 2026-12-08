@@ -24,7 +24,7 @@
 use std::cell::{OnceCell, RefCell};
 use std::sync::{Arc, OnceLock, Weak};
 
-use lightcraft_develop::DevelopSettings;
+use lightwaraq_develop::DevelopSettings;
 use serde::de::{Deserialize, Deserializer};
 
 use crate::{HistoryStep, Photo, Version};

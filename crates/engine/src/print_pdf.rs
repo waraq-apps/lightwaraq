@@ -25,7 +25,7 @@ pub fn write(pages: &[PdfPage], info: &PdfInfo) -> Result<Vec<u8>, String> {
 mod tests {
     use super::*;
     use craft_pdf_print::write_raster::print::MAX_PAGES;
-    use lightcraft_codecs::NamedSpace;
+    use lightwaraq_codecs::NamedSpace;
 
     /// The body of object `id` (dictionary and raw stream bytes), found through the xref table.
     fn object(pdf: &[u8], id: usize) -> (String, Vec<u8>) {
@@ -66,7 +66,7 @@ mod tests {
     }
 
     fn srgb() -> Arc<Vec<u8>> {
-        Arc::new(lightcraft_codecs::icc::write_named(NamedSpace::Srgb))
+        Arc::new(lightwaraq_codecs::icc::write_named(NamedSpace::Srgb))
     }
 
     fn page(images: Vec<(PdfImage, Placement)>) -> PdfPage {
@@ -93,7 +93,7 @@ mod tests {
         let (profile, icc) = object(&pdf, reference(&dict, "/ICCBased"));
         assert!(profile.contains("/N 3") && profile.contains("/Alternate /DeviceRGB"), "{profile}");
         assert_eq!(inflate(&icc), *srgb());
-        assert_eq!(lightcraft_codecs::icc::parse(&inflate(&icc)).and_then(|i| i.named), Some(NamedSpace::Srgb));
+        assert_eq!(lightwaraq_codecs::icc::parse(&inflate(&icc)).and_then(|i| i.named), Some(NamedSpace::Srgb));
     }
 
     #[test]

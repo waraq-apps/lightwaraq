@@ -6,7 +6,7 @@
 //! Hash input is every row-major sample in little-endian order, including masked borders.
 //! Fetch the CC0 files with `cargo xtask corpus --download`. Missing files are reported.
 
-use lightcraft_raw::{RawData, decode, probe_info};
+use lightwaraq_raw::{RawData, decode, probe_info};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -15,7 +15,7 @@ const RECORDS: &str = include_str!("../../../../docs/raw/coverage-sweep.tsv");
 #[test]
 fn coverage_sweep_sensor_decodes_are_pinned() {
     let corpus =
-        std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"));
+        std::env::var_os("LIGHTWARAQ_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"));
     let mut checked = 0;
     for line in RECORDS.lines().filter(|line| !line.starts_with('#')).skip(1) {
         let columns: Vec<_> = line.split('\t').collect();

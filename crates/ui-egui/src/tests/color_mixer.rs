@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -16,7 +16,7 @@ const BANDS: [&str; 8] = ["red", "orange", "yellow", "green", "aqua", "blue", "p
 
 fn mixer() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1300.0, 2600.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail", "right": "edit"}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -147,9 +147,9 @@ fn point_colors_range_view_is_off_for_a_bw_photo() {
     let id = h.app.session.active().expect("a photo");
     let mut d = (*h.app.session.develop_of(id).expect("settings")).clone();
     d.point_colors.push(Default::default());
-    assert!(matches!(crate::panels::detail::view_overlay(&h.app, &d), lightcraft_pipeline::Overlay::PointColorRange(0)));
-    d.treatment = lightcraft_develop::Treatment::Bw;
-    assert!(!matches!(crate::panels::detail::view_overlay(&h.app, &d), lightcraft_pipeline::Overlay::PointColorRange(_)));
+    assert!(matches!(crate::panels::detail::view_overlay(&h.app, &d), lightwaraq_pipeline::Overlay::PointColorRange(0)));
+    d.treatment = lightwaraq_develop::Treatment::Bw;
+    assert!(!matches!(crate::panels::detail::view_overlay(&h.app, &d), lightwaraq_pipeline::Overlay::PointColorRange(_)));
 }
 
 /// A B&W photo's mixer always shows its Luminance targeted adjustment: the command keeps it.
@@ -260,7 +260,7 @@ fn an_hsl_slider_drag_sets_its_bands_control() {
         for b in BANDS {
             for p in ["hue", "sat", "lum"] {
                 let other = format!("mixer.{b}.{p}");
-                let v = lightcraft_develop::controls::get(&d, &other).unwrap_or(0.0);
+                let v = lightwaraq_develop::controls::get(&d, &other).unwrap_or(0.0);
                 if moved.contains(&other) {
                     assert!(v > 0.0, "{other} moves with its own slider: {v}");
                 } else {

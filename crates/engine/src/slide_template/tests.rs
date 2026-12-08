@@ -231,12 +231,12 @@ fn bad_files_are_reported_and_skipped() {
         serde_json::to_vec(&d).unwrap()
     };
     let files: Vec<(&str, Vec<u8>, &str)> = vec![
-        ("truncated.json", br#"{"format": "lightcraft.slideshowTemplate", "vers"#.to_vec(), "not a slideshow template"),
+        ("truncated.json", br#"{"format": "lightwaraq.slideshowTemplate", "vers"#.to_vec(), "not a slideshow template"),
         ("binary.json", vec![0xff, 0xfe, 0x00, 0x01], "not UTF-8"),
         ("array.json", b"[1, 2]".to_vec(), "not a JSON object"),
-        ("preset.json", br#"{"format": "lightcraft.preset", "version": 1}"#.to_vec(), "format `lightcraft.preset`"),
+        ("preset.json", br#"{"format": "lightwaraq.preset", "version": 1}"#.to_vec(), "format `lightwaraq.preset`"),
         ("newer.json", doc(json!({"version": 2})), "newer LightWaraq"),
-        ("noversion.json", br#"{"format": "lightcraft.slideshowTemplate"}"#.to_vec(), "no `version`"),
+        ("noversion.json", br#"{"format": "lightwaraq.slideshowTemplate"}"#.to_vec(), "no `version`"),
         ("badversion.json", doc(json!({"version": -1})), "`version`"),
         ("unknown.json", doc(json!({"music": {}})), "unknown key `music`"),
         ("nan.json", doc(json!({"layout": {"margins": "wide"}})), "layout"),
@@ -276,7 +276,7 @@ fn bad_files_are_reported_and_skipped() {
     // listing above (same clock tick), so the cached listing is dropped as a write would drop it
     s.slide_templates_cache = None;
     let t = s.slide_template("user:wild").unwrap();
-    assert_eq!(t.look.layout.margin_left, lightcraft_slideshow::MARGIN_MAX);
+    assert_eq!(t.look.layout.margin_left, lightwaraq_slideshow::MARGIN_MAX);
     assert_eq!(t.look.playback.slide_duration, crate::slideshow::SLIDE_MAX);
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -364,7 +364,7 @@ fn a_saved_template_reads_back_through_its_section_validation() {
     assert_eq!(PlaybackSettings { prepare_previews: look.playback.prepare_previews, ..parsed.look.playback }, look.playback);
     // a BOM and a missing name are fine
     let mut bytes = "\u{feff}".as_bytes().to_vec();
-    bytes.extend(br#"{"format": "lightcraft.slideshowTemplate", "version": 1}"#);
+    bytes.extend(br#"{"format": "lightwaraq.slideshowTemplate", "version": 1}"#);
     assert_eq!(parse(&bytes).unwrap().name, None);
     let _ = std::fs::remove_dir_all(dir);
 }

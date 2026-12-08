@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
-use lightcraft_engine::export::{
+use crate::{LightwaraqApp, Services};
+use lightwaraq_engine::export::{
     ExportFormat as F, ExportOptions, MetadataPolicy as M, OutputSpace as C, ResizeMode as R, SharpenAmount as A, SharpenFor as S,
 };
 
@@ -17,7 +17,7 @@ const T: Duration = Duration::from_secs(20);
 /// The demo library with the Export dialog open.
 fn export_dialog() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1600.0, 1200.0], 1.0);
     let r = h.request("engine.execute", json!({"command": "dialog.export", "params": {}}), T);
     assert_eq!(r["ok"], true, "{r}");

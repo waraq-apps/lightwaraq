@@ -2,15 +2,15 @@
 //! shape that can be moved on the photo), Find Subject and Brush Refinement.
 
 use super::{
-    Color32, ControlSpec, Icon, LightcraftApp, Pos2, Rect, RichText, Section, Sense, Stroke, Tokens, Track, control, paint, pos2, register, slider,
+    Color32, ControlSpec, Icon, LightwaraqApp, Pos2, Rect, RichText, Section, Sense, Stroke, Tokens, Track, control, paint, pos2, register, slider,
     sub_title, text_button, vec2,
 };
-use lightcraft_develop::DevelopSettings;
+use lightwaraq_develop::DevelopSettings;
 use serde_json::json;
 
 /// The Lens Blur section: Apply, Blur Amount, Boost, and what stays in focus (the photo's subject,
 /// or one of its masks, e.g. an Object mask that selected it).
-pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+pub(super) fn lens_blur(app: &mut LightwaraqApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     let t = Tokens::get(ui.ctx());
     let b = &d.lens_blur;
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 4, bottom: 4 }).show(ui, |ui| {
@@ -31,7 +31,7 @@ pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopS
     control(app, ui, d, "lensBlur.transition", b.enabled);
     // the focus controls do nothing while the blur is off: shown, but not usable
     let has_mask = b.focus_mask.and_then(|id| d.masks.iter().find(|m| m.id == id)).is_some();
-    if app.ui.tool == "lensBlurShape" && (!b.enabled || has_mask || b.shape == lightcraft_develop::FocusShape::Auto) {
+    if app.ui.tool == "lensBlurShape" && (!b.enabled || has_mask || b.shape == lightwaraq_develop::FocusShape::Auto) {
         app.ui.tool.clear();
     }
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 6, bottom: 4 }).show(ui, |ui| ui.add_enabled_ui(b.enabled, |ui| {
@@ -39,7 +39,7 @@ pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopS
             ui.label(RichText::new(crate::i18n::tr("In Focus")).font(t.font(13.0)).color(t.text_dim));
             let chosen = b.focus_mask.and_then(|id| d.masks.iter().find(|m| m.id == id));
             // without a mask: the subject estimate, or the fixed shape chosen below
-            let auto = b.shape == lightcraft_develop::FocusShape::Auto;
+            let auto = b.shape == lightwaraq_develop::FocusShape::Auto;
             let none = if auto { crate::i18n::tr("Subject") } else { crate::i18n::tr(b.shape.label()) };
             let shown = chosen.map_or_else(|| none.to_string(), |m| m.name.clone());
             let r = crate::widgets::dropdown(ui, "lensBlurFocus", &shown, t.font(14.0), t.text_label);
@@ -73,7 +73,7 @@ pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopS
         if !has_mask {
             ui.add_space(4.0);
             focus_shape_row(app, ui, b);
-            if b.shape != lightcraft_develop::FocusShape::Auto {
+            if b.shape != lightwaraq_develop::FocusShape::Auto {
                 let active = app.ui.tool == "lensBlurShape";
                 let r = text_button(ui, "lensBlurEditShape", "Move & Resize", active).on_hover_text(crate::i18n::tr(
                     "Drag the shape on the photo to move it; drag its side or bottom handle to stretch it. A shape button puts it back in the middle.",
@@ -99,7 +99,7 @@ pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopS
             }
         }
         // a Find Subject still running: say so (meanwhile the automatic estimate stays in focus)
-        let waiting = b.focus_mask.and_then(|id| d.masks.iter().find(|m| m.id == id)).is_some_and(lightcraft_pipeline::lens_blur::awaiting_ai);
+        let waiting = b.focus_mask.and_then(|id| d.masks.iter().find(|m| m.id == id)).is_some_and(lightwaraq_pipeline::lens_blur::awaiting_ai);
         if waiting && app.session.segmenter.busy() {
             ui.horizontal(|ui| {
                 ui.spinner();
@@ -124,8 +124,8 @@ pub(super) fn lens_blur(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopS
 
 /// The Lens Blur focus area's shape when no mask sets it: one button per shape, each showing it
 /// (drawn in the theme's colours, so it reads on the light themes too).
-fn focus_shape_row(app: &mut LightcraftApp, ui: &mut egui::Ui, b: &lightcraft_develop::LensBlur) {
-    use lightcraft_develop::FocusShape;
+fn focus_shape_row(app: &mut LightwaraqApp, ui: &mut egui::Ui, b: &lightwaraq_develop::LensBlur) {
+    use lightwaraq_develop::FocusShape;
     let t = Tokens::get(ui.ctx());
     let enabled = ui.is_enabled();
     ui.horizontal(|ui| {
@@ -172,7 +172,7 @@ fn focus_shape_row(app: &mut LightcraftApp, ui: &mut egui::Ui, b: &lightcraft_de
 
 /// A focus shape's picture in `r`: the oval in its proportions (the largest fills the height), or
 /// the subject icon for Auto.
-fn paint_focus_shape(p: &egui::Painter, r: Rect, shape: lightcraft_develop::FocusShape, colour: Color32) {
+fn paint_focus_shape(p: &egui::Painter, r: Rect, shape: lightwaraq_develop::FocusShape, colour: Color32) {
     let Some((rx, ry)) = shape.radii() else {
         paint(p, r, Icon::Subject, colour);
         return;
@@ -194,7 +194,7 @@ fn paint_focus_shape(p: &egui::Painter, r: Rect, shape: lightcraft_develop::Focu
 /// Lens Blur Brush Refinement: the Focus and Blur brushes (painted on the photo, see
 /// `detail::lens_blur_brush_overlay`), their Amount, the shared brush's Size, Feather, Flow and
 /// Auto Mask, and Reset.
-fn lens_blur_brush(app: &mut LightcraftApp, ui: &mut egui::Ui, b: &lightcraft_develop::LensBlur) {
+fn lens_blur_brush(app: &mut LightwaraqApp, ui: &mut egui::Ui, b: &lightwaraq_develop::LensBlur) {
     let on = b.enabled;
     sub_title(ui, crate::i18n::tr("Brush Refinement"));
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 0, bottom: 4 }).show(ui, |ui| {

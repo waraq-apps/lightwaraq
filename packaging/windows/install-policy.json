@@ -1,11 +1,11 @@
 {
-  "id": "lightcraft",
-  "name": "LightCraft",
+  "id": "lightwaraq",
+  "name": "LightWaraq",
   "upgradeCode": "229BB552-5EFD-479A-BA86-8CB6D926390C",
   "sources": [
-    "lightcraft.wxs"
+    "lightwaraq.wxs"
   ],
-  "icon": "assets/app-icon/lightcraft.ico",
+  "icon": "assets/app-icon/lightwaraq.ico",
   "localization": [],
   "extensions": [
     "UI",
@@ -14,19 +14,19 @@
   "payloads": [
     "FONT-LICENCES.txt",
     "NOTICE",
-    "lightcraft-cli.exe",
-    "lightcraft.exe"
+    "lightwaraq-cli.exe",
+    "lightwaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\lightcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\lightwaraq.exe",
       "",
-      "[#LightcraftExe]"
+      "[#LightwaraqExe]"
     ],
     [
       "-1",
-      "Software\\LightCraft",
+      "Software\\LightWaraq",
       "InstallFolder",
       "[INSTALLFOLDER]"
     ]

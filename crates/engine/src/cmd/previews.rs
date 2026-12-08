@@ -76,7 +76,7 @@ impl PreviewBuild {
     }
 
     /// The user is at photo `id`, moving `backward` or forward: build from there on.
-    pub fn focus_on(&self, id: lightcraft_catalog::PhotoId, backward: bool) {
+    pub fn focus_on(&self, id: lightwaraq_catalog::PhotoId, backward: bool) {
         if let Some(i) = self.order.iter().position(|p| *p == id.0) {
             self.focus.store(i, Ordering::Relaxed);
             self.backward.store(backward, Ordering::Relaxed);
@@ -103,7 +103,7 @@ impl PreviewBuild {
 
 /// The jobs that build `id`'s previews: the largest grid thumbnail and the view render at `edge`
 /// (`None` = 1:1, the photo's full size), the larger first.
-pub(crate) fn jobs_for(s: &mut Session, id: lightcraft_catalog::PhotoId, edge: Option<usize>) -> Vec<RenderJob> {
+pub(crate) fn jobs_for(s: &mut Session, id: lightwaraq_catalog::PhotoId, edge: Option<usize>) -> Vec<RenderJob> {
     let Some(p) = s.catalog.photo(id) else { return Vec::new() };
     let full = p.width.max(p.height) as usize;
     let e = edge.unwrap_or(full).min(full.max(1)).max(1);
@@ -253,7 +253,7 @@ fn set_current(s: &mut Session, state: Arc<PreviewBuild>) {
 
 /// What a build of `ids` was asked, as it runs later (from the line): the photos written out (the selection or the
 /// view may have changed by then), in the background (nothing waits for it then), and not queued again.
-fn request_for(command: &str, p: &Value, ids: &[lightcraft_catalog::PhotoId]) -> Request {
+fn request_for(command: &str, p: &Value, ids: &[lightwaraq_catalog::PhotoId]) -> Request {
     let mut params = p.as_object().cloned().unwrap_or_default();
     for key in ["id", "queue", "wait"] {
         params.remove(key);
@@ -619,7 +619,7 @@ fn build(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let state = Arc::new(build_state);
     if let Some(at) = p.get("from").and_then(Value::as_u64) {
-        state.focus_on(lightcraft_catalog::PhotoId(at), p.get("backward").and_then(Value::as_bool).unwrap_or(false));
+        state.focus_on(lightwaraq_catalog::PhotoId(at), p.get("backward").and_then(Value::as_bool).unwrap_or(false));
     }
     set_current(s, state.clone());
     let run = Running { task: row.then(|| task_for(s, &state)), state: state.clone() };
@@ -664,22 +664,22 @@ fn build(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// One proxy job: the photo, its path, how to load its original, and the versions that apply.
 #[cfg(not(target_arch = "wasm32"))]
-type SmartJob = (lightcraft_catalog::PhotoId, std::path::PathBuf, Option<crate::media::SourceRef>, Ages);
+type SmartJob = (lightwaraq_catalog::PhotoId, std::path::PathBuf, Option<crate::media::SourceRef>, Ages);
 
 /// DNG tone fits also go stale, although DNGs keep their own matrix and Kelvin white-balance scale.
 /// So do preview-only raws: their proxy is the embedded JPEG, read in the colour space the raw
 /// declares, which a look version bump can change too (#2654).
 #[cfg(not(target_arch = "wasm32"))]
-fn preview_fitted_look(photo: &lightcraft_catalog::Photo) -> bool {
+fn preview_fitted_look(photo: &lightwaraq_catalog::Photo) -> bool {
     photo.fitted_look()
         || (photo.develops_raw() && photo.format.eq_ignore_ascii_case("DNG"))
-        || (photo.kind == lightcraft_catalog::MediaKind::Raw && photo.preview_only.is_some())
+        || (photo.kind == lightwaraq_catalog::MediaKind::Raw && photo.preview_only.is_some())
 }
 
 /// What a photo's proxy can be out of date for: the camera-look fit, when the photo takes the per-file camera look
-/// (`camera_preview::file_local_look`, [`lightcraft_catalog::Photo::fitted_look`]), and the raw decode
+/// (`camera_preview::file_local_look`, [`lightwaraq_catalog::Photo::fitted_look`]), and the raw decode
 /// ([`crate::smart::SOURCE_VERSION`]), when it is a raw developed from its sensor data
-/// ([`lightcraft_catalog::Photo::develops_raw`]). Every photo can also be stale for Compact encoding.
+/// ([`lightwaraq_catalog::Photo::develops_raw`]). Every photo can also be stale for Compact encoding.
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone, Copy)]
 struct Ages {
@@ -689,7 +689,7 @@ struct Ages {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Ages {
-    fn of(p: &lightcraft_catalog::Photo) -> Ages {
+    fn of(p: &lightwaraq_catalog::Photo) -> Ages {
         Ages { look: preview_fitted_look(p), source: p.develops_raw() }
     }
     /// Whether the complete proxy at `path` is out of date in a way that applies to this photo: for the look (an older
@@ -821,7 +821,7 @@ fn smart_run(
                             std::fs::create_dir(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
                         }
                         crate::smart::invalidate_look_check_for_write(dir, lens_key)?;
-                        lightcraft_catalog::safe_file::write_atomic(&path, &b).map_err(|e| format!("{}: {e}", path.display()))
+                        lightwaraq_catalog::safe_file::write_atomic(&path, &b).map_err(|e| format!("{}: {e}", path.display()))
                     });
                 match r {
                     Ok(()) => {
@@ -891,7 +891,7 @@ fn smart(s: &mut Session, p: &Value) -> Result<Value> {
     let mut jobs: Vec<SmartJob> = Vec::new();
     for id in ids {
         let Some(ph) = s.catalog.photo(id).cloned() else { continue };
-        if !matches!(ph.source, lightcraft_catalog::Source::File { .. }) {
+        if !matches!(ph.source, lightwaraq_catalog::Source::File { .. }) {
             continue;
         }
         let path = crate::smart::sharded_file_path(&dir, &ph);
@@ -953,7 +953,7 @@ pub(crate) fn refresh_stale_smart_previews(s: &mut Session) -> Option<std::threa
         return None;
     }
     let max_edge = crate::media::SourceLevel::Preview.max_edge();
-    let photos: Vec<_> = s.catalog.photos().filter(|p| matches!(p.source, lightcraft_catalog::Source::File { .. })).collect();
+    let photos: Vec<_> = s.catalog.photos().filter(|p| matches!(p.source, lightwaraq_catalog::Source::File { .. })).collect();
     let jobs: Vec<SmartJob> =
         photos.iter().map(|p| (p.id, crate::smart::sharded_file_path(&dir, p), Some(s.media.origin_ref_of(p, max_edge)), Ages::of(p))).collect();
     std::thread::Builder::new()
@@ -1064,7 +1064,7 @@ fn smart_location(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// Whether photo `id` has a smart preview.
-pub fn has_smart_preview(s: &Session, id: lightcraft_catalog::PhotoId) -> bool {
+pub fn has_smart_preview(s: &Session, id: lightwaraq_catalog::PhotoId) -> bool {
     match (&s.media.smart_dir, s.catalog.photo(id)) {
         (Some(dir), Some(p)) => crate::smart::is_valid(&crate::smart::file_path(dir, p)),
         _ => false,
@@ -1096,7 +1096,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(query "photo.smartPreview", "Smart Preview Status", [], None, "{id?} → {smartPreview: bool, originalOnline: bool}", always, |s, p| {
             let id = s.targets(p)?.first().copied().ok_or_else(|| bad("photo.smartPreview", "no photo"))?;
             let online = match s.catalog.photo(id).map(|p| p.source.clone()) {
-                Some(lightcraft_catalog::Source::File { path }) => std::path::Path::new(&path).exists(),
+                Some(lightwaraq_catalog::Source::File { path }) => std::path::Path::new(&path).exists(),
                 _ => true,
             };
             Ok(json!({"smartPreview": has_smart_preview(s, id), "originalOnline": online}))
@@ -1164,7 +1164,7 @@ mod tests {
     // space can change with it (#2654); a rendered photo's proxy does not
     #[test]
     fn preview_only_raws_follow_the_look_version() {
-        use lightcraft_catalog::{MediaKind, Photo, PhotoId, Source};
+        use lightwaraq_catalog::{MediaKind, Photo, PhotoId, Source};
         let mut ph = Photo::new(PhotoId(1), Source::File { path: "/x.cr3".into() }, "x.cr3", "CR3", 6000, 4000, "2026-10-23T00:00:00");
         ph.kind = MediaKind::Raw;
         assert!(super::preview_fitted_look(&ph), "a developed CR3");
@@ -1249,7 +1249,7 @@ mod tests {
 mod smart_provenance_tests {
     use super::{Ages, smart_run};
     use crate::media::{SourceLevel, SourceRef};
-    use lightcraft_catalog::{MediaKind, Photo, PhotoId, Source};
+    use lightwaraq_catalog::{MediaKind, Photo, PhotoId, Source};
     use std::sync::Arc;
 
     fn temp(tag: &str) -> std::io::Result<std::path::PathBuf> {
@@ -1275,7 +1275,7 @@ mod smart_provenance_tests {
         let shard = crate::smart::sharded_file_path(&dir, &photo);
         let legacy = dir.join(crate::smart::file_name(&photo));
         std::fs::create_dir_all(shard.parent().unwrap()).unwrap();
-        let mut image = lightcraft_raster::Rgb32f::new(48, 32);
+        let mut image = lightwaraq_raster::Rgb32f::new(48, 32);
         image.data.fill([0.25, 0.3, 0.2]);
         let bytes = crate::smart::encode(&image, None).unwrap();
         let start = b"LCSP1\n".len();
@@ -1319,7 +1319,7 @@ mod smart_provenance_tests {
     fn missing_target_never_encodes_proxy_sources_but_keeps_valid_offline_proxies() {
         let dir = temp("missing-target").unwrap();
         let legacy = dir.join("legacy.lcsp");
-        let image = lightcraft_raster::Rgb32f::new(48, 32);
+        let image = lightwaraq_raster::Rgb32f::new(48, 32);
         let bytes = crate::smart::encode(&image, Some(&Default::default())).unwrap();
         std::fs::write(&legacy, &bytes).unwrap();
         let loaded = crate::smart::load(&legacy).unwrap();
@@ -1361,23 +1361,23 @@ mod smart_provenance_tests {
         );
         let path = crate::smart::sharded_file_path(&dir, &photo);
         let mut session = crate::Session::new();
-        session.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(photo) }).unwrap();
+        session.catalog.apply(lightwaraq_catalog::Op::AddPhoto { photo: Box::new(photo) }).unwrap();
         session.media.smart_dir = Some(dir.clone());
-        session.media.insert(PhotoId(1), SourceLevel::Preview, Arc::new(lightcraft_raster::Rgb32f::new(32, 24)));
+        session.media.insert(PhotoId(1), SourceLevel::Preview, Arc::new(lightwaraq_raster::Rgb32f::new(32, 24)));
         let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counted = calls.clone();
         // The new culling path can serve a prepared view without decoding. It must
         // never become the source of a smart preview's linear original pixels.
         let view = session.loupe_job(PhotoId(1), 32, 24, true).unwrap();
         let (cache, key) = view.view_cache.as_ref().unwrap();
-        cache.put_memory(*key, Arc::new(lightcraft_raster::Rgba8::from_fn(32, 24, |_, _| [255, 0, 255, 255])));
+        cache.put_memory(*key, Arc::new(lightwaraq_raster::Rgba8::from_fn(32, 24, |_, _| [255, 0, 255, 255])));
         let cached = view.run();
         assert_eq!(cached.quick, Some(crate::media::QuickSource::Cached));
         assert_eq!(cached.rendered.unwrap().image.data[0], [255, 0, 255, 255]);
         session.media.file_loader = Some(Arc::new(move |_, _, with| {
             assert!(with.dcp.is_none(), "smart previews keep the original camera colour");
             counted.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let mut pixels = lightcraft_raster::Rgb32f::new(32, 24);
+            let mut pixels = lightwaraq_raster::Rgb32f::new(32, 24);
             pixels.data.fill([0.4; 3]);
             Ok((pixels, Default::default()))
         }));
@@ -1402,20 +1402,20 @@ mod smart_provenance_tests {
                 24,
                 "2026-11-05T00:00:00",
             );
-            photo.kind = lightcraft_catalog::MediaKind::Raw;
-            let mut settings = lightcraft_develop::DevelopSettings::for_raw(5200.0, 0.0);
+            photo.kind = lightwaraq_catalog::MediaKind::Raw;
+            let mut settings = lightwaraq_develop::DevelopSettings::for_raw(5200.0, 0.0);
             settings.detail.nr_outliers = outliers;
             photo.develop = Arc::new(settings);
             let path = crate::smart::sharded_file_path(&dir, &photo);
             let mut session = crate::Session::new();
-            session.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(photo) }).unwrap();
+            session.catalog.apply(lightwaraq_catalog::Op::AddPhoto { photo: Box::new(photo) }).unwrap();
             session.media.smart_dir = Some(dir.clone());
             // A valid, matching raw decode in memory is still not a fresh original.
             let cached = crate::media::DecodedSource {
                 outliers,
                 ..crate::media::DecodedSource::new(
-                    Arc::new(lightcraft_raster::Rgb32f::new(32, 24)),
-                    Some(lightcraft_pipeline::SourceInfo { raw: true, ..Default::default() }),
+                    Arc::new(lightwaraq_raster::Rgb32f::new(32, 24)),
+                    Some(lightwaraq_pipeline::SourceInfo { raw: true, ..Default::default() }),
                 )
             };
             session.media.insert_source(PhotoId(1), SourceLevel::Preview, cached);
@@ -1426,8 +1426,8 @@ mod smart_provenance_tests {
                 log.lock().unwrap().push(with.outliers);
                 let value = if with.outliers { 0.4 } else { 0.2 };
                 Ok((
-                    lightcraft_raster::Rgb32f::from_fn(32, 24, |_, _| [value; 3]),
-                    lightcraft_pipeline::SourceInfo { raw: true, ..Default::default() },
+                    lightwaraq_raster::Rgb32f::from_fn(32, 24, |_, _| [value; 3]),
+                    lightwaraq_pipeline::SourceInfo { raw: true, ..Default::default() },
                 ))
             }));
             let result = session.execute("library.smartPreviews", &serde_json::json!({"ids": [1]})).unwrap();
@@ -1465,7 +1465,7 @@ mod smart_provenance_tests {
 
     #[test]
     fn runtime_lens_reload_during_smart_decode_preserves_destinations_and_scan_marker() {
-        const CHILD: &str = "LIGHTCRAFT_TEST_SMART_RELOAD_CHILD";
+        const CHILD: &str = "LIGHTWARAQ_TEST_SMART_RELOAD_CHILD";
         const DB: &str = r#"<lensdatabase><lens><maker>Test</maker><model>18mm</model><mount>T</mount>
             <cropfactor>1.5</cropfactor><calibration><distortion model="poly3" focal="18" k1="-0.03" />
             </calibration></lens></lensdatabase>"#;
@@ -1479,7 +1479,7 @@ mod smart_provenance_tests {
                 ])
                 .env(CHILD, "1")
                 .env(crate::lens_profiles::ENV, &dir)
-                .env("LIGHTCRAFT_CONFIG_DIR", &dir)
+                .env("LIGHTWARAQ_CONFIG_DIR", &dir)
                 .output()
                 .unwrap();
             std::fs::remove_dir_all(dir).unwrap();
@@ -1488,7 +1488,7 @@ mod smart_provenance_tests {
         }
         let dir = std::path::PathBuf::from(std::env::var_os(crate::lens_profiles::ENV).unwrap());
         let database = dir.join("lens.xml");
-        let image = lightcraft_raster::Rgb32f::new(32, 24);
+        let image = lightwaraq_raster::Rgb32f::new(32, 24);
         let old = crate::smart::encode_with_lens_key(&image, None, 0).unwrap();
         for replace in [false, true] {
             for existing in [None, Some(b"broken".to_vec()), Some(old.clone())] {

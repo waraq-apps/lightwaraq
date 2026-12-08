@@ -4,7 +4,7 @@
 //! egui's own widget easing, scrolling to a photo (it jumps instead of gliding), every spinner including a busy button's, every indeterminate progress bar's sweep); opacity fades that tell a state
 //! change stay (toasts, the slideshow crossfade and its control bar).
 //!
-//! [`LightcraftApp::sync_theme`](crate::LightcraftApp::sync_theme) stores the setting in the egui
+//! [`LightwaraqApp::sync_theme`](crate::LightwaraqApp::sync_theme) stores the setting in the egui
 //! context every frame ([`sync`]), so drawing code needs only the `Context`, not the app.
 
 use egui::{Context, Id};
@@ -15,7 +15,7 @@ const ANIMATION_TIME: f32 = 0.08;
 pub const ZOOM_TWEEN_SECONDS: f32 = 0.22;
 
 fn id() -> Id {
-    Id::unique("lightcraft_reduce_motion")
+    Id::unique("lightwaraq_reduce_motion")
 }
 
 /// Record the setting for this frame and set egui's easing time to match (0 when reduced).

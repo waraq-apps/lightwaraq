@@ -1,8 +1,8 @@
 //! Develop commands. All operate on the active photo unless `ids` are given (sync).
 
-use lightcraft_catalog::{Op, PhotoId, Version};
-use lightcraft_develop::{DevelopSettings, Preset, ProcessVersion, Section, SettingsGroup, Treatment, Upright, WbMode, controls};
-use lightcraft_geom::{CropGeometry, CropHandle, MIN_CROP_FRACTION, Point, Rect, crop_fit_angle, drag_crop};
+use lightwaraq_catalog::{Op, PhotoId, Version};
+use lightwaraq_develop::{DevelopSettings, Preset, ProcessVersion, Section, SettingsGroup, Treatment, Upright, WbMode, controls};
+use lightwaraq_geom::{CropGeometry, CropHandle, MIN_CROP_FRACTION, Point, Rect, crop_fit_angle, drag_crop};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, bool_or, cmd, f64_or, f64_req, has_active, has_clipboard, has_selection, index_req, ok, str_param};
@@ -111,7 +111,7 @@ const CROP_ANGLE: &str = "crop.angle";
 /// ([`WbMode::preset`]). Either way a number written into `temp` / `tint` is stored but read by nothing, so the
 /// panel shows the number while the render uses the mode's white. `Custom` reads its stored numbers, and so does
 /// `Auto` on such a raw: its white is resolved and stored when the mode is set (`develop.wb`), not at render time.
-fn wb_mode_ignores_its_numbers(mode: WbMode, info: &lightcraft_pipeline::SourceInfo) -> bool {
+fn wb_mode_ignores_its_numbers(mode: WbMode, info: &lightwaraq_pipeline::SourceInfo) -> bool {
     mode == WbMode::AsShot || (info.raw && !info.relative_wb && mode.preset().is_some())
 }
 
@@ -119,7 +119,7 @@ fn wb_mode_ignores_its_numbers(mode: WbMode, info: &lightcraft_pipeline::SourceI
 /// what it says (issue #2910, and its review). `None` when the partial needs no such preparation: it names both
 /// numbers, neither, or a mode of its own. [`merge_settings_for_photo`] and `preset.apply` both start here, and
 /// both finish with `normalize_wb` so the photo ends on the scale it is edited on.
-pub(crate) fn prepare_photo_for_wb_partial(d: &DevelopSettings, partial: &Value, info: &lightcraft_pipeline::SourceInfo) -> Option<DevelopSettings> {
+pub(crate) fn prepare_photo_for_wb_partial(d: &DevelopSettings, partial: &Value, info: &lightwaraq_pipeline::SourceInfo) -> Option<DevelopSettings> {
     if !wb_partial_names_one_field(partial) {
         return None;
     }
@@ -129,24 +129,24 @@ pub(crate) fn prepare_photo_for_wb_partial(d: &DevelopSettings, partial: &Value,
     let kelvin_source = info.raw && !info.relative_wb;
     // the scale the partial's numbers are written on: an unmentioned scale means the relative scale, as `merged` reads it
     let partial_scale = match wb.as_ref().and_then(|wb| wb.get("scale")).and_then(Value::as_str) {
-        Some("kelvin") => lightcraft_develop::WbScale::Kelvin,
-        _ => lightcraft_develop::WbScale::Legacy,
+        Some("kelvin") => lightwaraq_develop::WbScale::Kelvin,
+        _ => lightwaraq_develop::WbScale::Legacy,
     };
     // put the photo onto the scale it is edited on: its values marked Kelvin, or a look still on the relative
     // scale converted to the Kelvin / tint that renders the same
-    lightcraft_pipeline::local::normalize_wb(&mut d, info);
+    lightwaraq_pipeline::local::normalize_wb(&mut d, info);
     // a mode that answers its own white would swallow the partial's number: write the white the photo really
     // renders as Custom values, so the number means what it says and the other field carries that white's look
     if !wb.is_some_and(|wb| wb.contains_key("mode")) && wb_mode_ignores_its_numbers(d.wb.mode, info) {
-        let (t, tint) = lightcraft_pipeline::local::effective_wb(info, &d);
+        let (t, tint) = lightwaraq_pipeline::local::effective_wb(info, &d);
         (d.wb.mode, d.wb.temp, d.wb.tint) = (WbMode::Custom, t, tint);
     }
-    if kelvin_source && partial_scale == lightcraft_develop::WbScale::Legacy {
+    if kelvin_source && partial_scale == lightwaraq_develop::WbScale::Legacy {
         // and onto the partial's scale, so the field the partial leaves out is the photo's own look read there
         let as_shot = (info.as_shot_temp, info.as_shot_tint);
-        let (kt, ktint) = lightcraft_pipeline::local::effective_wb(info, &d);
-        if let Some((lt, ltint)) = lightcraft_pipeline::local::kelvin_to_legacy(kt, ktint, as_shot) {
-            (d.wb.mode, d.wb.temp, d.wb.tint, d.wb.scale) = (WbMode::Custom, lt, ltint, lightcraft_develop::WbScale::Legacy);
+        let (kt, ktint) = lightwaraq_pipeline::local::effective_wb(info, &d);
+        if let Some((lt, ltint)) = lightwaraq_pipeline::local::kelvin_to_legacy(kt, ktint, as_shot) {
+            (d.wb.mode, d.wb.temp, d.wb.tint, d.wb.scale) = (WbMode::Custom, lt, ltint, lightwaraq_develop::WbScale::Legacy);
         }
     }
     Some(d)
@@ -172,14 +172,14 @@ pub(crate) fn wb_partial_names_one_field(partial: &Value) -> bool {
 pub(crate) fn merge_settings_for_photo(
     d: &DevelopSettings,
     partial: &Value,
-    info: &lightcraft_pipeline::SourceInfo,
+    info: &lightwaraq_pipeline::SourceInfo,
 ) -> std::result::Result<DevelopSettings, serde_json::Error> {
     let prepared = prepare_photo_for_wb_partial(d, partial, info);
     let on_kelvin_scale = prepared.is_some() && info.raw && !info.relative_wb;
     let mut out = prepared.as_ref().unwrap_or(d).merged(partial)?;
     if on_kelvin_scale {
         // and the result back onto the scale this photo is edited on
-        lightcraft_pipeline::local::normalize_wb(&mut out, info);
+        lightwaraq_pipeline::local::normalize_wb(&mut out, info);
     }
     Ok(out)
 }
@@ -198,7 +198,7 @@ fn aspect_tuple(c: &str, x: f64, y: f64) -> Result<(u32, u32)> {
         && x > 0.0
         && y > 0.0
         && ratio.is_finite()
-        && (1.0 / lightcraft_geom::MAX_RATIO..=lightcraft_geom::MAX_RATIO).contains(&ratio))
+        && (1.0 / lightwaraq_geom::MAX_RATIO..=lightwaraq_geom::MAX_RATIO).contains(&ratio))
     {
         return Err(bad(c, "aspect needs two positive numbers with a ratio between 1:20 and 20:1"));
     }
@@ -324,10 +324,10 @@ pub fn specs() -> Vec<CommandSpec> {
                 }
                 let label = if vals.len() == 1 { controls::find(&vals[0].0).map(|c| c.label).unwrap_or("Edit").to_string() } else { "Edit".into() };
                 let angle = vals.iter().any(|(k, _)| k == CROP_ANGLE);
-                let apply = |d: &mut DevelopSettings, info: &lightcraft_pipeline::SourceInfo, dims: (f64, f64)| {
+                let apply = |d: &mut DevelopSettings, info: &lightwaraq_pipeline::SourceInfo, dims: (f64, f64)| {
                     let before = d.crop.geometry;
                     if vals.iter().any(|(k, _)| k == "wb.temp" || k == "wb.tint") {
-                        lightcraft_pipeline::local::normalize_wb(d, info);
+                        lightwaraq_pipeline::local::normalize_wb(d, info);
                         if d.wb.mode == WbMode::AsShot {
                             d.wb.temp = info.as_shot_temp;
                             d.wb.tint = info.as_shot_tint;
@@ -373,7 +373,7 @@ pub fn specs() -> Vec<CommandSpec> {
             edit(s, "develop.adjust", spec.label, |d| {
                 let before = d.crop.geometry;
                 if c == "wb.temp" || c == "wb.tint" {
-                    lightcraft_pipeline::local::normalize_wb(d, &info);
+                    lightwaraq_pipeline::local::normalize_wb(d, &info);
                     if d.wb.mode == WbMode::AsShot {
                         d.wb.temp = info.as_shot_temp;
                         d.wb.tint = info.as_shot_tint;
@@ -413,7 +413,7 @@ pub fn specs() -> Vec<CommandSpec> {
                             let info = s.source_info(id);
                             let defaults = s.catalog.photo(id).map(|p| p.camera_defaults()).unwrap_or_default();
                             let mut fresh = DevelopSettings {
-                                wb: lightcraft_develop::WhiteBalance {
+                                wb: lightwaraq_develop::WhiteBalance {
                                     mode: WbMode::AsShot,
                                     temp: info.as_shot_temp,
                                     tint: info.as_shot_tint,
@@ -421,7 +421,7 @@ pub fn specs() -> Vec<CommandSpec> {
                                 },
                                 ..defaults
                             };
-                            lightcraft_pipeline::local::normalize_wb(&mut fresh, &info);
+                            lightwaraq_pipeline::local::normalize_wb(&mut fresh, &info);
                             fresh
                         }
                     };
@@ -514,12 +514,12 @@ pub fn specs() -> Vec<CommandSpec> {
                 if points.is_empty() {
                     return Err(bad(C, "a stroke needs at least one point"));
                 }
-                let d = lightcraft_develop::BrushStroke::default();
+                let d = lightwaraq_develop::BrushStroke::default();
                 let num = |key: &str, def: f64, lo: f64, hi: f64| {
                     let v = f64_or(p, key, def);
                     if v.is_finite() { v.clamp(lo, hi) } else { def }
                 };
-                let stroke = lightcraft_develop::BrushStroke {
+                let stroke = lightwaraq_develop::BrushStroke {
                     pressure: super::masks::pressure_list(p.get("pressure"), points.len())?,
                     points,
                     size: num("size", d.size, 0.001, 0.5),
@@ -560,7 +560,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     None => {
                         let src = s.source_now(id, SourceLevel::Thumb).map_err(|e| bad(C, e))?;
                         let info = s.source_info(id);
-                        let p = lightcraft_pipeline::lens_blur::subject_point(&src, &d, info.mattes.as_deref())
+                        let p = lightwaraq_pipeline::lens_blur::subject_point(&src, &d, info.mattes.as_deref())
                             .ok_or_else(|| bad(C, "the photo has no picture to look for a subject in"))?;
                         (p, "photo")
                     }
@@ -588,7 +588,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 edit(s, C, "Lens Blur Subject", |d| {
                     // a mask that only says what is in focus: no adjustments of its own
                     if let Some(m) = d.masks.iter_mut().find(|m| m.id == mask) {
-                        m.adjust = lightcraft_develop::LocalAdjustments::default();
+                        m.adjust = lightwaraq_develop::LocalAdjustments::default();
                     }
                     let b = &mut d.lens_blur;
                     b.enabled = true;
@@ -653,7 +653,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let src = s.source_now(id, SourceLevel::Thumb).map_err(|e| bad("develop.autoBwMix", e))?;
                 let info = s.source_info(id);
                 let d = s.develop_of(id).unwrap_or_default();
-                let m = lightcraft_pipeline::auto::auto_bw_mix(&src, &info, &d);
+                let m = lightwaraq_pipeline::auto::auto_bw_mix(&src, &info, &d);
                 edit(s, "develop.autoBwMix", "Auto B&W Mix", |d| {
                     d.treatment = Treatment::Bw;
                     let b = &mut d.bw_mix;
@@ -684,7 +684,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 };
                 let info = s.source_info(id);
                 let d = s.develop_of(id).unwrap_or_default();
-                let a = lightcraft_pipeline::auto::auto_tone(&src, &info, &d);
+                let a = lightwaraq_pipeline::auto::auto_tone(&src, &info, &d);
                 if first.is_none() {
                     first = Some(serde_json::to_value(a).unwrap_or_default());
                 }
@@ -725,7 +725,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     WbMode::AsShot => (info.as_shot_temp, info.as_shot_tint),
                     WbMode::Auto => {
                         let src = s.source_now(id, SourceLevel::Thumb).map_err(|e| bad("develop.wb", e))?;
-                        lightcraft_pipeline::auto::auto_wb(&src, &info)
+                        lightwaraq_pipeline::auto::auto_wb(&src, &info)
                     }
                     m => m
                         .preset()
@@ -740,7 +740,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 // The resolved temperature/tint is stored, so rendering never depends on the mode; the
                 // mode is kept for the UI's WB dropdown.
                 edit(s, "develop.wb", "White Balance", |d| {
-                    lightcraft_pipeline::local::normalize_wb(d, &info);
+                    lightwaraq_pipeline::local::normalize_wb(d, &info);
                     d.wb.mode = mode;
                     d.wb.temp = t.clamp(2000.0, 50000.0);
                     d.wb.tint = tint.clamp(-150.0, 150.0);
@@ -767,10 +767,10 @@ pub fn specs() -> Vec<CommandSpec> {
                     }
                 }
             }
-            let patch = lightcraft_raster::Rgb32f::filled(4, 4, acc);
-            let (t, tint) = lightcraft_pipeline::auto::auto_wb(&patch, &info);
+            let patch = lightwaraq_raster::Rgb32f::filled(4, 4, acc);
+            let (t, tint) = lightwaraq_pipeline::auto::auto_wb(&patch, &info);
             edit(s, "develop.wbPick", "White Balance", |d| {
-                lightcraft_pipeline::local::normalize_wb(d, &info);
+                lightwaraq_pipeline::local::normalize_wb(d, &info);
                 d.wb.mode = WbMode::Custom;
                 d.wb.temp = t;
                 d.wb.tint = tint;
@@ -952,7 +952,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let src = s.source_now(id, SourceLevel::Preview).map_err(|e| bad("crop.autoStraighten", e))?;
                 let info = s.source_info(id);
                 let d = s.develop_of(id).unwrap_or_default();
-                let Some(level) = lightcraft_pipeline::upright::level_degrees(&src, &info, &d) else {
+                let Some(level) = lightwaraq_pipeline::upright::level_degrees(&src, &info, &d) else {
                     return Ok(json!({"changed": false, "reason": "no dominant horizontal or vertical lines"}));
                 };
                 // Same convention as the crop angle (verified: a horizon descending 6° to the right
@@ -1059,7 +1059,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 edit(s, "develop.hdr", label, |d| {
                     d.hdr.enabled = enabled;
                     if let Some(m) = max_ev {
-                        d.hdr.max_ev = m.clamp(0.0, lightcraft_develop::Hdr::MAX_EV_LIMIT);
+                        d.hdr.max_ev = m.clamp(0.0, lightwaraq_develop::Hdr::MAX_EV_LIMIT);
                     }
                     Ok(())
                 })?;
@@ -1084,10 +1084,10 @@ pub fn specs() -> Vec<CommandSpec> {
                     m => {
                         let src = s.source_now(id, SourceLevel::Preview).map_err(|e| bad("geometry.upright", e))?;
                         let info = s.source_info(id);
-                        let a = lightcraft_pipeline::upright::analyze_source(&src, &info, &d);
-                        let family = lightcraft_pipeline::upright::guided_hint(m, &a);
-                        let instead = lightcraft_pipeline::upright::fallback(m, &a);
-                        (Some(lightcraft_pipeline::upright::solve(m, &a)), lightcraft_pipeline::upright::shortfall(m, &a), family, instead)
+                        let a = lightwaraq_pipeline::upright::analyze_source(&src, &info, &d);
+                        let family = lightwaraq_pipeline::upright::guided_hint(m, &a);
+                        let instead = lightwaraq_pipeline::upright::fallback(m, &a);
+                        (Some(lightwaraq_pipeline::upright::solve(m, &a)), lightwaraq_pipeline::upright::shortfall(m, &a), family, instead)
                     }
                 };
                 edit(s, "geometry.upright", "Perspective Correction", |d| {
@@ -1156,7 +1156,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     s.copy_groups = g;
                 }
                 let d = s.develop_of(id).unwrap_or_default();
-                s.clipboard = Some(lightcraft_develop::extract_groups(&d, &s.copy_groups));
+                s.clipboard = Some(lightwaraq_develop::extract_groups(&d, &s.copy_groups));
                 Ok(json!({"groups": s.copy_groups}))
             }
         ),
@@ -1172,12 +1172,12 @@ pub fn specs() -> Vec<CommandSpec> {
                 let prev =
                     s.previous_active.filter(|id| s.catalog.photo(*id).is_some_and(|ph| !ph.deleted)).ok_or_else(|| bad(c, "no previous photo"))?;
                 let groups = groups_param(p, c)?.unwrap_or_else(|| s.copy_groups.clone());
-                let partial = lightcraft_develop::extract_groups(&s.develop_of(prev).unwrap_or_default(), &groups);
+                let partial = lightwaraq_develop::extract_groups(&s.develop_of(prev).unwrap_or_default(), &groups);
                 let ids: Vec<PhotoId> = s.targets(p)?.into_iter().filter(|id| *id != prev).collect();
                 let ops = ids
                     .iter()
                     .filter_map(|id| s.develop_of(*id).map(|d| (*id, d)))
-                    .filter_map(|(id, d)| s.develop_op(id, lightcraft_develop::apply_partial(&d, &partial, 1.0), "Paste from Previous"))
+                    .filter_map(|(id, d)| s.develop_op(id, lightwaraq_develop::apply_partial(&d, &partial, 1.0), "Paste from Previous"))
                     .collect::<Vec<_>>();
                 let n = ops.len();
                 s.commit("Paste from Previous", Op::Batch { ops })?;
@@ -1197,14 +1197,14 @@ pub fn specs() -> Vec<CommandSpec> {
                 if let Some(only) = groups_param(p, c)? {
                     // the clipboard holds whole groups: rebuild it with just the chosen (copied) ones
                     let only: Vec<_> = only.into_iter().filter(|g| s.copy_groups.contains(g)).collect();
-                    let full = lightcraft_develop::apply_partial(&DevelopSettings::default(), &clip, 1.0);
-                    clip = lightcraft_develop::extract_groups(&full, &only);
+                    let full = lightwaraq_develop::apply_partial(&DevelopSettings::default(), &clip, 1.0);
+                    clip = lightwaraq_develop::extract_groups(&full, &only);
                 }
                 let ids = s.targets(p)?;
                 let ops = ids
                     .iter()
                     .filter_map(|id| s.develop_of(*id).map(|d| (*id, d)))
-                    .filter_map(|(id, d)| s.develop_op(id, lightcraft_develop::apply_partial(&d, &clip, 1.0), "Paste Settings"))
+                    .filter_map(|(id, d)| s.develop_op(id, lightwaraq_develop::apply_partial(&d, &clip, 1.0), "Paste Settings"))
                     .collect::<Vec<_>>();
                 let n = ops.len();
                 s.commit("Paste Settings", Op::Batch { ops })?;
@@ -1223,7 +1223,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let id = active(s, c)?;
                 let groups = groups_param(p, c)?.unwrap_or_else(SettingsGroup::default_copy);
                 let d = s.develop_of(id).unwrap_or_default();
-                let partial = lightcraft_develop::extract_groups(&d, &groups);
+                let partial = lightwaraq_develop::extract_groups(&d, &groups);
                 let ops = s
                     .selection
                     .ids
@@ -1231,7 +1231,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .into_iter()
                     .filter(|x| *x != id)
                     .filter_map(|x| s.develop_of(x).map(|d| (x, d)))
-                    .filter_map(|(x, dd)| s.develop_op(x, lightcraft_develop::apply_partial(&dd, &partial, 1.0), "Sync Settings"))
+                    .filter_map(|(x, dd)| s.develop_op(x, lightwaraq_develop::apply_partial(&dd, &partial, 1.0), "Sync Settings"))
                     .collect::<Vec<_>>();
                 let n = ops.len();
                 s.commit("Sync Settings", Op::Batch { ops })?;
@@ -1260,7 +1260,7 @@ pub fn specs() -> Vec<CommandSpec> {
                         if ctl == "wb.temp" || ctl == "wb.tint" {
                             // each photo on its own scale: Kelvin (an old relative value converted first) or relative
                             let info = s.source_info(id);
-                            lightcraft_pipeline::local::normalize_wb(&mut nd, &info);
+                            lightwaraq_pipeline::local::normalize_wb(&mut nd, &info);
                             if nd.wb.mode == WbMode::AsShot {
                                 nd.wb.temp = info.as_shot_temp;
                                 nd.wb.tint = info.as_shot_tint;
@@ -1439,7 +1439,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let groups = groups_param(p, c)?;
                 let pr = user_preset(s, p, c)?;
                 pr.settings = match groups {
-                    Some(g) => lightcraft_develop::extract_groups(&serde_json::from_value(current).unwrap_or_default(), &g),
+                    Some(g) => lightwaraq_develop::extract_groups(&serde_json::from_value(current).unwrap_or_default(), &g),
                     // the same keys as before, with the current values
                     None => {
                         let keys: Vec<String> = pr.settings.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
@@ -1488,7 +1488,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!("history.clear", "Clear History", [], None, "{} — keeps the current settings as the only step", has_active, |s, _| {
             let id = active(s, "history.clear")?;
             let d = s.develop_of(id).unwrap_or_default();
-            let history = vec![lightcraft_catalog::HistoryStep { label: "Cleared History".into(), settings: d }];
+            let history = vec![lightwaraq_catalog::HistoryStep { label: "Cleared History".into(), settings: d }];
             s.commit("Clear History", Op::Batch { ops: vec![Op::SetHistory { id, history }, Op::SetHistoryCursor { id, cursor: None }] })?;
             ok()
         }),

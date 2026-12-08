@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use lightcraft_catalog::{APP_VERSION, Op, PhotoId};
+use lightwaraq_catalog::{APP_VERSION, Op, PhotoId};
 use serde_json::json;
 
 use crate::Session;
@@ -56,7 +56,7 @@ fn library(name: &str) -> Lib {
 }
 
 fn decodable_now(x: &Lib) {
-    std::fs::write(&x.file, crate::tests_xmp::synthetic_dng_with(None, lightcraft_meta::Metadata::default())).unwrap();
+    std::fs::write(&x.file, crate::tests_xmp::synthetic_dng_with(None, lightwaraq_meta::Metadata::default())).unwrap();
 }
 
 /// The acceptance test: a stale flag on a file that decodes now is cleared without a manual

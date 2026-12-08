@@ -9,15 +9,15 @@
 //! M (Typ 240) preview covers a different field (r 0.58); their renders were inspected by eye.
 //! Missing files are reported as skipped.
 
-use lightcraft_raw::{RawData, decode, embedded_preview, probe_info};
+use lightwaraq_raw::{RawData, decode, embedded_preview, probe_info};
 use std::path::{Path, PathBuf};
 
 fn corpus() -> PathBuf {
-    std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
+    std::env::var_os("LIGHTWARAQ_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
 }
 
 /// Green of the decoded mosaic against the camera's embedded JPEG on a `gw × gh` grid of the active area.
-fn green_vs_camera_jpeg(raw: &lightcraft_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
+fn green_vs_camera_jpeg(raw: &lightwaraq_raw::RawImage, jpeg: &[u8], gw: usize, gh: usize) -> f64 {
     let img = craft_image_codecs::decode_as_with(craft_image_codecs::Format::Jpeg, jpeg, &craft_image_codecs::DecodeOptions::default()).unwrap();
     let (jw, jh) = (img.width() as usize, img.height() as usize);
     let px = img.as_u8().unwrap();

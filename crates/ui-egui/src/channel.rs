@@ -3,13 +3,13 @@
 //! The identity is selected once, before any UI service is created. Stable keeps the original id,
 //! name and version line; Nightly uses its own window/Wayland id and its own name, so a dock, an
 //! Alt-Tab list or a window rule can tell the two apart, and About never claims to be Stable.
-//! The package/bundle identity (`ai.storyteller.lightcraft.nightly`) is a different string: it names
+//! The package/bundle identity (`com.waraqapps.lightwaraq.nightly`) is a different string: it names
 //! the installed artifact, not a window.
 
 /// Matches the `.desktop` file and hicolor icon name, so Wayland docks pick up the icon.
-pub const APP_ID: &str = "ai.storyteller.lightcraft";
+pub const APP_ID: &str = "com.waraqapps.lightwaraq";
 /// The window/Wayland id and (on Windows) the AppUserModelID of the Nightly channel.
-pub const NIGHTLY_APP_ID: &str = "ai.storyteller.lightcraft.nightly-v1";
+pub const NIGHTLY_APP_ID: &str = "com.waraqapps.lightwaraq.nightly-v1";
 pub const APP_NAME: &str = "LightWaraq";
 pub const NIGHTLY_APP_NAME: &str = "LightWaraq Nightly";
 

@@ -1,9 +1,9 @@
 //! Times the SAM 3 backbone and both necks on the GPU (wgpu) against the candle backbone on the CPU, on a procedural
 //! photo.
 //!
-//! `cargo run --release -p lightcraft-gpu --features sam --example sam3_backbone_bench -- [--f16] [--runs N] [--no-cpu]`
+//! `cargo run --release -p lightwaraq-gpu --features sam --example sam3_backbone_bench -- [--f16] [--runs N] [--no-cpu]`
 //!
-//! The model directory is `LIGHTCRAFT_SAM3_DIR`, else `~/.config/lightcraft/models/sam3`. Prints the device and
+//! The model directory is `LIGHTWARAQ_SAM3_DIR`, else `~/.config/lightwaraq/models/sam3`. Prints the device and
 //! kernel creation, the weight upload, the first and the warm forward passes, each neck's first run (which builds
 //! it) and warm runs, the text detector's mask decoder (first and warm, on made-up inputs), the CPU forward pass and
 //! how far the two outputs are apart. `--app` then times what the app does per photo, with the model loaded as the
@@ -14,15 +14,15 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use lightcraft_gpu::sam3::{self, Precision};
-use lightcraft_segment::{BackboneAccel, INPUT, NeckKind, Sam3, WeightReader};
+use lightwaraq_gpu::sam3::{self, Precision};
+use lightwaraq_segment::{BackboneAccel, INPUT, NeckKind, Sam3, WeightReader};
 
 fn model_dir() -> Option<PathBuf> {
-    let dir = match std::env::var_os("LIGHTCRAFT_SAM3_DIR").filter(|v| !v.is_empty()) {
+    let dir = match std::env::var_os("LIGHTWARAQ_SAM3_DIR").filter(|v| !v.is_empty()) {
         Some(d) => PathBuf::from(d),
-        None => PathBuf::from(std::env::var_os("HOME")?).join(".config/lightcraft/models/sam3"),
+        None => PathBuf::from(std::env::var_os("HOME")?).join(".config/lightwaraq/models/sam3"),
     };
-    lightcraft_segment::is_model_dir(&dir).then_some(dir)
+    lightwaraq_segment::is_model_dir(&dir).then_some(dir)
 }
 
 fn main() -> Result<(), String> {
@@ -37,12 +37,12 @@ fn main() -> Result<(), String> {
     let app = args.iter().any(|a| a == "--app");
     let cpu_necks = args.iter().any(|a| a == "--cpu-necks");
     let cpu_masks = args.iter().any(|a| a == "--cpu-masks");
-    let dir = model_dir().ok_or("no SAM 3 model: set LIGHTCRAFT_SAM3_DIR")?;
+    let dir = model_dir().ok_or("no SAM 3 model: set LIGHTWARAQ_SAM3_DIR")?;
 
-    let scene = &lightcraft_scenes::demo_library()[0];
+    let scene = &lightwaraq_scenes::demo_library()[0];
     let img = scene.render_fit(1600).to_srgb8();
     let rgb: Vec<u8> = img.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
-    let pixels = lightcraft_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).map_err(|e| e.to_string())?;
+    let pixels = lightwaraq_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).map_err(|e| e.to_string())?;
 
     let t = Instant::now();
     let adapter = sam3::adapter()?;
@@ -118,8 +118,8 @@ fn main() -> Result<(), String> {
         as_the_app(&dir, &rgb, (img.width, img.height), runs, (cpu_necks, cpu_masks))?;
     }
     // no GPU work in flight when the process ends (issue #620)
-    lightcraft_gpu::begin_shutdown();
-    lightcraft_gpu::wait_idle(std::time::Duration::from_secs(5));
+    lightwaraq_gpu::begin_shutdown();
+    lightwaraq_gpu::wait_idle(std::time::Duration::from_secs(5));
     Ok(())
 }
 
@@ -193,7 +193,7 @@ fn as_the_app(dir: &std::path::Path, rgb: &[u8], (w, h): (usize, usize), runs: u
     };
     let mut model = Sam3::load_accelerated(dir, candle_core::Device::Cpu, make).map_err(|e| e.to_string())?;
     println!("app: load {} on {}", ms(t), model.backbone_device());
-    let click = |x, y| lightcraft_segment::Click { x, y, positive: true };
+    let click = |x, y| lightwaraq_segment::Click { x, y, positive: true };
     for run in 0..runs.max(1) {
         let t = Instant::now();
         let mut enc = model.encode(rgb, w, h).map_err(|e| e.to_string())?;

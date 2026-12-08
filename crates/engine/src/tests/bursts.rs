@@ -3,7 +3,7 @@
 //! Best of Similar Shots rule, the Pick flag culling set and the burst's stack. Culling run again
 //! keeps what was arranged by hand.
 
-use lightcraft_catalog::{Analysis, Flag, Op, Photo, PhotoId, Source, Stack};
+use lightwaraq_catalog::{Analysis, Flag, Op, Photo, PhotoId, Source, Stack};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -143,8 +143,8 @@ fn photos_move_between_bursts_into_new_ones_and_out() {
 fn a_stacked_burst_follows_its_pick_and_its_members() {
     let (mut s, [a, b, c, d, e, ..]) = library();
     // as Assisted Culling with "Stack each burst" leaves them: collapsed, the best on top
-    s.catalog.apply(Op::AddStack { stack: Stack { id: lightcraft_catalog::StackId(1), photos: vec![a, b, c], collapsed: true } }).unwrap();
-    s.catalog.apply(Op::AddStack { stack: Stack { id: lightcraft_catalog::StackId(2), photos: vec![d, e], collapsed: true } }).unwrap();
+    s.catalog.apply(Op::AddStack { stack: Stack { id: lightwaraq_catalog::StackId(1), photos: vec![a, b, c], collapsed: true } }).unwrap();
+    s.catalog.apply(Op::AddStack { stack: Stack { id: lightwaraq_catalog::StackId(2), photos: vec![d, e], collapsed: true } }).unwrap();
     mv(&mut s, json!({"ids": [c.0], "index": 0}));
     let st = s.catalog.stack_of(c).unwrap();
     assert_eq!((st.photos.clone(), st.collapsed), (vec![c, a, b], true), "the new pick tops the stack");
@@ -161,7 +161,7 @@ fn a_stacked_burst_follows_its_pick_and_its_members() {
     assert_eq!(s.catalog.stack_of(c).unwrap().photos, vec![c, a, b]);
     // a photo stacked with something else than its burst keeps that stack when it goes to an unstacked burst
     let (mut s, [a, b, c, _, e, x, _]) = library();
-    s.catalog.apply(Op::AddStack { stack: Stack { id: lightcraft_catalog::StackId(5), photos: vec![x, e], collapsed: false } }).unwrap();
+    s.catalog.apply(Op::AddStack { stack: Stack { id: lightwaraq_catalog::StackId(5), photos: vec![x, e], collapsed: false } }).unwrap();
     mv(&mut s, json!({"ids": [e.0], "burst": 1}));
     assert_eq!(s.catalog.stack_of(e).unwrap().photos, vec![x, e]);
     assert_eq!(s.catalog.burst(1), vec![a, b, c, e]);
@@ -172,8 +172,8 @@ fn burst_files(tag: &str, scene: usize) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("lc-bursts-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let img = lightcraft_scenes::demo_library()[scene].render(480, 320);
-    let soften = |img: &lightcraft_raster::Rgb32f, r: usize| {
+    let img = lightwaraq_scenes::demo_library()[scene].render(480, 320);
+    let soften = |img: &lightwaraq_raster::Rgb32f, r: usize| {
         let (w, h) = (img.width, img.height);
         let mut out = img.clone();
         for y in 0..h {
@@ -196,12 +196,12 @@ fn burst_files(tag: &str, scene: usize) -> std::path::PathBuf {
             .data
             .iter()
             .map(|c| {
-                let e = |v: f32| (lightcraft_color::transfer::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0).round() as u8;
+                let e = |v: f32| (lightwaraq_color::transfer::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0).round() as u8;
                 [e(c[0]), e(c[1]), e(c[2]), 255]
             })
             .collect();
-        let png = lightcraft_codecs::encode_png(
-            &lightcraft_codecs::EncodeImage::rgba8(&lightcraft_raster::Rgba8 { width: im.width, height: im.height, data }),
+        let png = lightwaraq_codecs::encode_png(
+            &lightwaraq_codecs::EncodeImage::rgba8(&lightwaraq_raster::Rgba8 { width: im.width, height: im.height, data }),
             &Default::default(),
         )
         .unwrap();

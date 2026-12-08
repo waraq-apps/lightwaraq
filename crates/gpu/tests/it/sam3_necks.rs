@@ -2,8 +2,8 @@
 //! what the difference does to the masks downstream (click masks and a Describe mask). Both models get the same
 //! GPU backbone output, so only the necks differ.
 //!
-//! Needs the checkpoint: `LIGHTCRAFT_SAM3_DIR=<model dir> cargo test --release -p lightcraft-gpu --features sam
-//! --test it sam3_necks:: -- --nocapture`. `LIGHTCRAFT_SAM3_PROMPT` names the Describe prompt (default "sky"). Skipped
+//! Needs the checkpoint: `LIGHTWARAQ_SAM3_DIR=<model dir> cargo test --release -p lightwaraq-gpu --features sam
+//! --test it sam3_necks:: -- --nocapture`. `LIGHTWARAQ_SAM3_PROMPT` names the Describe prompt (default "sky"). Skipped
 //! without a model or a GPU.
 
 use std::path::PathBuf;
@@ -12,8 +12,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 use candle_core::{Device, Tensor};
-use lightcraft_gpu::sam3::{self, Precision, Sam3Gpu};
-use lightcraft_segment::{BackboneAccel, Click, INPUT, NeckKind, Sam3};
+use lightwaraq_gpu::sam3::{self, Precision, Sam3Gpu};
+use lightwaraq_segment::{BackboneAccel, Click, INPUT, NeckKind, Sam3};
 
 fn values(t: &Tensor) -> Vec<f32> {
     t.to_device(&Device::Cpu).unwrap().flatten_all().unwrap().to_vec1::<f32>().unwrap()
@@ -77,8 +77,8 @@ impl BackboneAccel for Shared {
 
 #[test]
 fn the_gpu_necks_match_the_cpu_necks() {
-    let Some(dir) = std::env::var_os("LIGHTCRAFT_SAM3_DIR").map(PathBuf::from).filter(|d| lightcraft_segment::is_model_dir(d)) else {
-        lightcraft_testkit::skip!(Model, "set LIGHTCRAFT_SAM3_DIR to the SAM 3 model directory");
+    let Some(dir) = std::env::var_os("LIGHTWARAQ_SAM3_DIR").map(PathBuf::from).filter(|d| lightwaraq_segment::is_model_dir(d)) else {
+        lightwaraq_testkit::skip!(Model, "set LIGHTWARAQ_SAM3_DIR to the SAM 3 model directory");
         return;
     };
     let adapter = match sam3::adapter() {
@@ -86,21 +86,21 @@ fn the_gpu_necks_match_the_cpu_necks() {
         // a kernel that doesn't compile is a failure, not a missing GPU
         Err(e) if e.contains("did not compile") => panic!("{e}"),
         Err(e) => {
-            lightcraft_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
+            lightwaraq_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
             return;
         }
     };
-    let img = lightcraft_scenes::demo_library()[0].render_fit(1600).to_srgb8();
+    let img = lightwaraq_scenes::demo_library()[0].render_fit(1600).to_srgb8();
     let rgb: Vec<u8> = img.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
-    let px = lightcraft_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
+    let px = lightwaraq_segment::mask::preprocess(&rgb, img.width, img.height, INPUT).unwrap();
     let pixels = Tensor::from_vec(px, (1, 3, INPUT, INPUT), &Device::Cpu).unwrap();
 
-    let reader = lightcraft_segment::WeightReader::open(&dir).unwrap();
+    let reader = lightwaraq_segment::WeightReader::open(&dir).unwrap();
     let gpu = Arc::new(sam3::load(&reader, Precision::F32).unwrap());
     let runs = Arc::new(AtomicUsize::new(0));
     let accel = |necks: bool| {
         let shared = Shared { gpu: gpu.clone(), necks, runs: runs.clone() };
-        move |_: &lightcraft_segment::WeightReader| -> Result<Box<dyn BackboneAccel>, String> { Ok(Box::new(shared)) }
+        move |_: &lightwaraq_segment::WeightReader| -> Result<Box<dyn BackboneAccel>, String> { Ok(Box::new(shared)) }
     };
     let mut cpu = Sam3::load_accelerated(&dir, Device::Cpu, accel(false)).unwrap();
     let mut on_gpu = Sam3::load_accelerated(&dir, Device::Cpu, accel(true)).unwrap();
@@ -138,7 +138,7 @@ fn the_gpu_necks_match_the_cpu_necks() {
         );
         assert!(i > 0.995, "click mask IoU {i}");
     }
-    let prompt = std::env::var("LIGHTCRAFT_SAM3_PROMPT").unwrap_or_else(|_| "sky".into());
+    let prompt = std::env::var("LIGHTWARAQ_SAM3_PROMPT").unwrap_or_else(|_| "sky".into());
     let (d_cpu, d_gpu) = (cpu.segment_text(&mut want, &prompt, 0.5).unwrap(), on_gpu.segment_text(&mut got, &prompt, 0.5).unwrap());
     match (d_cpu, d_gpu) {
         (Some(c), Some(g)) => {
@@ -160,6 +160,6 @@ fn the_gpu_necks_match_the_cpu_necks() {
     eprintln!("neck device memory: {:.0} MB", gpu.neck_bytes() as f64 / 1e6);
     drop((cpu, on_gpu, gpu));
     // no GPU work in flight when the process ends (issue #620)
-    lightcraft_gpu::begin_shutdown();
-    lightcraft_gpu::wait_idle(std::time::Duration::from_secs(5));
+    lightwaraq_gpu::begin_shutdown();
+    lightwaraq_gpu::wait_idle(std::time::Duration::from_secs(5));
 }

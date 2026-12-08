@@ -4,11 +4,11 @@
 
 use std::time::Duration;
 
-use lightcraft_catalog::{Album, AlbumId, Filter, Op};
+use lightwaraq_catalog::{Album, AlbumId, Filter, Op};
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -16,7 +16,7 @@ const TITLE: &str = "This album is in a loop, so it shows nothing";
 
 fn demo() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
     let r = h.request("ui.set", json!({"view": "photoGrid", "leftPanel": true}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -127,7 +127,7 @@ fn the_sidebar_marks_the_albums_on_a_loop() {
 
 #[test]
 fn the_note_names_the_album_the_loop_goes_through() {
-    use lightcraft_catalog::Catalog;
+    use lightwaraq_catalog::Catalog;
     let mut c = Catalog::new();
     for album in [smart(1, "Alpha", json!([is_in(2)])), smart(2, "Beta", json!([is_in(1)])), smart(3, "Plain", json!([]))] {
         c.apply(Op::AddAlbum { album }).unwrap();

@@ -1,6 +1,6 @@
 //! Linear colour NR with a fixed, denoised joint guide, backed by `craft_develop::nrc_joint`.
 
-use lightcraft_raster::Rgb32f;
+use lightwaraq_raster::Rgb32f;
 
 pub use craft_develop::nrc_joint::{
     JointNoise, NoiseSample, SpeckBrake, noise_from_samples, noise_sample_stride, scale_plan, speck_brake, strength, tolerance,
@@ -13,6 +13,6 @@ pub fn tiles(full_w: usize, full_h: usize) -> Vec<crate::PixelWindow> {
 
 /// Measure joint noise from pre-extracted pixel windows.
 pub fn noise_of_tiles(tiles: &[Rgb32f]) -> JointNoise {
-    let craft_tiles: Vec<_> = tiles.iter().map(crate::bridge::to_craft_rgb32f).collect();
-    craft_develop::nrc_joint::noise_of_tiles(&craft_tiles)
+    let waraq_tiles: Vec<_> = tiles.iter().map(crate::bridge::to_shared_rgb32f).collect();
+    craft_develop::nrc_joint::noise_of_tiles(&waraq_tiles)
 }

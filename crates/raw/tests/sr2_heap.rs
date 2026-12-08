@@ -66,8 +66,8 @@ fn sr2_private_fields_cost_no_memory_sized_by_the_file() {
     // eight fields of 16 MiB each: 128 MiB if they were decoded, within the TIFF reader's default value budget
     let file = hostile_arw(16 << 20, 8);
     let _profiler = dhat::Profiler::builder().testing().build();
-    let header = lightcraft_raw::probe_info(&file).unwrap();
-    let full = lightcraft_raw::decode(&file).unwrap();
+    let header = lightwaraq_raw::probe_info(&file).unwrap();
+    let full = lightwaraq_raw::decode(&file).unwrap();
     let peak = dhat::HeapStats::get().max_bytes;
     // the block was still found and decrypted (its content is noise: no SR2SubIFD copies)
     for info in [&header, &full.info()] {

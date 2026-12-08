@@ -13,8 +13,8 @@ pub const FONT_SEMIBOLD: &str = "semibold";
 const WEB_CHINESE_FONT: &str = "web Noto Sans CJK SC";
 
 /// Shared colour-label palette for badges, thumbnail surrounds and feedback.
-pub fn label_color(label: lightcraft_catalog::ColorLabel) -> Color32 {
-    use lightcraft_catalog::ColorLabel;
+pub fn label_color(label: lightwaraq_catalog::ColorLabel) -> Color32 {
+    use lightwaraq_catalog::ColorLabel;
     match label {
         ColorLabel::Red => Color32::from_rgb(222, 72, 72),
         ColorLabel::Yellow => Color32::from_rgb(232, 196, 58),
@@ -25,12 +25,12 @@ pub fn label_color(label: lightcraft_catalog::ColorLabel) -> Color32 {
 }
 
 /// A translucent label colour over thumbnail chrome; selection remains brighter.
-pub fn label_background(base: Color32, label: Option<lightcraft_catalog::ColorLabel>, selected: bool) -> Color32 {
+pub fn label_background(base: Color32, label: Option<lightwaraq_catalog::ColorLabel>, selected: bool) -> Color32 {
     label.map_or(base, |l| base.lerp_to_gamma(label_color(l), if selected { 0.32 } else { 0.22 }))
 }
 
 /// Label confirmations use a pale colour and dark text, distinct from neutral/error HUDs.
-pub fn label_toast_colors(label: lightcraft_catalog::ColorLabel) -> (Color32, Color32) {
+pub fn label_toast_colors(label: lightwaraq_catalog::ColorLabel) -> (Color32, Color32) {
     (Color32::WHITE.lerp_to_gamma(label_color(label), 0.3), Color32::from_rgb(36, 24, 24))
 }
 
@@ -288,19 +288,19 @@ pub fn install_fonts(ctx: &egui::Context) {
 
 /// Install the browser's separately downloaded Chinese face alongside the embedded faces.
 pub fn install_fonts_with_chinese(ctx: &egui::Context, chinese: Option<&Arc<FontData>>) {
-    ctx.set_fonts(font_definitions_with_chinese(lightcraft_engine::CRAFT_FONTS, chinese));
+    ctx.set_fonts(font_definitions_with_chinese(lightwaraq_engine::EXTRA_FONTS, chinese));
 }
 
-/// Inter remains the default UI face. Egui's default faces and craft-fonts cover other scripts;
+/// Inter remains the default UI face. Egui's default faces and extra-fonts cover other scripts;
 /// the browser's separate Chinese face precedes Japanese faces within the CJK fallback list.
-/// Without craft-fonts or that separate face, CJK text shows boxes.
-pub fn font_definitions(craft: &'static [lightcraft_engine::CraftFont]) -> FontDefinitions {
-    font_definitions_with_chinese(craft, None)
+/// Without extra-fonts or that separate face, CJK text shows boxes.
+pub fn font_definitions(waraq: &'static [lightwaraq_engine::ExtraFont]) -> FontDefinitions {
+    font_definitions_with_chinese(waraq, None)
 }
 
 /// The web build keeps the large Simplified Chinese face outside the size-limited WASM module.
 /// Prefer it for Chinese UI text, including Traditional Chinese until it has its own face.
-pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFont], chinese: Option<&Arc<FontData>>) -> FontDefinitions {
+pub fn font_definitions_with_chinese(waraq: &'static [lightwaraq_engine::ExtraFont], chinese: Option<&Arc<FontData>>) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert("Inter".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
     fonts.font_data.insert("Inter-SemiBold".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"))));
@@ -312,23 +312,23 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
         "PlexArabic-Bold".into(),
         Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/IBMPlexSansArabic-Bold.ttf"))),
     );
-    // Craft-fonts faces in preference order for a family drawn in `style`.
+    // Waraq-fonts faces in preference order for a family drawn in `style`.
     let fallback = |style: &str| {
-        lightcraft_engine::fonts::ui_fallback(craft, crate::i18n::language().script(), style)
+        lightwaraq_engine::fonts::ui_fallback(waraq, crate::i18n::language().script(), style)
             .into_iter()
-            .map(craft_font_name)
+            .map(extra_font_name)
             .collect::<Vec<String>>()
     };
     let (mut regular, mut bold) = (fallback("Regular"), fallback("Bold"));
     for name in regular.iter().chain(bold.iter()) {
-        if let Some(font) = craft.iter().find(|font| &craft_font_name(font) == name) {
+        if let Some(font) = waraq.iter().find(|font| &extra_font_name(font) == name) {
             fonts.font_data.insert(name.clone(), Arc::new(FontData::from_static(font.bytes)));
         }
     }
     // A variable face holds every weight in its one file: strong text draws it heavier, from the
     // same bytes. A face with one fixed weight stays as it is.
     for name in &mut bold {
-        let Some(font) = craft.iter().find(|font| &craft_font_name(font) == name) else { continue };
+        let Some(font) = waraq.iter().find(|font| &extra_font_name(font) == name) else { continue };
         let Some(heavier) = strong_weight(font.bytes) else { continue };
         *name = format!("{name} strong");
         fonts.font_data.insert(name.clone(), Arc::new(heavier));
@@ -370,7 +370,7 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
 /// The font families used by this app instance, including the browser's separately loaded face.
 pub fn font_credits(chinese_loaded: bool) -> String {
     let mut families = vec!["Inter", "IBM Plex Sans Arabic"];
-    for f in lightcraft_engine::CRAFT_FONTS {
+    for f in lightwaraq_engine::EXTRA_FONTS {
         if !families.contains(&f.family) {
             families.push(f.family);
         }
@@ -397,8 +397,8 @@ fn strong_weight(bytes: &'static [u8]) -> Option<FontData> {
     Some(face.tweak(tweak))
 }
 
-fn craft_font_name(f: &lightcraft_engine::CraftFont) -> String {
-    format!("craft-fonts {} {}", f.family, f.style)
+fn extra_font_name(f: &lightwaraq_engine::ExtraFont) -> String {
+    format!("extra-fonts {} {}", f.family, f.style)
 }
 
 /// Points one mouse-wheel notch (a line) scrolls.
@@ -413,7 +413,7 @@ pub const WHEEL_STRIP_SHARE: f32 = 1.0 / 3.0;
 pub const WHEEL_ZOOM_PER_POINT: f32 = 40.0 / 200.0 / WHEEL_LINE_POINTS;
 
 fn theme_id() -> egui::Id {
-    egui::Id::unique("lightcraft-theme")
+    egui::Id::unique("lightwaraq-theme")
 }
 
 /// The theme `ctx` is styled with (none before the first [`apply_kind`]).
@@ -428,7 +428,7 @@ pub fn current(ctx: &egui::Context) -> Option<ThemeKind> {
 /// the caption once the window is up. A window that opens without focus shows the right colours
 /// from the start.
 pub fn refresh_window_on_first_focus(ctx: &egui::Context) {
-    let done = egui::Id::unique("lightcraft-window-theme-refreshed");
+    let done = egui::Id::unique("lightwaraq-window-theme-refreshed");
     if !cfg!(target_os = "windows") || !ctx.input(|i| i.focused) || ctx.data(|d| d.get_temp::<bool>(done)).is_some() {
         return;
     }
@@ -523,7 +523,7 @@ mod tests {
             }
             // the selected ring also sits on a selected cell (square grid, filmstrip), label-tinted or not
             let mut selected_cells = vec![("grid", t.grid_bg), ("selected cell", t.cell_selected)];
-            for label in lightcraft_catalog::ColorLabel::ALL {
+            for label in lightwaraq_catalog::ColorLabel::ALL {
                 selected_cells.push(("labelled selected cell", label_background(t.cell_selected, Some(label), true)));
             }
             for (what, surface) in selected_cells {
@@ -652,17 +652,17 @@ mod tests {
         folder_name_has_glyphs_in_every_ui_family("Hebr", "תמונות טנזניה 2024 ךםןףץ ־ ׳ ״ שָׁלוֹם");
     }
 
-    /// The craft-fonts face for `script` is in every UI family and draws the non-ASCII
+    /// The extra-fonts face for `script` is in every UI family and draws the non-ASCII
     /// characters of `name` in each of them.
     fn folder_name_has_glyphs_in_every_ui_family(script: &str, name: &str) {
-        if lightcraft_engine::CRAFT_FONTS.is_empty() {
-            lightcraft_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR: no craft-fonts to check");
+        if lightwaraq_engine::EXTRA_FONTS.is_empty() {
+            lightwaraq_testkit::skip!(Fonts, "built without EXTRA_FONTS_DIR: no extra-fonts to check");
             return;
         }
-        let face = lightcraft_engine::CRAFT_FONTS.iter().find(|f| f.covers(script)).unwrap_or_else(|| panic!("font input includes {script}"));
+        let face = lightwaraq_engine::EXTRA_FONTS.iter().find(|f| f.covers(script)).unwrap_or_else(|| panic!("font input includes {script}"));
         set_language(Locale::En);
-        let definitions = font_definitions(lightcraft_engine::CRAFT_FONTS);
-        let face_name = craft_font_name(face);
+        let definitions = font_definitions(lightwaraq_engine::EXTRA_FONTS);
+        let face_name = extra_font_name(face);
         assert!(definitions.font_data.contains_key(&face_name));
         // (The strong family has the face's heavier twin instead when it is a variable font.)
         let strong = format!("{face_name} strong");
@@ -688,14 +688,14 @@ mod tests {
 
     #[test]
     fn native_chinese_face_falls_back_after_default_faces() {
-        static FACES: &[lightcraft_engine::CraftFont] = &[
-            lightcraft_engine::CraftFont {
+        static FACES: &[lightwaraq_engine::ExtraFont] = &[
+            lightwaraq_engine::ExtraFont {
                 family: "BIZ UDPGothic",
                 style: "Regular",
                 scripts: &["Jpan", "Latn"],
                 bytes: include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
             },
-            lightcraft_engine::CraftFont {
+            lightwaraq_engine::ExtraFont {
                 family: "Noto Sans CJK SC",
                 style: "Regular",
                 scripts: &["Hans", "Latn"],
@@ -706,7 +706,7 @@ mod tests {
         let definitions = font_definitions(FACES);
         let defaults = FontDefinitions::default();
         let default_prop = defaults.families.get(&FontFamily::Proportional).expect("default proportional fonts");
-        let chinese = "craft-fonts Noto Sans CJK SC Regular";
+        let chinese = "extra-fonts Noto Sans CJK SC Regular";
         for (family, primary) in [(FontFamily::Proportional, "Inter"), (FontFamily::Name(FONT_SEMIBOLD.into()), "Inter-SemiBold")] {
             let names = definitions.families.get(&family).expect("UI font family");
             assert_eq!(names.first().map(String::as_str), Some(primary));
@@ -724,13 +724,13 @@ mod tests {
     fn separate_web_chinese_face_is_available_in_every_ui_family() {
         // Simulate the WASM build, which embeds only the Japanese face. The Chinese face arrives
         // as a separate file and must precede that face when the UI uses Chinese.
-        static JAPANESE: &[lightcraft_engine::CraftFont] = &[lightcraft_engine::CraftFont {
+        static JAPANESE: &[lightwaraq_engine::ExtraFont] = &[lightwaraq_engine::ExtraFont {
             family: "BIZ UDPGothic",
             style: "Regular",
             scripts: &["Jpan", "Latn"],
             bytes: include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
         }];
-        let embedded = lightcraft_engine::CRAFT_FONTS.iter().find(|font| font.family == "Noto Sans CJK SC" && font.style == "Regular");
+        let embedded = lightwaraq_engine::EXTRA_FONTS.iter().find(|font| font.family == "Noto Sans CJK SC" && font.style == "Regular");
         let fallback: &'static [u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
         let source = embedded.map_or(fallback, |font| font.bytes);
         let chinese = Arc::new(FontData::from_static(source));
@@ -760,7 +760,7 @@ mod tests {
         set_language(Locale::Ja);
         let japanese = font_definitions_with_chinese(JAPANESE, Some(&chinese));
         let names = japanese.families.get(&FontFamily::Proportional).expect("proportional fonts");
-        assert_eq!(names.get(2 + default_count).map(String::as_str), Some("craft-fonts BIZ UDPGothic Regular"));
+        assert_eq!(names.get(2 + default_count).map(String::as_str), Some("extra-fonts BIZ UDPGothic Regular"));
         assert_eq!(names.get(3 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
         set_language(Locale::En);
     }
@@ -794,9 +794,9 @@ mod tests {
         })
     }
 
-    /// The craft-fonts face for Arabic, when it is a variable font with a weight axis.
-    fn variable_arabic_face() -> Option<&'static lightcraft_engine::CraftFont> {
-        let face = lightcraft_engine::CRAFT_FONTS.iter().find(|font| font.covers("Arab"))?;
+    /// The extra-fonts face for Arabic, when it is a variable font with a weight axis.
+    fn variable_arabic_face() -> Option<&'static lightwaraq_engine::ExtraFont> {
+        let face = lightwaraq_engine::EXTRA_FONTS.iter().find(|font| font.covers("Arab"))?;
         FontData::from_static(face.bytes).variation_axes().iter().any(|axis| axis.tag.to_be_bytes() == *b"wght").then_some(face)
     }
 
@@ -804,15 +804,15 @@ mod tests {
     /// tab name used to be drawn at regular weight beside a bold Latin one.
     #[test]
     fn strong_arabic_text_is_heavier_than_regular_with_a_variable_face() {
-        // Given a build with craft-fonts whose Arabic face has a weight axis
+        // Given a build with extra-fonts whose Arabic face has a weight axis
         if variable_arabic_face().is_none() {
-            eprintln!("skipped: built without a variable-weight craft-fonts face for Arabic");
+            eprintln!("skipped: built without a variable-weight extra-fonts face for Arabic");
             return;
         }
         set_language(Locale::En);
         // When an Arabic word is laid out regular and strong at the same size
-        let (regular_width, regular_ink) = width_and_ink(font_definitions(lightcraft_engine::CRAFT_FONTS), ARABIC_WORD, FontFamily::Proportional);
-        let (strong_width, strong_ink) = width_and_ink(font_definitions(lightcraft_engine::CRAFT_FONTS), ARABIC_WORD, semibold_family());
+        let (regular_width, regular_ink) = width_and_ink(font_definitions(lightwaraq_engine::EXTRA_FONTS), ARABIC_WORD, FontFamily::Proportional);
+        let (strong_width, strong_ink) = width_and_ink(font_definitions(lightwaraq_engine::EXTRA_FONTS), ARABIC_WORD, semibold_family());
         eprintln!("{ARABIC_WORD}: regular {regular_width} px, ink {regular_ink}; strong {strong_width} px, ink {strong_ink}");
         // Then the strong one is wider and puts down more ink
         assert!(strong_width > regular_width, "strong Arabic is wider than regular: strong {strong_width} px, regular {regular_width} px");
@@ -823,17 +823,17 @@ mod tests {
     /// font file has it, and Latin text keeps Inter in both weights.
     #[test]
     fn regular_text_and_latin_are_unchanged_by_the_strong_variable_face() {
-        // Given a build with craft-fonts whose Arabic face has a weight axis
+        // Given a build with extra-fonts whose Arabic face has a weight axis
         let Some(arabic) = variable_arabic_face() else {
-            eprintln!("skipped: built without a variable-weight craft-fonts face for Arabic");
+            eprintln!("skipped: built without a variable-weight extra-fonts face for Arabic");
             return;
         };
         set_language(Locale::En);
         // When the UI builds its fonts
-        let definitions = font_definitions(lightcraft_engine::CRAFT_FONTS);
+        let definitions = font_definitions(lightwaraq_engine::EXTRA_FONTS);
         // Then the regular Arabic face is the font file untouched, and the only Arabic face of
         // the regular and monospace families
-        let name = craft_font_name(arabic);
+        let name = extra_font_name(arabic);
         assert_eq!(definitions.font_data.get(&name).map(|data| &data.tweak), Some(&egui::FontTweak::default()));
         let plain_weight = egui::epaint::text::VariationCoords::default();
         for family in [FontFamily::Proportional, FontFamily::Monospace] {
@@ -851,7 +851,7 @@ mod tests {
         plain.families.insert(FontFamily::Proportional, vec!["Inter".into(), "Arabic".into()]);
         let (width, ink) = width_and_ink(definitions.clone(), ARABIC_WORD, FontFamily::Proportional);
         assert_eq!((width, ink), width_and_ink(plain, ARABIC_WORD, FontFamily::Proportional));
-        // And Latin text, strong and regular, is as it is without craft-fonts
+        // And Latin text, strong and regular, is as it is without extra-fonts
         for family in [FontFamily::Proportional, semibold_family()] {
             assert_eq!(
                 width_and_ink(definitions.clone(), "Library", family.clone()),
@@ -865,27 +865,27 @@ mod tests {
     }
 
     /// A face with one fixed weight is registered once: nothing heavier can be asked of it. Without
-    /// craft-fonts there is nothing to register at all.
+    /// extra-fonts there is nothing to register at all.
     #[test]
     fn a_static_face_has_no_strong_twin() {
         // Given a face without a weight axis for another script
-        static FACES: &[lightcraft_engine::CraftFont] = &[lightcraft_engine::CraftFont {
+        static FACES: &[lightwaraq_engine::ExtraFont] = &[lightwaraq_engine::ExtraFont {
             family: "Static Sans",
             style: "Regular",
             scripts: &["Thai"],
             bytes: include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
         }];
         set_language(Locale::En);
-        for craft in [FACES, &[]] {
+        for waraq in [FACES, &[]] {
             // When the UI builds its fonts
-            let definitions = font_definitions(craft);
+            let definitions = font_definitions(waraq);
             // Then no face is drawn at another weight than its file has, and the strong family
             // holds what the regular one does after Inter and IBM Plex Sans Arabic
             assert!(definitions.font_data.values().all(|data| data.tweak.coords == egui::epaint::text::VariationCoords::default()));
             let regular = definitions.families.get(&FontFamily::Proportional).expect("regular family");
             let strong = definitions.families.get(&semibold_family()).expect("strong family");
             assert_eq!(regular.get(2..), strong.get(2..));
-            assert_eq!(definitions.font_data.len(), FontDefinitions::default().font_data.len() + 4 + craft.len());
+            assert_eq!(definitions.font_data.len(), FontDefinitions::default().font_data.len() + 4 + waraq.len());
         }
     }
 }

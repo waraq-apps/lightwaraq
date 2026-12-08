@@ -1,12 +1,12 @@
 use super::geometry::CanvasMap;
 use super::retouch::{SPOT_BODIES, SpotBodies, brush_circles, feather_band, grab_radius, spot_band, spot_under};
-use super::{Color32, LightcraftApp, Pos2, Rect, RightPanel, json, vec2};
+use super::{Color32, LightwaraqApp, Pos2, Rect, RightPanel, json, vec2};
 use crate::state::ViewMode;
 
 // ------------------------------------------------------------------------ brush by mouse
 
 /// The brush the pointer paints with on the photo: the Remove tool's, or the Masking brush.
-fn brush_in_use(app: &LightcraftApp, right: RightPanel) -> bool {
+fn brush_in_use(app: &LightwaraqApp, right: RightPanel) -> bool {
     right == RightPanel::Remove || (right == RightPanel::Masking && app.ui.tool == "brush")
 }
 
@@ -16,7 +16,7 @@ fn brush_in_use(app: &LightcraftApp, right: RightPanel) -> bool {
 /// of the selected spot, whose settings the brush otherwise follows.
 /// As in Lightroom, a smooth-scrolling mouse and a two-finger trackpad swipe do the same (a line's
 /// worth of points a notch) instead of zooming or panning; pinch and ⌘-wheel still zoom.
-pub(super) fn brush_wheel(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, right: RightPanel) {
+pub(super) fn brush_wheel(app: &mut LightwaraqApp, ui: &mut egui::Ui, resp: &egui::Response, right: RightPanel) {
     let id = egui::Id::unique("brush-wheel");
     let now = ui.input(|i| i.time);
     // the spot under the pointer now (last frame's outlines, this frame's pointer: it may have moved with the wheel)
@@ -113,7 +113,7 @@ const WHEEL_EDIT: &str = "brush-wheel-edit";
 const WHEEL_EDIT_PAUSE: f64 = 0.5;
 
 /// Commits a wheel gesture's spot edits as one undo step.
-fn end_wheel_edit(app: &mut LightcraftApp, ctx: &egui::Context) {
+fn end_wheel_edit(app: &mut LightwaraqApp, ctx: &egui::Context) {
     if ctx.data_mut(|d| d.remove_temp::<(usize, f64)>(egui::Id::unique(WHEEL_EDIT))).is_some() && app.session.interaction.is_some() {
         let _ = app.run("develop.endInteraction", json!({}));
     }
@@ -121,7 +121,7 @@ fn end_wheel_edit(app: &mut LightcraftApp, ctx: &egui::Context) {
 
 /// Every frame, whatever is drawn: ends a wheel gesture whose loupe is gone (another view, another
 /// tool), which `brush_wheel` no longer runs to end, or that has paused, so no later edit joins it.
-pub(crate) fn settle_wheel_edit(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn settle_wheel_edit(app: &mut LightwaraqApp, ctx: &egui::Context) {
     let Some((_, last)) = ctx.data(|d| d.get_temp::<(usize, f64)>(egui::Id::unique(WHEEL_EDIT))) else { return };
     let drawn = app.ui.view == ViewMode::Detail && app.ui.right == RightPanel::Remove && !app.ui.fullscreen;
     if !drawn || ctx.input(|i| i.time) - last > WHEEL_EDIT_PAUSE {
@@ -130,7 +130,7 @@ pub(crate) fn settle_wheel_edit(app: &mut LightcraftApp, ctx: &egui::Context) {
 }
 
 /// Lets go of the selected Remove spot, so the brush (which shows a selected spot's settings) is the next stroke's alone.
-fn deselect_spot(app: &mut LightcraftApp, right: RightPanel) {
+fn deselect_spot(app: &mut LightwaraqApp, right: RightPanel) {
     if right == RightPanel::Remove && app.session.active_spot.is_some() {
         let _ = app.run("spot.select", json!({"index": null}));
     }
@@ -139,14 +139,14 @@ fn deselect_spot(app: &mut LightcraftApp, right: RightPanel) {
 /// ⌃⌥-drag (or ⌥-right-drag) on the photo sets the brush in use for the next stroke the way
 /// Photoshop does: across for the size, up and down for the feather (down: softer), shown on the
 /// circle where the drag started. True while it owns the pointer (nothing is painted).
-pub(super) fn brush_drag(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, right: RightPanel, map: &CanvasMap) -> bool {
+pub(super) fn brush_drag(app: &mut LightwaraqApp, ui: &mut egui::Ui, resp: &egui::Response, right: RightPanel, map: &CanvasMap) -> bool {
     let id = egui::Id::unique("brush-resize");
     if !brush_in_use(app, right) {
         ui.data_mut(|d| d.remove_temp::<(Pos2, f32, f32)>(id));
         return false;
     }
     let remove = right == RightPanel::Remove;
-    let current = |app: &LightcraftApp| {
+    let current = |app: &LightwaraqApp| {
         if remove { (app.ui.remove_size, app.ui.remove_feather) } else { (app.ui.brush_size, app.ui.brush_feather) }
     };
     let (mods, secondary) = ui.input(|i| (i.modifiers, i.pointer.secondary_down()));

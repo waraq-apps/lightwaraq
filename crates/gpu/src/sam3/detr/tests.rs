@@ -11,7 +11,7 @@ fn gpu() -> Option<(&'static Dev, &'static Kernels)> {
         // a kernel that doesn't compile is a failure, not a missing GPU
         Err(e) if e.contains("did not compile") => panic!("{e}"),
         Err(e) => {
-            lightcraft_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
+            lightwaraq_testkit::skip!(Gpu, "no GPU for the SAM 3 kernels ({e})");
             return None;
         }
     };
@@ -220,7 +220,7 @@ fn sum_relu_and_torch_layer_norm_give_what_the_definitions_give() {
 }
 
 /// The encoder's steps at its shapes:
-/// `cargo test --release -p lightcraft-gpu --features sam --lib sam3::detr::tests::timings -- --ignored --nocapture`.
+/// `cargo test --release -p lightwaraq-gpu --features sam --lib sam3::detr::tests::timings -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: needs a GPU"]
 fn timings() {

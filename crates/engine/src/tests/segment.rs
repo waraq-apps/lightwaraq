@@ -55,7 +55,7 @@ fn status_and_model_commands_without_the_model() {
         let b = &st["backend"];
         assert!(b["device"].is_null() && b["encodeMs"].is_null() && b["analyzeMs"].is_null(), "{b}");
         // the GPU switches show before the model loads (macOS: Metal, which only the environment switches govern)
-        let off = if cfg!(target_os = "macos") { lightcraft_gpu::env_off_reason().map(str::to_string) } else { lightcraft_gpu::switched_off() };
+        let off = if cfg!(target_os = "macos") { lightwaraq_gpu::env_off_reason().map(str::to_string) } else { lightwaraq_gpu::switched_off() };
         assert_eq!(b["fallback"].as_str(), off.as_deref(), "{b}");
     } else {
         assert!(st["backend"].is_null());
@@ -79,7 +79,7 @@ fn status_and_model_commands_without_the_model() {
     s.segmenter.mirrors_file = Some(dir.join("none.txt"));
     if s.segmenter.mirrors().is_empty() {
         let e = s.execute("segment.model.download", &json!({"acknowledged": true})).unwrap_err().to_string();
-        assert!(e.contains("LIGHTCRAFT_SAM3_MIRRORS"), "{e}");
+        assert!(e.contains("LIGHTWARAQ_SAM3_MIRRORS"), "{e}");
     }
     assert!(!s.segmenter.download_status().running);
 }
@@ -191,7 +191,7 @@ fn background_requests_never_wait_and_failures_come_back_as_messages() {
     // the Object mask is there, without a selection; no Describe mask was made from nothing
     let d = s.develop_of(id).unwrap();
     assert_eq!(d.masks.len(), 1);
-    assert!(matches!(&d.masks[0].components[0].shape, lightcraft_develop::MaskShape::Object { seg: None, .. }));
+    assert!(matches!(&d.masks[0].components[0].shape, lightwaraq_develop::MaskShape::Object { seg: None, .. }));
     assert!(!s.segmenter.busy() && !s.segmenter.loaded());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -213,7 +213,7 @@ fn waiting_requests_with_a_damaged_model_are_errors() {
     assert!(s.develop_of(id).unwrap().masks.is_empty());
     assert!(!s.segmenter.busy());
     // a stored segmentation needs no model at all (replayed or pasted masks)
-    let seg = serde_json::to_value(lightcraft_develop::SegMask::from_logits(4, &[5.0; 16])).unwrap();
+    let seg = serde_json::to_value(lightwaraq_develop::SegMask::from_logits(4, &[5.0; 16])).unwrap();
     s.segmenter.dir = None;
     s.execute("mask.add", &json!({"kind": "prompt", "text": "sky", "seg": seg})).unwrap();
     assert_eq!(s.develop_of(id).unwrap().masks.len(), 1);
@@ -232,14 +232,14 @@ fn object_clicks_are_capped() {
     s.segmenter.dir = Some(dir.clone());
     let id = s.active().unwrap();
     let mut d = (*s.develop_of(id).unwrap()).clone();
-    let many = vec![lightcraft_geom::Point::new(0.5, 0.5); crate::segment::MAX_CLICKS];
-    d.masks.push(lightcraft_develop::Mask {
+    let many = vec![lightwaraq_geom::Point::new(0.5, 0.5); crate::segment::MAX_CLICKS];
+    d.masks.push(lightwaraq_develop::Mask {
         id: 1,
-        components: vec![lightcraft_develop::MaskComponent {
+        components: vec![lightwaraq_develop::MaskComponent {
             name: None,
-            op: lightcraft_develop::MaskOp::Add,
+            op: lightwaraq_develop::MaskOp::Add,
             invert: false,
-            shape: lightcraft_develop::MaskShape::Object { hint: many, exclude: vec![], seg: None, detail: vec![], edge: 0.0 },
+            shape: lightwaraq_develop::MaskShape::Object { hint: many, exclude: vec![], seg: None, detail: vec![], edge: 0.0 },
         }],
         ..Default::default()
     });

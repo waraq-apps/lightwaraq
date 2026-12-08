@@ -3,8 +3,8 @@
 
 use std::ops::Deref;
 
-use lightcraft_color::spline::Lut1;
-use lightcraft_develop::ToneCurve;
+use lightwaraq_color::spline::Lut1;
+use lightwaraq_develop::ToneCurve;
 
 pub use craft_develop::curve::{PARAM_AMOUNTS, PARAM_LUT};
 
@@ -22,7 +22,7 @@ impl Deref for ParametricCurve {
 
 impl ParametricCurve {
     pub fn new(c: &ToneCurve) -> ParametricCurve {
-        ParametricCurve(craft_develop::curve::ParametricCurve::new(&crate::bridge::to_craft_tone_curve(c)))
+        ParametricCurve(craft_develop::curve::ParametricCurve::new(&crate::bridge::to_shared_tone_curve(c)))
     }
 
     /// Convert the evaluated parametric curve into a 1024-entry [`Lut1`].

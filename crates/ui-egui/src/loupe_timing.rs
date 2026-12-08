@@ -9,7 +9,7 @@
 
 use std::collections::VecDeque;
 
-use lightcraft_catalog::PhotoId;
+use lightwaraq_catalog::PhotoId;
 use serde_json::{Value, json};
 
 /// Steps kept for `ui.inspect`.

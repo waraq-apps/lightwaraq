@@ -1,4 +1,4 @@
-//! The DETR encoder of SAM 3's text detector on the GPU (`lightcraft-segment`'s `detector.rs` is the reference): six
+//! The DETR encoder of SAM 3's text detector on the GPU (`lightwaraq-segment`'s `detector.rs` is the reference): six
 //! layers over the 72 × 72 image tokens of 256, each self-attention (q and k from the normed tokens plus their sine
 //! position encoding, v from the normed tokens) → cross-attention to the prompt's 32 tokens (with the key-padding bias)
 //! → MLP 256 → 2048 → 256 with ReLU, each after a layer norm (eps 1e-5) and added to the tokens. ~4 s per prompt on
@@ -12,7 +12,7 @@
 
 use std::sync::{Mutex, OnceLock, PoisonError};
 
-use lightcraft_segment::WeightReader;
+use lightwaraq_segment::WeightReader;
 
 use super::{Dev, Graph, Precision, Recorded, TIMEOUT, buffer, pipeline, u32_of, upload};
 

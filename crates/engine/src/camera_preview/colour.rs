@@ -2,7 +2,7 @@ use super::look_fit::{fit_dng_tone, fit_preview, look_proxies};
 use super::mono::{fit_dark_tone, monochrome_look};
 use super::proxy::LensGeometry;
 use super::{CameraLook, CameraTone, CameraTransform, ColorData, D50, D65, Mat3, ProfileLook, REC2020, RawFormat, RawImage, ToneCurve, Xy, bradford};
-use lightcraft_raw::profile::ToneCurveEval;
+use lightwaraq_raw::profile::ToneCurveEval;
 
 /// Long edge of the sensor/JPEG proxy a single photo's look is fitted on (the acceptance gates
 /// below were set at this size).
@@ -36,7 +36,7 @@ pub(crate) fn file_local_look(format: RawFormat) -> bool {
 
 /// The colour a raw starts from, first available first: the file's own colour matrices (DNG); a look fitted to the
 /// file's JPEG ([`fit_preview`]: with the camera profile for its model when there is one, else with colour fitted to
-/// this photo alone); the model's colour matrices from measured spectral sensitivities (`lightcraft_raw::spectral`);
+/// this photo alone); the model's colour matrices from measured spectral sensitivities (`lightwaraq_raw::spectral`);
 /// the neutral fallback. The spectral matrices only stand in for the neutral fallback, so a photo whose JPEG fit is
 /// accepted renders as without them; when used they are written into `raw.color`. A photo whose JPEG is black and
 /// white (a monochrome picture style) has no colour to fit, but still gives its tone curve: with the camera profile's
@@ -50,7 +50,7 @@ pub(crate) fn starting_colour(
     raw: &mut RawImage,
     bytes: &[u8],
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> (Xy, CameraTransform, Option<CameraLook>) {
     let (xy, t, look) = starting_colour_with(
         raw,
@@ -72,7 +72,7 @@ pub(crate) fn starting_colour(
 }
 
 /// Whether the profile's tone curve is absent or the identity (within 0.005 over the range).
-fn identity_tone_curve(curve: Option<&lightcraft_raw::profile::ToneCurve>) -> bool {
+fn identity_tone_curve(curve: Option<&lightwaraq_raw::profile::ToneCurve>) -> bool {
     curve.is_none_or(|c| {
         (0..=32).all(|i| {
             let x = i as f32 / 32.0;
@@ -100,8 +100,8 @@ pub(super) fn starting_colour_with(
     dark: impl FnOnce(&RawImage, &CameraTransform) -> Option<CameraLook>,
 ) -> (Xy, CameraTransform, Option<CameraLook>) {
     let start = |raw: &RawImage| {
-        let xy = lightcraft_raw::color::as_shot_white_xy(raw);
-        (xy, lightcraft_raw::color::camera_transform(raw, xy))
+        let xy = lightwaraq_raw::color::as_shot_white_xy(raw);
+        (xy, lightwaraq_raw::color::camera_transform(raw, xy))
     };
     let (xy, t) = start(raw);
     if !t.matrix_is_fallback {
@@ -111,10 +111,10 @@ pub(super) fn starting_colour_with(
     if let Some(look) = look {
         return (xy, t, Some(look));
     }
-    let (xy, t) = match raw.metadata.model.as_deref().and_then(|model| lightcraft_raw::spectral::find(raw.metadata.make.as_deref(), model)) {
+    let (xy, t) = match raw.metadata.model.as_deref().and_then(|model| lightwaraq_raw::spectral::find(raw.metadata.make.as_deref(), model)) {
         Some(camera) => {
             camera.fill(&mut raw.color);
-            if lightcraft_pipeline::profiling() {
+            if lightwaraq_pipeline::profiling() {
                 eprintln!("[profile] {:?} camera colour from spectral sensitivities: {} {}", raw.format, camera.make, camera.model);
             }
             start(raw)
@@ -127,18 +127,18 @@ pub(super) fn starting_colour_with(
 }
 
 /// Additional profile resolution for this proposal's pooled/DNG routes; CR3 keeps Main's route.
-pub(crate) fn correspondence_correction(raw: &RawImage, bytes: &[u8]) -> Option<lightcraft_develop::EmbeddedLens> {
+pub(crate) fn correspondence_correction(raw: &RawImage, bytes: &[u8]) -> Option<lightwaraq_develop::EmbeddedLens> {
     if raw.format == RawFormat::Cr3 {
         return None;
     }
-    crate::lens_profiles::for_raw(&raw.info(), || lightcraft_meta::extract(bytes))
+    crate::lens_profiles::for_raw(&raw.info(), || lightwaraq_meta::extract(bytes))
 }
 
 /// The colour a raw starts from ([`starting_colour`]) as DNG colour tags, for a DNG of the raw's camera RGB (Photo
 /// Merge, issue #965): without them a merge of CR2s, whose colour comes from a look fitted to their JPEG, rendered
 /// green and dark. `None` when the file has colour matrices of its own (a DNG keeps them).
 pub(crate) fn starting_colour_tags(raw: &mut RawImage, bytes: &[u8]) -> Option<ColorData> {
-    if lightcraft_raw::color::has_matrix(&raw.color) {
+    if lightwaraq_raw::color::has_matrix(&raw.color) {
         return None;
     }
     let correction = correspondence_correction(raw, bytes);
@@ -150,15 +150,15 @@ pub(crate) fn starting_colour_tags(raw: &mut RawImage, bytes: &[u8]) -> Option<C
 pub(super) fn starting_colour_tags_with_correction(
     raw: &mut RawImage,
     bytes: &[u8],
-    correction: Option<&lightcraft_develop::EmbeddedLens>,
+    correction: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<ColorData> {
-    let correction = correction.filter(|_| raw.format != RawFormat::Cr3).map(|correction| lightcraft_develop::EmbeddedLens {
+    let correction = correction.filter(|_| raw.format != RawFormat::Cr3).map(|correction| lightwaraq_develop::EmbeddedLens {
         vignette: crate::files::embedded_lens(&raw.info()).and_then(|lens| lens.vignette),
         ..*correction
     });
     // the white the source shows, decided before `starting_colour` may fill in measured matrices
     let scale = crate::files::WbScaleOf::new(raw.format, &raw.color, raw.wb_multipliers, &raw.metadata);
-    let white = scale.dng_white(&raw.color, lightcraft_raw::color::as_shot_white_xy(raw));
+    let white = scale.dng_white(&raw.color, lightwaraq_raw::color::as_shot_white_xy(raw));
     // Resolve the file warp before removing lens opcodes, just as opening the RAW does.
     // The fit needs uncorrected sensor samples; the caller still owns the original opcodes.
     let lens = super::lens_geometry(&raw.opcodes.list3);
@@ -174,7 +174,7 @@ pub(super) fn starting_colour_tags_with_correction(
 /// converters refused it). The lens corrections stay in the DNG; only the fit sees the raw without them, as when
 /// the photo opens.
 pub(crate) fn with_starting_colour(raw: &mut RawImage, bytes: &[u8]) {
-    if lightcraft_raw::color::has_matrix(&raw.color) {
+    if lightwaraq_raw::color::has_matrix(&raw.color) {
         return;
     }
     let tags = starting_colour_tags(raw, bytes);
@@ -209,7 +209,7 @@ pub(crate) fn dng_colour(tags: &ColorData, declared: &crate::files::DngWhite, t:
     let wb = t.wb.map(f64::from);
     let neutral = wb.map(|w| wb.iter().cloned().fold(f64::MAX, f64::min) / w);
     let (illuminant, color_matrix) = match declared {
-        crate::files::DngWhite::Matrices(c) if lightcraft_raw::color::has_matrix(c) => (c.illuminant, c.color_matrix),
+        crate::files::DngWhite::Matrices(c) if lightwaraq_raw::color::has_matrix(c) => (c.illuminant, c.color_matrix),
         crate::files::DngWhite::Matrices(_) => ([21, 0], [Some(declaring(t.white_xy, neutral)?), None]),
         crate::files::DngWhite::At(xy) => ([21, 0], [Some(declaring(*xy, neutral)?), None]),
     };
@@ -239,7 +239,7 @@ pub(crate) fn dng_colour(tags: &ColorData, declared: &crate::files::DngWhite, t:
 /// An XYZ → camera colour matrix under which camera `neutral` is white `xy`: the generic camera model, scaled per
 /// channel. `None` when the model gives no positive neutral there.
 fn declaring(xy: Xy, neutral: [f64; 3]) -> Option<Mat3> {
-    let g = lightcraft_raw::color::xyz_to_camera(&ColorData::default(), xy);
+    let g = lightwaraq_raw::color::xyz_to_camera(&ColorData::default(), xy);
     let n = g.apply(xy.to_xyz());
     if !n.iter().all(|v| v.is_finite() && *v > 1e-9) {
         return None;

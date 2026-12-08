@@ -1,12 +1,12 @@
 //! XMP packets (ISO 16684-1 / Adobe XMP Specification Part 1–2): read and write via `craft-metadata`.
 
 use crate::Metadata;
-use crate::convert::{to_craft, xmp_from_craft};
+use crate::convert::{to_shared, xmp_from_shared};
 pub use craft_metadata::{CRS_NS, XmpError, XmpNamespace, XmpValue, XmpWrite, parse_xmp_with, write_xmp_with};
 use std::collections::BTreeMap;
 
 /// LightWaraq's XMP namespace URI (prefix `lc`).
-pub const LC_NS: &str = "http://ns.lightcraft.app/lc/1.0/";
+pub const LC_NS: &str = "http://ns.lightwaraq.app/lc/1.0/";
 
 const LC_NAMESPACES: &[XmpNamespace<'static>] = &[XmpNamespace { prefix: "lc", uri: LC_NS }];
 
@@ -41,7 +41,7 @@ fn applied_to(regions: &XmpValue) -> Option<(f64, f64)> {
 }
 
 pub fn parse_xmp(s: &str) -> Result<XmpData, XmpError> {
-    parse_xmp_with(s, LC_NAMESPACES).map(xmp_from_craft)
+    parse_xmp_with(s, LC_NAMESPACES).map(xmp_from_shared)
 }
 
 pub fn write_xmp(meta: &Metadata, lc_settings: Option<&str>) -> String {
@@ -50,5 +50,5 @@ pub fn write_xmp(meta: &Metadata, lc_settings: Option<&str>) -> String {
 }
 
 pub fn write_xmp_lc(meta: &Metadata, lc: &[(&str, &str)]) -> String {
-    write_xmp_with(&to_craft(meta), &XmpWrite { toolkit: "LightWaraq", namespace: Some(XmpNamespace { prefix: "lc", uri: LC_NS }), properties: lc })
+    write_xmp_with(&to_shared(meta), &XmpWrite { toolkit: "LightWaraq", namespace: Some(XmpNamespace { prefix: "lc", uri: LC_NS }), properties: lc })
 }

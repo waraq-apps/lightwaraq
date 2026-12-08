@@ -23,7 +23,7 @@
 //! - Given two folders, when both get a colour label at once (`folder.label {paths}`), then both
 //!   show it, and one undo takes both off.
 
-use lightcraft_catalog::{AlbumId, Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::{AlbumId, Op, Photo, PhotoId, Source};
 use serde_json::json;
 
 use crate::Session;

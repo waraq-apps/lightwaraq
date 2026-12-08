@@ -1,23 +1,23 @@
-//! Lens profile corrections from a lens database ([`lightcraft_lensdb`]).
+//! Lens profile corrections from a lens database ([`lightwaraq_lensdb`]).
 //!
 //! When a raw carries no lens correction of its own (DNG opcodes, or a camera correction a raw reader converts,
 //! [`crate::files::embedded_lens`]), the lens named in its EXIF is looked up in a lensfun-format database. The
 //! database is lensfun's `data/db` (CC BY-SA 3.0): never bundled with the app, it is downloaded at run time into the
 //! app's data folder ([`crate::lensfun_download`], which the desktop app offers on its first launch and Settings can start), or it is the
-//! directory in `LIGHTCRAFT_LENSFUN_DIR` (which wins). The profile is converted to the same
-//! [`lightcraft_develop::EmbeddedLens`] form (marked [`LensSource::Database`]), so "Enable Profile Corrections", its
+//! directory in `LIGHTWARAQ_LENSFUN_DIR` (which wins). The profile is converted to the same
+//! [`lightwaraq_develop::EmbeddedLens`] form (marked [`LensSource::Database`]), so "Enable Profile Corrections", its
 //! amount sliders, the GPU path and DNG export treat both alike. Without a database nothing changes.
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
 
-use lightcraft_develop::{EmbeddedLens, LensSource};
-use lightcraft_lensdb::{LensDb, Shot};
+use lightwaraq_develop::{EmbeddedLens, LensSource};
+use lightwaraq_lensdb::{LensDb, Shot};
 
 /// The environment variable naming the lens database directory.
-pub const ENV: &str = "LIGHTCRAFT_LENSFUN_DIR";
+pub const ENV: &str = "LIGHTWARAQ_LENSFUN_DIR";
 
-/// The database folder a host set up ([`use_dir`]), read when `LIGHTCRAFT_LENSFUN_DIR` is not set.
+/// The database folder a host set up ([`use_dir`]), read when `LIGHTWARAQ_LENSFUN_DIR` is not set.
 static HOST_DIR: RwLock<Option<PathBuf>> = RwLock::new(None);
 /// The loaded database and the folder it was read from (`None` inside: nothing usable there).
 static LOADED: RwLock<Option<(PathBuf, Option<Arc<LensDb>>)>> = RwLock::new(None);
@@ -27,7 +27,7 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 static REPLACED: AtomicU64 = AtomicU64::new(0);
 
 /// Use `dir` (the app's downloaded lensfun data, [`crate::lensfun_download::default_dir`]) when
-/// `LIGHTCRAFT_LENSFUN_DIR` is not set. Hosts with a file system call it; tests and sessions that don't stay
+/// `LIGHTWARAQ_LENSFUN_DIR` is not set. Hosts with a file system call it; tests and sessions that don't stay
 /// without a database.
 pub fn use_dir(dir: Option<PathBuf>) {
     *HOST_DIR.write().unwrap_or_else(PoisonError::into_inner) = dir;
@@ -47,7 +47,7 @@ pub fn replacements() -> u64 {
     REPLACED.load(Ordering::Relaxed)
 }
 
-/// The folder the host selected ([`use_dir`]), whatever `LIGHTCRAFT_LENSFUN_DIR` says.
+/// The folder the host selected ([`use_dir`]), whatever `LIGHTWARAQ_LENSFUN_DIR` says.
 pub fn host_dir() -> Option<PathBuf> {
     HOST_DIR.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
@@ -65,7 +65,7 @@ pub fn generation() -> u64 {
     GENERATION.load(Ordering::Relaxed)
 }
 
-/// The folder the database is read from: `LIGHTCRAFT_LENSFUN_DIR`, else the host's ([`use_dir`]).
+/// The folder the database is read from: `LIGHTWARAQ_LENSFUN_DIR`, else the host's ([`use_dir`]).
 pub fn dir() -> Option<PathBuf> {
     source().map(|(d, _)| d)
 }
@@ -134,7 +134,7 @@ fn load(dir: &Path, downloaded: bool) -> Option<Arc<LensDb>> {
 }
 
 /// The log line for a database read from `dir`: where it is and how many lenses and cameras it has, so a user
-/// setting up `LIGHTCRAFT_LENSFUN_DIR` can see whether it was found; a folder without lenses is a warning.
+/// setting up `LIGHTWARAQ_LENSFUN_DIR` can see whether it was found; a folder without lenses is a warning.
 fn summary(dir: &Path, whose: &str, db: &LensDb) -> (log::Level, String) {
     let (lenses, cameras) = (db.lenses.len(), db.cameras.len());
     if lenses == 0 {
@@ -174,9 +174,9 @@ pub(crate) fn cache_key() -> u64 {
 }
 
 fn cache_key_for(db: Option<&LensDb>) -> u64 {
-    use lightcraft_lensdb::{Distortion, Tca};
+    use lightwaraq_lensdb::{Distortion, Tca};
     let Some(db) = db else { return 0 };
-    let mut h = lightcraft_preview::Hasher128::new();
+    let mut h = lightwaraq_preview::Hasher128::new();
     h.str("lens-db-v2").u64(db.cameras.len() as u64);
     for c in &db.cameras {
         h.str(&c.maker).str(&c.model).str(&c.mount).u64(c.crop_factor.map(f64::to_bits).unwrap_or(0));
@@ -232,7 +232,7 @@ fn cache_key_for(db: Option<&LensDb>) -> u64 {
 /// The database profile for a photo with metadata `m`, for its `w × h` (unoriented, default-cropped) image,
 /// re-expressed after `orientation`. Without a lens name/specification, a unique fixed-mount profile may identify it.
 /// `None` without a database, focal length or unambiguous matching profile.
-pub fn lookup(db: &LensDb, m: &lightcraft_meta::Metadata, w: f64, h: f64, orientation: lightcraft_geom::Orientation) -> Option<EmbeddedLens> {
+pub fn lookup(db: &LensDb, m: &lightwaraq_meta::Metadata, w: f64, h: f64, orientation: lightwaraq_geom::Orientation) -> Option<EmbeddedLens> {
     let focal = m.focal_length.filter(|f| f.is_finite() && *f > 0.0)?;
     let camera = db.find_camera(m.make.as_deref().unwrap_or_default(), m.model.as_deref().unwrap_or_default());
     let lens = match m.lens_model.as_deref() {
@@ -241,7 +241,7 @@ pub fn lookup(db: &LensDb, m: &lightcraft_meta::Metadata, w: f64, h: f64, orient
         // (a user's alias), since the specification fits other makers' lenses too
         None => match m.lens_spec {
             Some(spec) => {
-                let name = lightcraft_lensdb::spec_name(spec);
+                let name = lightwaraq_lensdb::spec_name(spec);
                 db.find_lens_named(m.lens_make.as_deref(), &name, camera)?
             }
             None => {
@@ -264,7 +264,7 @@ pub fn lookup(db: &LensDb, m: &lightcraft_meta::Metadata, w: f64, h: f64, orient
     let crop = frame_crop_factor(camera.and_then(|c| c.crop_factor), focal, m.focal_length_35mm);
     let shot = Shot { focal, aperture: m.f_number, distance: None, crop_factor: crop, width: w, height: h };
     let corr = lens.correction(&shot)?;
-    Some(EmbeddedLens { source: LensSource::Database, ..lightcraft_pipeline::optics::reorient_lens(&corr, orientation, w, h) })
+    Some(EmbeddedLens { source: LensSource::Database, ..lightwaraq_pipeline::optics::reorient_lens(&corr, orientation, w, h) })
 }
 
 /// The crop factor of the recorded frame, which scales the profile's radii: the body's (`camera`), else what the
@@ -281,7 +281,7 @@ fn frame_crop_factor(camera: Option<f64>, focal: f64, focal_35mm: Option<f64>) -
 }
 
 /// [`crate::files::embedded_lens`], else the database profile ([`lookup`]) for a raw with metadata `meta`.
-pub fn for_raw(raw: &lightcraft_raw::RawInfo, meta: impl FnOnce() -> lightcraft_meta::Metadata) -> Option<EmbeddedLens> {
+pub fn for_raw(raw: &lightwaraq_raw::RawInfo, meta: impl FnOnce() -> lightwaraq_meta::Metadata) -> Option<EmbeddedLens> {
     crate::files::embedded_lens(raw).or_else(|| {
         let db = database()?;
         let (w, h) = raw.developed_size();
@@ -292,7 +292,7 @@ pub fn for_raw(raw: &lightcraft_raw::RawInfo, meta: impl FnOnce() -> lightcraft_
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_geom::Orientation;
+    use lightwaraq_geom::Orientation;
 
     const DB: &str = r#"<lensdatabase>
       <camera><maker>Testcam</maker><model>TC-1</model><mount>T</mount><cropfactor>1.5</cropfactor></camera>
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn public_cache_key_hashes_the_configured_database() {
-        const CHILD: &str = "LIGHTCRAFT_TEST_LENS_CACHE_KEY_CHILD";
+        const CHILD: &str = "LIGHTWARAQ_TEST_LENS_CACHE_KEY_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("lc-lens-key-wiring-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
@@ -314,8 +314,8 @@ mod tests {
                 .args(["--exact", "lens_profiles::tests::public_cache_key_hashes_the_configured_database", "--nocapture"])
                 .env(CHILD, "1")
                 .env(ENV, &dir)
-                .env("LIGHTCRAFT_CAMERA_PROFILES", &dir)
-                .env("LIGHTCRAFT_CONFIG_DIR", &dir)
+                .env("LIGHTWARAQ_CAMERA_PROFILES", &dir)
+                .env("LIGHTWARAQ_CONFIG_DIR", &dir)
                 .output()
                 .unwrap();
             std::fs::remove_dir_all(&dir).unwrap();
@@ -382,8 +382,8 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    fn meta() -> lightcraft_meta::Metadata {
-        lightcraft_meta::Metadata {
+    fn meta() -> lightwaraq_meta::Metadata {
+        lightwaraq_meta::Metadata {
             make: Some("Testcam".into()),
             model: Some("TC-1".into()),
             lens_model: Some("18-55mm F3.5-5.6".into()),
@@ -410,8 +410,8 @@ mod tests {
         let mut db = LensDb::parse(DB).unwrap();
         db.cameras[0].mount = "compact-tc1".into();
         db.lenses[0].mounts = vec!["compact-tc1".into()];
-        let unnamed = lightcraft_meta::Metadata { lens_model: None, lens_spec: None, ..meta() };
-        let at = |db: &LensDb, m: &lightcraft_meta::Metadata| lookup(db, m, 6000.0, 4000.0, Orientation::Normal);
+        let unnamed = lightwaraq_meta::Metadata { lens_model: None, lens_spec: None, ..meta() };
+        let at = |db: &LensDb, m: &lightwaraq_meta::Metadata| lookup(db, m, 6000.0, 4000.0, Orientation::Normal);
         let expected = at(&db, &meta()).unwrap();
         assert_eq!(at(&db, &unnamed), Some(expected));
         let mut changed = db.clone();
@@ -434,9 +434,9 @@ mod tests {
         changed = db.clone();
         changed.cameras.clear();
         assert!(at(&changed, &unnamed).is_none(), "no camera means no fixed mount");
-        let specified = lightcraft_meta::Metadata { lens_spec: Some([18.0, 55.0, 3.5, 5.6]), ..unnamed };
+        let specified = lightwaraq_meta::Metadata { lens_spec: Some([18.0, 55.0, 3.5, 5.6]), ..unnamed };
         assert!(at(&db, &specified).is_none(), "unmatched specification does not fall back to a fixed mount");
-        let wrongly_named = lightcraft_meta::Metadata { lens_model: Some("Unknown 1000mm".into()), ..meta() };
+        let wrongly_named = lightwaraq_meta::Metadata { lens_model: Some("Unknown 1000mm".into()), ..meta() };
         assert!(at(&db, &wrongly_named).is_none(), "unmatched lens name does not fall back");
     }
 
@@ -449,11 +449,11 @@ mod tests {
         assert_eq!(profile_name(&db, "Testcam TC-1", "18-55mm F3.5-5.6").as_deref(), Some("Testcam 18-55mm f/3.5-5.6"));
         assert_eq!(profile_name(&db, "Testcam TC-1", "70-200mm F4"), None);
         let rotated = lookup(&db, &meta(), 6000.0, 4000.0, Orientation::Rotate90).unwrap();
-        assert_eq!(rotated.warp.unwrap().center, lightcraft_geom::Point::new(0.5, 0.5));
+        assert_eq!(rotated.warp.unwrap().center, lightwaraq_geom::Point::new(0.5, 0.5));
         // no lens name, no focal length, an unknown lens: nothing
-        assert!(lookup(&db, &lightcraft_meta::Metadata { lens_model: None, ..meta() }, 6000.0, 4000.0, Orientation::Normal).is_none());
-        assert!(lookup(&db, &lightcraft_meta::Metadata { focal_length: None, ..meta() }, 6000.0, 4000.0, Orientation::Normal).is_none());
-        let other = lightcraft_meta::Metadata { lens_model: Some("70-200mm F4".into()), ..meta() };
+        assert!(lookup(&db, &lightwaraq_meta::Metadata { lens_model: None, ..meta() }, 6000.0, 4000.0, Orientation::Normal).is_none());
+        assert!(lookup(&db, &lightwaraq_meta::Metadata { focal_length: None, ..meta() }, 6000.0, 4000.0, Orientation::Normal).is_none());
+        let other = lightwaraq_meta::Metadata { lens_model: Some("70-200mm F4".into()), ..meta() };
         assert!(lookup(&db, &other, 6000.0, 4000.0, Orientation::Normal).is_none());
     }
 
@@ -462,7 +462,7 @@ mod tests {
     /// the focal range and aperture.
     #[test]
     fn lens_specification_needs_a_profile_named_by_it() {
-        let nikon = lightcraft_meta::Metadata { lens_model: None, lens_spec: Some([18.0, 55.0, 3.5, 5.6]), ..meta() };
+        let nikon = lightwaraq_meta::Metadata { lens_model: None, lens_spec: Some([18.0, 55.0, 3.5, 5.6]), ..meta() };
         let at = |db: &LensDb| lookup(db, &nikon, 6000.0, 4000.0, Orientation::Normal);
         // "Testcam 18-55mm f/3.5-5.6" fits the specification, but so would any maker's 18-55 f/3.5-5.6: refused
         assert!(at(&LensDb::parse(DB).unwrap()).is_none());
@@ -474,7 +474,7 @@ mod tests {
         assert!(lens.warp.is_some() && lens.vignette.is_some());
         assert_eq!(Some(lens), lookup(&aliased, &meta(), 6000.0, 4000.0, Orientation::Normal), "same profile as by its name");
         // a lens model, when the file has one, still decides
-        let named_other = lightcraft_meta::Metadata { lens_model: Some("70-200mm F4".into()), ..nikon.clone() };
+        let named_other = lightwaraq_meta::Metadata { lens_model: Some("70-200mm F4".into()), ..nikon.clone() };
         assert!(lookup(&aliased, &named_other, 6000.0, 4000.0, Orientation::Normal).is_none());
     }
 
@@ -494,7 +494,7 @@ mod tests {
               </lens></lensdatabase>"#,
         )
         .unwrap();
-        let m = |f35: Option<f64>| lightcraft_meta::Metadata {
+        let m = |f35: Option<f64>| lightwaraq_meta::Metadata {
             make: Some("SONY".into()),
             model: Some("ILCE-1M2".into()),
             lens_model: Some("24-70mm F2.8 DG DN | Art 019".into()),
@@ -532,7 +532,7 @@ mod tests {
             let xml = DB.replacen("<cropfactor>1.5</cropfactor>", crop, 1).replace("-0.03", "-0.003").replace("-0.4", "-0.04");
             let db = LensDb::parse(&xml).unwrap();
             // A below-1 crop exposes the old synthetic 1.0 body: the 10% crop-mode policy would keep it.
-            let m = lightcraft_meta::Metadata { focal_length_35mm: Some(17.1), ..meta() };
+            let m = lightwaraq_meta::Metadata { focal_length_35mm: Some(17.1), ..meta() };
             let expected = db.lenses[0]
                 .correction(&Shot { focal: 18.0, aperture: Some(3.5), distance: None, crop_factor: Some(17.1 / 18.0), width: 6000.0, height: 4000.0 })
                 .map(|lens| EmbeddedLens { source: LensSource::Database, ..lens })
@@ -561,13 +561,13 @@ mod tests {
         let out = std::process::Command::new(exe)
             .args(["--exact", "lens_profiles::tests::lens_database_summary_child", "--ignored", "--test-threads=1", "--nocapture"])
             .env(ENV, &dir)
-            .env("LIGHTCRAFT_LOG", "trace")
+            .env("LIGHTWARAQ_LOG", "trace")
             .output()
             .unwrap();
         let stderr = String::from_utf8_lossy(&out.stderr).to_lowercase();
         let _ = std::fs::remove_dir_all(&dir);
         assert!(out.status.success(), "the child process failed: {stderr}");
-        let logged: Vec<&str> = stderr.lines().filter(|l| l.starts_with("lightcraft: ")).collect();
+        let logged: Vec<&str> = stderr.lines().filter(|l| l.starts_with("lightwaraq: ")).collect();
         assert!(!logged.is_empty(), "the database was read without a word in the log: {stderr}");
         let summary = logged.iter().find(|l| l.contains("lens database:")).expect("the lens database summary line was not logged");
         let mut counts = summary.split_whitespace().filter_map(|t| t.trim_end_matches(',').parse::<usize>().ok());
@@ -580,7 +580,7 @@ mod tests {
     #[test]
     #[ignore = "helper process for lens_database_summary_reports_files_and_profiles"]
     fn lens_database_summary_child() {
-        crate::logging::install("lightcraft");
+        crate::logging::install("lightwaraq");
         let _ = database();
     }
 
@@ -611,12 +611,12 @@ mod tests {
         };
         // horizontal scene lines every 50 px (2 px wide, dark on light)
         let line = |v: f64| if v.rem_euclid(50.0) < 2.0 { 0.02f32 } else { 0.8 };
-        let src = lightcraft_raster::Rgb32f::from_fn(w, h, |x, y| {
+        let src = lightwaraq_raster::Rgb32f::from_fn(w, h, |x, y| {
             let (_, sy) = undistort(x as f64 + 0.5, y as f64 + 0.5);
             [line(sy); 3]
         });
         // the dark row nearest y = 51 in each column, sub-pixel (centroid of darkness), as rendered
-        let line_rows = |img: &lightcraft_raster::Rgba8| -> Vec<f64> {
+        let line_rows = |img: &lightwaraq_raster::Rgba8| -> Vec<f64> {
             (20..w - 20)
                 .step_by(10)
                 .map(|x| {
@@ -633,12 +633,12 @@ mod tests {
                 .collect()
         };
         let spread = |rows: &[f64]| rows.iter().cloned().fold(f64::MIN, f64::max) - rows.iter().cloned().fold(f64::MAX, f64::min);
-        let req = lightcraft_pipeline::RenderRequest::fit(w, h);
-        let mut s = lightcraft_develop::DevelopSettings::default();
-        let info = lightcraft_pipeline::SourceInfo { lens: Some(lens), ..Default::default() };
-        let before = spread(&line_rows(&lightcraft_pipeline::render(&src, &info, &s, &req).image));
+        let req = lightwaraq_pipeline::RenderRequest::fit(w, h);
+        let mut s = lightwaraq_develop::DevelopSettings::default();
+        let info = lightwaraq_pipeline::SourceInfo { lens: Some(lens), ..Default::default() };
+        let before = spread(&line_rows(&lightwaraq_pipeline::render(&src, &info, &s, &req).image));
         s.optics.lens_profile = true;
-        let after = spread(&line_rows(&lightcraft_pipeline::render(&src, &info, &s, &req).image));
+        let after = spread(&line_rows(&lightwaraq_pipeline::render(&src, &info, &s, &req).image));
         assert!(before > 2.0, "the recorded line is curved: {before} px");
         // 8-bit output and a 2 px line: the centroid measurement itself is good to about a pixel
         assert!(after < 1.0 && after < before / 8.0, "corrected line bent by {after} px (uncorrected {before})");

@@ -5,13 +5,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use lightcraft_catalog::{ColorLabel, Flag, Op, Photo, PhotoId, Source};
-use lightcraft_engine::Session;
+use lightwaraq_catalog::{ColorLabel, Flag, Op, Photo, PhotoId, Source};
+use lightwaraq_engine::Session;
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::{GridBadges, ViewMode};
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(30);
 const SETTLE: Duration = Duration::from_secs(60);
@@ -29,7 +29,7 @@ fn library() -> Session {
         let name = format!("IMG_{i:03}.jpg");
         let mut p = Photo::new(
             PhotoId(i),
-            Source::File { path: format!("/lightcraft-badges-test/{name}") },
+            Source::File { path: format!("/lightwaraq-badges-test/{name}") },
             &name,
             "JPEG",
             6000,
@@ -58,7 +58,7 @@ fn library() -> Session {
 
 /// The grid with `badges`, the plain photo selected and the pointer away from every tile.
 fn grid(badges: GridBadges) -> Headless {
-    let app = LightcraftApp::new(library(), Services { png: None, ..Default::default() });
+    let app = LightwaraqApp::new(library(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.view = ViewMode::PhotoGrid;
     h.app.ui.settings.grid_badges = badges;

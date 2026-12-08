@@ -1,7 +1,7 @@
 //! Lens Blur: a shallow depth of field added after the fact.
 //!
 //! Without a depth map, the scene has two depths: what is in focus (the photo's subject, or the
-//! selection of the mask [`LensBlur::focus_mask`](lightcraft_develop::LensBlur) names) and
+//! selection of the mask [`LensBlur::focus_mask`](lightwaraq_develop::LensBlur) names) and
 //! everything else. A pixel's circle of confusion is `R · (1 − focus)`, `R` set by Blur Amount
 //! relative to the long edge, so previews and exports match.
 //!
@@ -27,8 +27,8 @@
 //! It runs on the scene-linear image (white-balanced and denoised, before exposure: a blur is
 //! linear, so exposure commutes with it), on the CPU, for both renderers.
 
-use lightcraft_develop::{BrushStroke, DevelopSettings, Mask, MaskShape};
-use lightcraft_raster::{Plane, Rgb32f};
+use lightwaraq_develop::{BrushStroke, DevelopSettings, Mask, MaskShape};
+use lightwaraq_raster::{Plane, Rgb32f};
 
 use crate::geometry::Frame;
 use crate::masks::{self, Mattes};
@@ -42,7 +42,7 @@ pub const MAX_TRANSITION: f64 = 0.15;
 /// The blur right at the focus's edge, as a share of the full blur (with a transition): the
 /// background around a subject is a little soft at once, not cut out sharp.
 const EDGE_BLUR: f32 = 0.1;
-/// The feather (0..100) of a fixed focus shape's edge ([`lightcraft_develop::FocusShape`]).
+/// The feather (0..100) of a fixed focus shape's edge ([`lightwaraq_develop::FocusShape`]).
 const SHAPE_FEATHER: f64 = 40.0;
 /// Most cells along the long edge of the grid the distance to the focus is measured on.
 const DISTANCE_CELLS: usize = 384;
@@ -250,7 +250,7 @@ impl SubjectEstimate {
         let to_proxy = self.frame.norm_to_out(pw, ph);
         let at = |x: usize, y: usize| self.plane.data.get(y.min(ph - 1) * pw + x.min(pw - 1)).copied().unwrap_or(0.0);
         for (i, v) in out.data.iter_mut().enumerate() {
-            let n = to_norm.apply(lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5));
+            let n = to_norm.apply(lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5));
             let p = to_proxy.apply(n);
             let (fx, fy) = ((p.x - 0.5).clamp(0.0, (pw - 1) as f64), (p.y - 0.5).clamp(0.0, (ph - 1) as f64));
             if !(fx.is_finite() && fy.is_finite()) {
@@ -292,7 +292,7 @@ pub fn subject_estimate(src: &Rgb32f, s: &DevelopSettings, mattes: Option<&Matte
 /// Where the photo's subject most likely is, for a photo whose camera recorded no focus point: the
 /// peak of the subject estimate (person mattes, else the saliency heuristic) over the whole,
 /// uncropped photo, in normalized mask coordinates. `None` for an empty source.
-pub fn subject_point(src: &Rgb32f, s: &DevelopSettings, mattes: Option<&Mattes>) -> Option<lightcraft_geom::Point> {
+pub fn subject_point(src: &Rgb32f, s: &DevelopSettings, mattes: Option<&Mattes>) -> Option<lightwaraq_geom::Point> {
     if src.width == 0 || src.height == 0 || src.data.len() != src.width.saturating_mul(src.height) {
         return None;
     }
@@ -305,8 +305,8 @@ pub fn subject_point(src: &Rgb32f, s: &DevelopSettings, mattes: Option<&Mattes>)
     let log_l = img.map(crate::local::log_lum);
     let a = masks::shape_alpha(&MaskShape::Subject, &frame, w, h, &img, &log_l, 0.0, mattes);
     let (i, _) = a.data.iter().enumerate().filter(|(_, v)| v.is_finite()).max_by(|x, y| x.1.total_cmp(y.1))?;
-    let n = frame.out_to_norm(w, h).apply(lightcraft_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5));
-    (n.x.is_finite() && n.y.is_finite()).then(|| lightcraft_geom::Point::new(n.x.clamp(0.0, 1.0), n.y.clamp(0.0, 1.0)))
+    let n = frame.out_to_norm(w, h).apply(lightwaraq_geom::Point::new((i % w) as f64 + 0.5, (i / w) as f64 + 0.5));
+    (n.x.is_finite() && n.y.is_finite()).then(|| lightwaraq_geom::Point::new(n.x.clamp(0.0, 1.0), n.y.clamp(0.0, 1.0)))
 }
 
 /// Blur what is out of focus in `img` (scene-linear, before exposure, at output resolution;
@@ -488,7 +488,7 @@ fn transition_ramp(focus: &Plane, d: f32, px_per_long: f64, origin: (usize, usiz
 fn blur(img: &mut Rgb32f, coc: &[f32], r: f32, boost: f32, origin: (usize, usize)) {
     let w = img.width;
     // highlights brightened before they are spread (the bokeh), the rest as it is
-    let gain = |c: [f32; 3]| 1.0 + BOOST_GAIN * boost * smooth(0.5, 1.0, lightcraft_color::luminance_2020(c));
+    let gain = |c: [f32; 3]| 1.0 + BOOST_GAIN * boost * smooth(0.5, 1.0, lightwaraq_color::luminance_2020(c));
     let levels: Vec<Level> = (1..=LEVELS).map(|k| crate::timed("lens blur level", || level(img, coc, k, r, &gain, origin))).collect();
     // each pixel between the two levels around its circle of confusion (level 0: the image)
     let src = img.clone();
@@ -644,8 +644,8 @@ fn disc(cells: &[[f32; 4]], lw: usize, lh: usize, rho: f32) -> Rgb32f {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_develop::{MaskComponent, MaskOp};
-    use lightcraft_geom::Point;
+    use lightwaraq_develop::{MaskComponent, MaskOp};
+    use lightwaraq_geom::Point;
 
     /// Settings with the lens blur switched on at `amount`.
     fn on(amount: f64) -> DevelopSettings {
@@ -866,7 +866,7 @@ mod tests {
     /// middle: a wide one reaches farther sideways than up, a tall one the other way round.
     #[test]
     fn fixed_focus_shapes() {
-        use lightcraft_develop::FocusShape;
+        use lightwaraq_develop::FocusShape;
         let (w, h) = (300, 300);
         let s0 = on(100.0);
         let fr = frame(&s0, w, h);
@@ -890,14 +890,14 @@ mod tests {
         // moved and resized: the area follows; hostile values are tamed
         let mut s = s0.clone();
         s.lens_blur.shape = FocusShape::Round;
-        s.lens_blur.area = Some(lightcraft_develop::FocusArea { center: Point::new(0.2, 0.2), rx: 0.1, ry: 0.1 });
+        s.lens_blur.area = Some(lightwaraq_develop::FocusArea { center: Point::new(0.2, 0.2), rx: 0.1, ry: 0.1 });
         let a = focus(&img, &s, &fr, None);
         assert!(a.get(60, 60) > 0.99 && a.get(150, 150) < 0.01, "moved to the top left");
-        s.lens_blur.area = Some(lightcraft_develop::FocusArea { center: Point::new(f64::NAN, 9e9), rx: f64::INFINITY, ry: -3.0 });
+        s.lens_blur.area = Some(lightwaraq_develop::FocusArea { center: Point::new(f64::NAN, 9e9), rx: f64::INFINITY, ry: -3.0 });
         let a = focus(&img, &s, &fr, None);
         assert!(a.data.iter().all(|v| v.is_finite()));
         // an unknown shape in the JSON reads as Auto (never an error)
-        let b: lightcraft_develop::LensBlur = serde_json::from_value(serde_json::json!({"shape": "hexagon"})).unwrap();
+        let b: lightwaraq_develop::LensBlur = serde_json::from_value(serde_json::json!({"shape": "hexagon"})).unwrap();
         assert_eq!(b.shape, FocusShape::Auto);
     }
 
@@ -1069,7 +1069,7 @@ mod tests {
         let s = DevelopSettings::default();
         let src = Rgb32f::filled(300, 200, [0.2; 3]);
         // a person in the top-right corner, far from the centre the heuristic favours
-        let mut person = lightcraft_raster::Image::<u8>::new(300, 200);
+        let mut person = lightwaraq_raster::Image::<u8>::new(300, 200);
         for y in 10..60 {
             for x in 220..290 {
                 person.set(x, y, 255);

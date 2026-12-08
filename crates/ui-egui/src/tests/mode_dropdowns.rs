@@ -8,14 +8,14 @@ use serde_json::json;
 use crate::headless::Headless;
 use crate::i18n::Locale;
 use crate::state::{CropOverlay, RightPanel};
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 /// The demo library in Detail with `panel` (a `panel.*` command) open.
 fn detail(panel: &str) -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     // tall enough that the Geometry section shows without scrolling the panel
     let mut h = Headless::new(app, [1400.0, 1400.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail"}), T);
@@ -69,10 +69,10 @@ fn crop_overlay_and_upright_are_dropdowns() {
     assert_eq!(h.app.ui.crop_overlay, CropOverlay::Golden);
     choose(&mut h, "upright", "guided");
     let id = h.app.session.active().expect("active photo");
-    assert_eq!(h.app.session.develop_of(id).unwrap_or_default().geometry.upright, lightcraft_develop::Upright::Guided);
+    assert_eq!(h.app.session.develop_of(id).unwrap_or_default().geometry.upright, lightwaraq_develop::Upright::Guided);
     assert_eq!(h.app.ui.tool, "guidedUpright", "Guided starts drawing guides, as the button did");
     choose(&mut h, "upright", "off");
-    assert_eq!(h.app.session.develop_of(id).unwrap_or_default().geometry.upright, lightcraft_develop::Upright::Off);
+    assert_eq!(h.app.session.develop_of(id).unwrap_or_default().geometry.upright, lightwaraq_develop::Upright::Off);
     assert!(h.app.ui.tool.is_empty());
 }
 

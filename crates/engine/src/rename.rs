@@ -25,8 +25,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use lightcraft_catalog::dates::MONTHS;
-use lightcraft_catalog::{CatalogError, Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::dates::MONTHS;
+use lightwaraq_catalog::{CatalogError, Op, Photo, PhotoId, Source};
 use serde::Serialize;
 
 use crate::sidecar::SidecarNaming;

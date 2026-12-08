@@ -1,38 +1,38 @@
 use crate::{FocusPoint, Metadata, Orientation, Rect, Region, XmpData};
 
-pub(crate) fn rect_from_craft(r: craft_metadata::Rect) -> Rect {
+pub(crate) fn rect_from_shared(r: craft_metadata::Rect) -> Rect {
     Rect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }
 }
 
-pub(crate) fn rect_to_craft(r: Rect) -> craft_metadata::Rect {
+pub(crate) fn rect_to_shared(r: Rect) -> craft_metadata::Rect {
     craft_metadata::Rect { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }
 }
 
-pub(crate) fn orientation_from_craft(o: craft_metadata::Orientation) -> Orientation {
+pub(crate) fn orientation_from_shared(o: craft_metadata::Orientation) -> Orientation {
     Orientation::from_exif(o.to_exif())
 }
 
-pub(crate) fn orientation_to_craft(o: Orientation) -> craft_metadata::Orientation {
+pub(crate) fn orientation_to_shared(o: Orientation) -> craft_metadata::Orientation {
     craft_metadata::Orientation::from_exif(o.to_exif())
 }
 
-pub(crate) fn focus_from_craft(f: craft_metadata::FocusPoint) -> FocusPoint {
-    FocusPoint { rect: rect_from_craft(f.rect), mode: f.mode, area: f.area, tracking: f.tracking }
+pub(crate) fn focus_from_shared(f: craft_metadata::FocusPoint) -> FocusPoint {
+    FocusPoint { rect: rect_from_shared(f.rect), mode: f.mode, area: f.area, tracking: f.tracking }
 }
 
-pub(crate) fn focus_to_craft(f: &FocusPoint) -> craft_metadata::FocusPoint {
-    craft_metadata::FocusPoint { rect: rect_to_craft(f.rect), mode: f.mode.clone(), area: f.area.clone(), tracking: f.tracking.clone() }
+pub(crate) fn focus_to_shared(f: &FocusPoint) -> craft_metadata::FocusPoint {
+    craft_metadata::FocusPoint { rect: rect_to_shared(f.rect), mode: f.mode.clone(), area: f.area.clone(), tracking: f.tracking.clone() }
 }
 
-pub(crate) fn region_from_craft(r: craft_metadata::Region) -> Region {
-    Region { rect: rect_from_craft(r.rect), kind: r.kind, name: r.name, description: r.description }
+pub(crate) fn region_from_shared(r: craft_metadata::Region) -> Region {
+    Region { rect: rect_from_shared(r.rect), kind: r.kind, name: r.name, description: r.description }
 }
 
-pub(crate) fn region_to_craft(r: &Region) -> craft_metadata::Region {
-    craft_metadata::Region { rect: rect_to_craft(r.rect), kind: r.kind.clone(), name: r.name.clone(), description: r.description.clone() }
+pub(crate) fn region_to_shared(r: &Region) -> craft_metadata::Region {
+    craft_metadata::Region { rect: rect_to_shared(r.rect), kind: r.kind.clone(), name: r.name.clone(), description: r.description.clone() }
 }
 
-pub(crate) fn from_craft(m: craft_metadata::Metadata) -> Metadata {
+pub(crate) fn from_shared(m: craft_metadata::Metadata) -> Metadata {
     Metadata {
         make: m.make,
         model: m.model,
@@ -53,7 +53,7 @@ pub(crate) fn from_craft(m: craft_metadata::Metadata) -> Metadata {
         exposure_program: m.exposure_program,
         metering_mode: m.metering_mode,
         white_balance: m.white_balance,
-        orientation: m.orientation.map(orientation_from_craft),
+        orientation: m.orientation.map(orientation_from_shared),
         gps: m.gps,
         width: m.width,
         height: m.height,
@@ -74,12 +74,12 @@ pub(crate) fn from_craft(m: craft_metadata::Metadata) -> Metadata {
         hierarchical_keywords: m.hierarchical_keywords,
         rating: m.rating,
         label: m.label,
-        regions: m.regions.into_iter().map(region_from_craft).collect(),
-        focus: m.focus.map(focus_from_craft),
+        regions: m.regions.into_iter().map(region_from_shared).collect(),
+        focus: m.focus.map(focus_from_shared),
     }
 }
 
-pub(crate) fn to_craft(m: &Metadata) -> craft_metadata::Metadata {
+pub(crate) fn to_shared(m: &Metadata) -> craft_metadata::Metadata {
     craft_metadata::Metadata {
         make: m.make.clone(),
         model: m.model.clone(),
@@ -100,7 +100,7 @@ pub(crate) fn to_craft(m: &Metadata) -> craft_metadata::Metadata {
         exposure_program: m.exposure_program,
         metering_mode: m.metering_mode,
         white_balance: m.white_balance,
-        orientation: m.orientation.map(orientation_to_craft),
+        orientation: m.orientation.map(orientation_to_shared),
         gps: m.gps,
         width: m.width,
         height: m.height,
@@ -121,13 +121,13 @@ pub(crate) fn to_craft(m: &Metadata) -> craft_metadata::Metadata {
         hierarchical_keywords: m.hierarchical_keywords.clone(),
         rating: m.rating,
         label: m.label.clone(),
-        regions: m.regions.iter().map(region_to_craft).collect(),
-        focus: m.focus.as_ref().map(focus_to_craft),
+        regions: m.regions.iter().map(region_to_shared).collect(),
+        focus: m.focus.as_ref().map(focus_to_shared),
         fuji_recipe: None,
     }
 }
 
-pub(crate) fn xmp_from_craft(d: craft_metadata::XmpData) -> XmpData {
+pub(crate) fn xmp_from_shared(d: craft_metadata::XmpData) -> XmpData {
     let lc_settings = d.properties.get("lc:settings").and_then(|v| v.first()).cloned();
-    XmpData { metadata: from_craft(d.metadata), lc_settings, properties: d.properties, values: d.values }
+    XmpData { metadata: from_shared(d.metadata), lc_settings, properties: d.properties, values: d.values }
 }

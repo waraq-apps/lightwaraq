@@ -1,6 +1,6 @@
 //! Filesystem history and retained XMP repair regressions.
 
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::json;
 
 use crate::{Selection, Session};
@@ -9,13 +9,13 @@ fn select(s: &mut Session, ids: &[u64], active: u64) {
     s.execute("library.select", &json!({"ids": ids, "active": active})).unwrap();
 }
 
-fn memory_library(store: &lightcraft_catalog::MemStore) -> Session {
+fn memory_library(store: &lightwaraq_catalog::MemStore) -> Session {
     let mut s = Session::new();
     s.open_library_in(
         crate::library::LibraryStores {
             dir: "history-regression".into(),
             catalog: Box::new(store.clone()),
-            files: Box::new(lightcraft_catalog::MemStore::new()),
+            files: Box::new(lightwaraq_catalog::MemStore::new()),
             on_disk: false,
         },
         false,
@@ -41,7 +41,7 @@ fn file_source(s: &Session, id: u64) -> String {
     slash(path)
 }
 
-fn assert_file_catalog_and_journal(s: &Session, fs: &crate::rename::tests::FakeFs, store: &lightcraft_catalog::MemStore) {
+fn assert_file_catalog_and_journal(s: &Session, fs: &crate::rename::tests::FakeFs, store: &lightwaraq_catalog::MemStore) {
     let files = fs.listing();
     for photo in s.catalog.photos() {
         let Source::File { path } = &photo.source else { panic!("synthetic file fixture") };
@@ -52,8 +52,8 @@ fn assert_file_catalog_and_journal(s: &Session, fs: &crate::rename::tests::FakeF
     assert_eq!(replayed.catalog.to_snapshot(), s.catalog.to_snapshot());
 }
 
-fn sidecar_history_fixture(redo: bool) -> (Session, crate::rename::tests::FakeFs, lightcraft_catalog::MemStore) {
-    let store = lightcraft_catalog::MemStore::new();
+fn sidecar_history_fixture(redo: bool) -> (Session, crate::rename::tests::FakeFs, lightwaraq_catalog::MemStore) {
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = crate::rename::tests::FakeFs::new(
         false,
@@ -92,7 +92,7 @@ fn merged_renames_coalesce_physical_moves_and_keep_retry_inverses_and_journal() 
     use crate::rename::tests::FakeFs;
     use crate::sidecar::{SidecarNaming, sidecar_path};
 
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "Photo"), ("/p/a.xmp", "Edits"), ("/p/other.jpg", "Other")]);
     for (id, path) in [(1, "/p/a.jpg"), (2, "/p/other.jpg")] {
@@ -147,7 +147,7 @@ fn partial_file_history_failures_retry_without_losing_either_inverse_or_journal(
     use crate::rename::tests::FakeFs;
 
     for redo in [false, true] {
-        let store = lightcraft_catalog::MemStore::new();
+        let store = lightwaraq_catalog::MemStore::new();
         let mut s = memory_library(&store);
         let fs = FakeFs::new(
             false,
@@ -342,7 +342,7 @@ fn history_repairs_a_sidecar_whose_rollback_failed_before_retrying_the_photo() {
 #[test]
 fn initial_partial_rename_keeps_sidecar_repairs_for_noop_retry_and_history() {
     use crate::rename::tests::FakeFs;
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "Photo"), ("/p/a.xmp", "Stem edits"), ("/p/a.jpg.xmp", "Full edits")]);
     let photo = Photo::new(PhotoId(1), Source::File { path: "/p/a.jpg".into() }, "a.jpg", "JPEG", 16, 16, "");
@@ -385,7 +385,7 @@ fn initial_partial_rename_keeps_sidecar_repairs_for_noop_retry_and_history() {
 #[test]
 fn initial_sidecar_rollback_failure_keeps_a_repair_only_history_step() {
     use crate::rename::tests::FakeFs;
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "Photo"), ("/p/a.XMP", "Stem edits"), ("/p/a.jpg.XMP", "Full edits")]);
     let photo = Photo::new(PhotoId(1), Source::File { path: "/p/a.jpg".into() }, "a.jpg", "JPEG", 16, 16, "");
@@ -499,7 +499,7 @@ fn discarded_file_history_keeps_sidecar_repairs_without_stale_catalog_inverses()
 fn merged_rename_failure_keeps_rolled_back_photo_identity() {
     use crate::rename::tests::FakeFs;
 
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "Photo 1"), ("/p/a.xmp", "Photo 1 edits"), ("/p/b.jpg", "Photo 2")]);
     for (id, path) in [(1, "/p/a.jpg"), (2, "/p/b.jpg")] {
@@ -553,10 +553,10 @@ fn merged_rename_failure_keeps_rolled_back_photo_identity() {
 #[test]
 fn a_partly_applied_step_whose_files_cannot_be_moved_back_keeps_what_is_left_of_it() {
     use crate::rename::tests::FakeFs;
-    use lightcraft_catalog::{CatalogError, Stack};
+    use lightwaraq_catalog::{CatalogError, Stack};
 
     for redo in [false, true] {
-        let store = lightcraft_catalog::MemStore::new();
+        let store = lightwaraq_catalog::MemStore::new();
         let mut s = memory_library(&store);
         let fs = FakeFs::new(false, &[("/p/a.jpg", "A"), ("/p/b.jpg", "B")]);
         let ops = ["/p/a.jpg", "/p/b.jpg"]
@@ -612,14 +612,14 @@ fn a_partly_applied_step_whose_files_cannot_be_moved_back_keeps_what_is_left_of_
 #[test]
 fn what_is_left_of_a_rollback_moves_no_file_that_is_already_back() {
     use crate::rename::tests::FakeFs;
-    use lightcraft_catalog::CatalogError;
+    use lightwaraq_catalog::CatalogError;
 
     let sep = |p: &str| p.replace('/', std::path::MAIN_SEPARATOR_STR);
     let photo = |id: u64, path: &str, name: &str| Photo::new(PhotoId(id), Source::File { path: sep(path) }, name, "JPEG", 16, 16, "");
 
     // through an Undo whose catalog part fails after the file went
     for redo in [false, true] {
-        let store = lightcraft_catalog::MemStore::new();
+        let store = lightwaraq_catalog::MemStore::new();
         let mut s = memory_library(&store);
         let fs = FakeFs::new(false, &[("/p/a.jpg", "A")]);
         s.commit("Photo", Op::AddPhoto { photo: Box::new(photo(1, "/p/a.jpg", "")) }).unwrap();
@@ -650,11 +650,11 @@ fn what_is_left_of_a_rollback_moves_no_file_that_is_already_back() {
 #[test]
 fn what_is_left_of_a_failed_rename_moves_no_file_that_is_already_back() {
     use crate::rename::tests::FakeFs;
-    use lightcraft_catalog::CatalogError;
+    use lightwaraq_catalog::CatalogError;
 
     let sep = |p: &str| p.replace('/', std::path::MAIN_SEPARATOR_STR);
     let photo = |id: u64, path: &str, name: &str| Photo::new(PhotoId(id), Source::File { path: sep(path) }, name, "JPEG", 16, 16, "");
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "A"), ("/p/c.jpg", "C")]);
     s.commit(
@@ -689,7 +689,7 @@ fn what_is_left_of_a_failed_rename_moves_no_file_that_is_already_back() {
 fn three_photos_whose_old_names_are_empty(redo: bool, through_rename: bool) {
     use crate::rename::tests::FakeFs;
     let sep = |p: &str| p.replace('/', std::path::MAIN_SEPARATOR_STR);
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "A"), ("/p/c.jpg", "C"), ("/p/e.jpg", "E")]);
     let ops = [("/p/a.jpg", 1), ("/p/c.jpg", 2), ("/p/e.jpg", 3)]
@@ -771,7 +771,7 @@ fn what_is_left_of_a_failed_rename_follows_each_file_as_far_as_it_went_back() {
 #[test]
 fn a_refused_rename_whose_files_cannot_all_go_back_keeps_the_stranded_sidecar_repair() {
     use crate::rename::tests::FakeFs;
-    let store = lightcraft_catalog::MemStore::new();
+    let store = lightwaraq_catalog::MemStore::new();
     let mut s = memory_library(&store);
     let fs = FakeFs::new(false, &[("/p/a.jpg", "Photo"), ("/p/a.xmp", "Edits")]);
     let photo = Photo::new(PhotoId(1), Source::File { path: "/p/a.jpg".into() }, "a.jpg", "JPEG", 16, 16, "");

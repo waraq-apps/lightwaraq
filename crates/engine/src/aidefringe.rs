@@ -19,11 +19,11 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lightcraft_catalog::{Photo, PhotoId};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::SourceInfo;
-use lightcraft_preview::Hasher128;
-use lightcraft_raster::Rgb32f;
+use lightwaraq_catalog::{Photo, PhotoId};
+use lightwaraq_develop::DevelopSettings;
+use lightwaraq_pipeline::SourceInfo;
+use lightwaraq_preview::Hasher128;
+use lightwaraq_raster::Rgb32f;
 use serde::{Deserialize, Serialize};
 
 use crate::Session;
@@ -33,8 +33,8 @@ use crate::media::{SourceLevel, SourceRef};
 const VERSION: &str = "ai-defringe-2";
 /// The manifest that describes a defringe model, beside its ONNX file.
 pub const MANIFEST: &str = "defringe-model.json";
-/// What a model must say it does: [`lightcraft_denoise::defringe`]'s planes in, (Δa, Δb, gate) out.
-pub const CONTRACT: &str = "lightcraftDefringe1";
+/// What a model must say it does: [`lightwaraq_denoise::defringe`]'s planes in, (Δa, Δb, gate) out.
+pub const CONTRACT: &str = "lightwaraqDefringe1";
 /// The folder corrections are kept in, inside the library's folder.
 const DIR: &str = "ai-defringe";
 /// Corrections kept in memory (each is a few megabytes: only the pixels it changes).
@@ -108,9 +108,9 @@ pub fn runtime_available() -> bool {
     cfg!(feature = "denoise")
 }
 
-/// The folder the installed model is kept in: `$LIGHTCRAFT_DEFRINGE_MODELS` if set, else `<config>/defringe-models`.
+/// The folder the installed model is kept in: `$LIGHTWARAQ_DEFRINGE_MODELS` if set, else `<config>/defringe-models`.
 pub fn models_dir() -> Option<PathBuf> {
-    std::env::var_os("LIGHTCRAFT_DEFRINGE_MODELS")
+    std::env::var_os("LIGHTWARAQ_DEFRINGE_MODELS")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
         .or_else(|| crate::config::config_dir().map(|d| d.join("defringe-models")))
@@ -154,7 +154,7 @@ fn bare(onnx: &Path, name: &str) -> Result<Manifest, String> {
     if len > MAX_MODEL_BYTES {
         return Err("the model file is too large".into());
     }
-    let sha256 = lightcraft_denoise_core::hash::sha256_file(onnx).map_err(|e| e.to_string())?;
+    let sha256 = lightwaraq_denoise_core::hash::sha256_file(onnx).map_err(|e| e.to_string())?;
     let stem = onnx.file_stem().and_then(|n| n.to_str()).unwrap_or("model");
     let id: String = stem.chars().map(|c| if c.is_ascii_alphanumeric() || "-_.".contains(c) { c } else { '-' }).take(64).collect();
     let plain = |v: &str| v.chars().filter(|c| !c.is_control()).take(120).collect::<String>();
@@ -190,7 +190,7 @@ fn read_model_file(path: &Path, m: &Manifest) -> Result<Vec<u8>, String> {
     if bytes.len() as u64 > MAX_MODEL_BYTES {
         return Err("the model file is too large".into());
     }
-    if lightcraft_denoise_core::hash::sha256_hex(&bytes) != m.sha256 {
+    if lightwaraq_denoise_core::hash::sha256_hex(&bytes) != m.sha256 {
         return Err("the model file's SHA-256 is not the one its manifest gives".into());
     }
     Ok(bytes)
@@ -256,7 +256,7 @@ pub fn remove(dir: &Path) -> Result<bool, String> {
 }
 
 #[cfg(feature = "denoise")]
-pub type Model = lightcraft_denoise::defringe::Model;
+pub type Model = lightwaraq_denoise::defringe::Model;
 
 /// A stand-in in builds without the model runtime: nothing can be loaded.
 #[cfg(not(feature = "denoise"))]
@@ -264,7 +264,7 @@ pub struct Model;
 
 #[cfg(feature = "denoise")]
 fn load_model(bytes: &[u8]) -> Result<Model, String> {
-    let net = lightcraft_denoise::onnx::read_bytes(bytes).map_err(|e| e.to_string())?;
+    let net = lightwaraq_denoise::onnx::read_bytes(bytes).map_err(|e| e.to_string())?;
     Model::new(&net).map_err(|e| e.to_string())
 }
 
@@ -294,7 +294,7 @@ fn self_test(bytes: &[u8]) -> Result<(), String> {
     }
     for (i, p) in &a {
         let old = rgb.get(*i as usize).copied().unwrap_or_default();
-        let (l0, l1) = (lightcraft_denoise::defringe::oklab(old)[0], lightcraft_denoise::defringe::oklab(*p)[0]);
+        let (l0, l1) = (lightwaraq_denoise::defringe::oklab(old)[0], lightwaraq_denoise::defringe::oklab(*p)[0]);
         if !p.iter().all(|v| v.is_finite()) || (l0 - l1).abs() > 1e-3 {
             return Err("the model's correction changes lightness or isn't finite".into());
         }
@@ -531,17 +531,17 @@ impl Recipe {
         let source = self.source.load_source()?;
         let src = source.image.clone();
         let info = source.info_or(self.info.clone());
-        let req = lightcraft_pipeline::RenderRequest { apply_crop: false, ..lightcraft_pipeline::RenderRequest::fit(src.width, src.height) };
-        let (tap, frame) = lightcraft_pipeline::defringe_tap(&src, &info, &DevelopSettings::default(), &req);
+        let req = lightwaraq_pipeline::RenderRequest { apply_crop: false, ..lightwaraq_pipeline::RenderRequest::fit(src.width, src.height) };
+        let (tap, frame) = lightwaraq_pipeline::defringe_tap(&src, &info, &DevelopSettings::default(), &req);
         let map = frame.source_map(src.width, src.height, tap.width, tap.height);
         let Some(map) = map.filter(|_| (tap.width, tap.height) == (src.width, src.height)) else {
             return Err("the Defringe stage's picture doesn't line up with the photo".into());
         };
         let (w, h) = (tap.width, tap.height);
-        let top = lightcraft_denoise::defringe::top(&tap.data);
+        let top = lightwaraq_denoise::defringe::top(&tap.data);
         let rgb: Vec<[f32; 3]> = tap.data.iter().map(|p| p.map(|v| (v / top).max(0.0))).collect();
         drop(tap);
-        let clip = lightcraft_denoise::defringe::clip_mask(&rgb, w, h, 1.0);
+        let clip = lightwaraq_denoise::defringe::clip_mask(&rgb, w, h, 1.0);
         let changed = self.model.correct(&rgb, &clip, w, h, progress, cancel).map_err(|e| e.to_string())?;
         // as a gain on the source picture: the Defringe stage is the source after per-channel gains (white balance,
         // exposure), so the ratio the model made carries over
@@ -573,7 +573,7 @@ impl Recipe {
 #[cfg_attr(not(feature = "denoise"), allow(dead_code))]
 fn to_source(
     changed: impl Iterator<Item = (u32, [f32; 3])>,
-    map: &lightcraft_pipeline::geometry::SourceMap,
+    map: &lightwaraq_pipeline::geometry::SourceMap,
     w: usize,
     h: usize,
 ) -> (Vec<u32>, Vec<[u16; 3]>) {

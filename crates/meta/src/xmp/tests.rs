@@ -509,7 +509,7 @@ fn numeric_references_to_forbidden_characters_are_not_decoded() {
 fn flattened_keys_stay_within_the_cumulative_budget() {
     let level = "n".repeat(200);
     let mut doc = String::from(
-        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:lc=\"https://lightcraft.example/lc/\"><rdf:RDF><rdf:Description><lc:root rdf:parseType=\"Resource\">",
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:lc=\"https://lightwaraq.example/lc/\"><rdf:RDF><rdf:Description><lc:root rdf:parseType=\"Resource\">",
     );
     for _ in 0..4 {
         doc.push_str(&format!("<lc:{level} rdf:parseType=\"Resource\">"));
@@ -586,7 +586,7 @@ fn many_ampersands_before_one_semicolon_are_read_once() {
 fn paths_are_not_built_past_the_key_budget() {
     let level = "n".repeat(60_000);
     let mut doc = String::from(
-        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:lc=\"https://lightcraft.example/lc/\"><rdf:RDF><rdf:Description>",
+        "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\" xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:lc=\"https://lightwaraq.example/lc/\"><rdf:RDF><rdf:Description>",
     );
     for _ in 0..4 {
         doc.push_str(&format!("<lc:{level} rdf:parseType=\"Resource\">"));

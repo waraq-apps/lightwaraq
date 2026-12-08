@@ -52,7 +52,7 @@ fn lossy_source(raw: &RawImage, long_edge: Option<u32>) -> Result<RawImage> {
             let s = edge as f64 / long as f64;
             let w = ((rgb.width as f64 * s).round() as usize).max(1);
             let h = ((rgb.height as f64 * s).round() as usize).max(1);
-            rgb = lightcraft_raster::resample::resize(&rgb, w, h, lightcraft_raster::resample::Filter::Lanczos3);
+            rgb = lightwaraq_raster::resample::resize(&rgb, w, h, lightwaraq_raster::resample::Filter::Lanczos3);
         }
     }
     let (w, h) = (rgb.width, rgb.height);
@@ -114,7 +114,7 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
         _ => raw,
     };
     let color = &raw.color;
-    let matrices = |pair: &[Option<lightcraft_color::Mat3>; 2]| pair.map(|matrix| matrix.map(|m| m.0));
+    let matrices = |pair: &[Option<lightwaraq_color::Mat3>; 2]| pair.map(|matrix| matrix.map(|m| m.0));
     let cinema = craft_raw::CinemaTags::default();
     let view = craft_raw::dngwrite::DngImage {
         width: raw.width,
@@ -160,7 +160,7 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
         compression,
         order: opts.order,
         software: SOFTWARE.into(),
-        xmp: Some(opts.xmp.clone().unwrap_or_else(|| lightcraft_meta::write_xmp(&raw.metadata, None))),
+        xmp: Some(opts.xmp.clone().unwrap_or_else(|| lightwaraq_meta::write_xmp(&raw.metadata, None))),
     };
     if let DngCompression::LossyJpeg { tile, quality, .. } = opts.compression {
         let encode = |pixels: Vec<u8>, tile: u32, quality: u8| {
@@ -177,8 +177,8 @@ pub fn write_dng(raw: &RawImage, opts: &DngWriteOptions) -> Result<Vec<u8>> {
 }
 
 /// Exif `LightSource` code of a white point the rendered DNG writer knows (D65 = 21, D50 = 23).
-fn illuminant_of(white: lightcraft_color::Xy) -> u16 {
-    if (white.x - lightcraft_color::D50.x).abs() < 1e-3 && (white.y - lightcraft_color::D50.y).abs() < 1e-3 { 23 } else { 21 }
+fn illuminant_of(white: lightwaraq_color::Xy) -> u16 {
+    if (white.x - lightwaraq_color::D50.x).abs() < 1e-3 && (white.y - lightwaraq_color::D50.y).abs() < 1e-3 { 23 } else { 21 }
 }
 
 /// Render to DNG: a linear DNG (`LinearRaw`, 16-bit float Deflate tiles) of an already rendered,
@@ -191,8 +191,8 @@ pub fn write_rendered_dng(
     width: usize,
     height: usize,
     rgb: &[f32],
-    space: &lightcraft_color::RgbSpace,
-    metadata: &lightcraft_meta::Metadata,
+    space: &lightwaraq_color::RgbSpace,
+    metadata: &lightwaraq_meta::Metadata,
     xmp: Option<String>,
 ) -> Result<Vec<u8>> {
     let n = width.checked_mul(height).and_then(|p| p.checked_mul(3)).ok_or(RawError::Limit("image too large"))?;
@@ -202,7 +202,7 @@ pub fn write_rendered_dng(
     let src = rgb.get(..n).ok_or_else(|| RawError::Corrupt(format!("{} samples for a {width}×{height} RGB image", rgb.len())))?;
     let data: Vec<f32> = src.iter().map(|&v| if v.is_finite() { v.clamp(0.0, 65504.0) } else { 0.0 }).collect();
     let full = crate::Rect::new(0, 0, width, height);
-    let forward = lightcraft_color::bradford(space.white, lightcraft_color::D50).mul(&space.to_xyz());
+    let forward = lightwaraq_color::bradford(space.white, lightwaraq_color::D50).mul(&space.to_xyz());
     let color = crate::ColorData {
         illuminant: [illuminant_of(space.white), 0],
         color_matrix: [Some(space.from_xyz()), None],
@@ -226,7 +226,7 @@ pub fn write_rendered_dng(
         white: vec![1.0],
         active_area: full,
         crop: full,
-        orientation: lightcraft_geom::Orientation::Normal,
+        orientation: lightwaraq_geom::Orientation::Normal,
         color,
         wb_multipliers: None,
         linearized: false,
@@ -310,8 +310,8 @@ mod tests {
             }
         }
         let rgb = (0..4 * 4 * 3).map(|i| i as f32 / 48.0).collect::<Vec<_>>();
-        let metadata = lightcraft_meta::Metadata::default();
-        for space in [lightcraft_color::SRGB, lightcraft_color::PROPHOTO] {
+        let metadata = lightwaraq_meta::Metadata::default();
+        for space in [lightwaraq_color::SRGB, lightwaraq_color::PROPHOTO] {
             assert_eq!(
                 write_rendered_dng(4, 4, &rgb, &space, &metadata, None).unwrap(),
                 legacy::write_rendered_dng(4, 4, &rgb, &space, &metadata, None).unwrap()
@@ -353,7 +353,7 @@ mod tests {
             white: vec![4095.0],
             active_area: full,
             crop: full,
-            orientation: lightcraft_geom::Orientation::Normal,
+            orientation: lightwaraq_geom::Orientation::Normal,
             color: crate::ColorData::default(),
             wb_multipliers: None,
             linearized: false,

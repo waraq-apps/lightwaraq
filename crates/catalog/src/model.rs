@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use lightcraft_develop::{DevelopSettings, WbMode};
+use lightwaraq_develop::{DevelopSettings, WbMode};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -89,7 +89,7 @@ impl ColorLabel {
 pub enum Source {
     /// A file on disk (native) or in the browser's storage (web).
     File { path: String },
-    /// A procedurally generated demo scene (by `lightcraft-scenes` id).
+    /// A procedurally generated demo scene (by `lightwaraq-scenes` id).
     Demo { scene: u32 },
 }
 
@@ -180,7 +180,7 @@ pub struct Meta {
     pub lens_make: String,
     pub focal_mm: Option<f32>,
     pub aperture: Option<f32>,
-    /// Shutter speed for display, from [`lightcraft_meta::format_exposure_time`] (`1/3`, `0.3571`, `2.5`).
+    /// Shutter speed for display, from [`lightwaraq_meta::format_exposure_time`] (`1/3`, `0.3571`, `2.5`).
     pub shutter: String,
     /// The file's exact exposure time in seconds, kept beside the rounded `shutter` text so export
     /// writes the original duration; read through [`Meta::shutter_seconds`]. Left out of the catalog
@@ -222,12 +222,12 @@ pub struct Meta {
     /// Removing or resizing one edits the catalog only; LightWaraq never writes regions to XMP.
     /// Left out of the catalog JSON when empty (most photos), so older catalogs read unchanged.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub regions: Vec<lightcraft_meta::Region>,
+    pub regions: Vec<lightwaraq_meta::Region>,
     /// Where the camera focused (read from the file's maker notes at import or Reload from Disk; Sony
     /// bodies whose files have been checked), on the upright (EXIF-oriented) photo. Read-only: never
     /// written to XMP. Left out of the catalog JSON when unknown, so older catalogs read unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub focus: Option<lightcraft_meta::FocusPoint>,
+    pub focus: Option<lightwaraq_meta::FocusPoint>,
 }
 
 impl Meta {
@@ -235,7 +235,7 @@ impl Meta {
     /// otherwise whatever `shutter` says (set by hand, or a catalog from before the exact time was kept).
     pub fn shutter_seconds(&self) -> Option<f64> {
         self.exposure_time
-            .filter(|t| lightcraft_meta::format_exposure_time(*t).is_some_and(|text| text == self.shutter.trim()))
+            .filter(|t| lightwaraq_meta::format_exposure_time(*t).is_some_and(|text| text == self.shutter.trim()))
             .or_else(|| parse_shutter_seconds(&self.shutter))
     }
 
@@ -389,7 +389,7 @@ pub struct Photo {
     /// Lens corrections embedded in the file (DNG `WarpRectilinear` / `FixVignetteRadial`), applied when
     /// "Enable Profile Corrections" is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub embedded_lens: Option<Box<lightcraft_develop::EmbeddedLens>>,
+    pub embedded_lens: Option<Box<lightwaraq_develop::EmbeddedLens>>,
     /// A virtual copy: the photo it was copied from (it shares that photo's file but has its own
     /// settings, metadata and history).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -464,12 +464,12 @@ pub fn relative_wb_format(format: &str) -> bool {
 /// Whether a raw of `format` shot on `camera` (Exif make and model, as [`Meta::camera`] keeps them) is developed
 /// with a white balance relative to its as-shot look (6500 K / 0 means as shot, as for rendered photographs):
 /// a file without colour matrices ([`relative_wb_format`]) whose camera has none measured either, nor
-/// white-balance presets to read Kelvin from. A camera with matrices in `lightcraft_raw::spectral` edits in Kelvin:
+/// white-balance presets to read Kelvin from. A camera with matrices in `lightwaraq_raw::spectral` edits in Kelvin:
 /// the matrices turn its as-shot multipliers into a temperature, and the slider back, while its colour look stays
-/// whatever the file's fit gives (issue #730). A camera in `lightcraft_raw::kelvin_presets` does the same through
+/// whatever the file's fit gives (issue #730). A camera in `lightwaraq_raw::kelvin_presets` does the same through
 /// its own presets. The engine's render path (`files.rs`) decides the same way from the file; both must agree.
 pub fn relative_wb_camera(format: &str, camera: &str) -> bool {
-    relative_wb_format(format) && lightcraft_raw::spectral::find_camera(camera).is_none() && !lightcraft_raw::kelvin_presets::covers_camera(camera)
+    relative_wb_format(format) && lightwaraq_raw::spectral::find_camera(camera).is_none() && !lightwaraq_raw::kelvin_presets::covers_camera(camera)
 }
 
 /// This build's version: what a photo's [`Photo::preview_checked`] stamp is compared with. Every
@@ -596,7 +596,7 @@ impl Photo {
     }
     /// The built-in defaults for this photo, before any user default preset: raws start from
     /// their as-shot white balance; embedded lens corrections on when the file has them. They
-    /// carry the photo's own rendering process ([`lightcraft_develop::ProcessVersion`]): which
+    /// carry the photo's own rendering process ([`lightwaraq_develop::ProcessVersion`]): which
     /// process a photo renders with is not an edit, so comparisons with its defaults (edited?
     /// still as imported?) don't change when a newer process exists. A new photo has the latest.
     pub fn camera_defaults(&self) -> DevelopSettings {
@@ -607,7 +607,7 @@ impl Photo {
             None => DevelopSettings::default(),
         };
         if self.develops_raw() && !relative {
-            d.wb.scale = lightcraft_develop::WbScale::Kelvin;
+            d.wb.scale = lightwaraq_develop::WbScale::Kelvin;
         }
         if self.embedded_lens.is_some() {
             d.optics.lens_profile = true;
@@ -656,7 +656,7 @@ impl Photo {
     /// differ only in case are one person, as first seen). Pets and unnamed faces are not people.
     pub fn people(&self) -> Vec<&str> {
         let mut out: Vec<&str> = Vec::new();
-        for r in self.meta.regions.iter().filter(|r| r.kind == lightcraft_meta::RegionKind::Face) {
+        for r in self.meta.regions.iter().filter(|r| r.kind == lightwaraq_meta::RegionKind::Face) {
             let Some(name) = r.name.as_deref().map(str::trim).filter(|n| !n.is_empty()) else { continue };
             if !out.iter().any(|o| o.to_lowercase() == name.to_lowercase()) {
                 out.push(name);
@@ -735,7 +735,7 @@ impl Album {
 #[cfg(test)]
 mod edited_tests {
     use super::*;
-    use lightcraft_develop::WbScale;
+    use lightwaraq_develop::WbScale;
 
     #[test]
     fn a_video_is_known_by_its_kind_format_or_extension() {
@@ -769,7 +769,7 @@ mod edited_tests {
 
     #[test]
     fn the_process_a_photo_renders_with_is_not_an_edit() {
-        use lightcraft_develop::ProcessVersion;
+        use lightwaraq_develop::ProcessVersion;
         // a photo on another process than the latest (a V1 photo once a later process is the
         // latest, or a photo saved by a newer LightWaraq)
         let other = ProcessVersion(ProcessVersion::LATEST.0 + 1);

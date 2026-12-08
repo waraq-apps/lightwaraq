@@ -440,7 +440,7 @@ fn activate(b: &mut dyn Backend, args: &Value) -> Result<(), String> {
 }
 
 /// Where the backend writes a render or screenshot for us to read back: `<tag>.png` in a new
-/// `lightcraft-mcp-<pid>-<random>` folder in the temp dir, private to this user on Unix (0700).
+/// `lightwaraq-mcp-<pid>-<random>` folder in the temp dir, private to this user on Unix (0700).
 /// Straight in a shared /tmp, other users could read the PNG, and a name they took first made the
 /// render fail (#2573). Dropping this removes the folder and whatever is in it.
 struct TempPng {
@@ -455,7 +455,7 @@ impl TempPng {
         for _ in 0..100 {
             let mut h = RandomState::new().build_hasher();
             h.write_u64(N.fetch_add(1, Ordering::Relaxed));
-            let dir = temp.join(format!("lightcraft-mcp-{}-{:016x}", std::process::id(), h.finish()));
+            let dir = temp.join(format!("lightwaraq-mcp-{}-{:016x}", std::process::id(), h.finish()));
             #[cfg(unix)]
             let builder = {
                 use std::os::unix::fs::DirBuilderExt;
@@ -496,10 +496,10 @@ fn image_result(file: &std::path::Path, max: Option<u32>, format: &str, save_to:
     let too_big = max.is_some_and(|m| w.max(h) > m);
     let (bytes, w, h) = if jpeg || too_big {
         let opts = match max {
-            Some(m) => lightcraft_codecs::DecodeOptions::fit(m, m),
-            None => lightcraft_codecs::DecodeOptions::default(),
+            Some(m) => lightwaraq_codecs::DecodeOptions::fit(m, m),
+            None => lightwaraq_codecs::DecodeOptions::default(),
         };
-        let d = match lightcraft_codecs::decode(&bytes, opts) {
+        let d = match lightwaraq_codecs::decode(&bytes, opts) {
             Ok(d) => d,
             Err(e) => return ToolResult::error(format!("cannot decode rendered image: {e}")),
         };
@@ -512,7 +512,7 @@ fn image_result(file: &std::path::Path, max: Option<u32>, format: &str, save_to:
         (bytes, w, h)
     };
     if let Some(p) = save_to
-        && let Err(e) = lightcraft_engine::export::write_file(p, &bytes)
+        && let Err(e) = lightwaraq_engine::export::write_file(p, &bytes)
     {
         return ToolResult::error(e);
     }

@@ -25,8 +25,8 @@ fn seed_param(p: &Value, cmd: &str, default: u64) -> Result<u64> {
 /// within one clock tick still differ (barring a 2^-53 collision). Kept below 2^53 so JSON
 /// clients that read numbers as doubles (web, MCP agents) get the same seed back.
 fn next_seed(prev: u64, now: &str) -> u64 {
-    let t = now.bytes().fold(0u64, |h, b| lightcraft_catalog::mix64(h ^ u64::from(b)));
-    (lightcraft_catalog::mix64(prev.wrapping_add(1)) ^ t) & (MAX_SEED - 1)
+    let t = now.bytes().fold(0u64, |h, b| lightwaraq_catalog::mix64(h ^ u64::from(b)));
+    (lightwaraq_catalog::mix64(prev.wrapping_add(1)) ^ t) & (MAX_SEED - 1)
 }
 
 /// `album.move` for several albums and folders (`ids`) at once: everything is checked first, then
@@ -107,8 +107,8 @@ fn folder_paths(v: &Value, c: &str) -> Result<Vec<String>> {
     let mut out: Vec<String> = Vec::new();
     for x in list {
         let path = x.as_str().ok_or_else(|| bad(c, format!("`paths` must be a list of folder paths, not {x}")))?;
-        let key = lightcraft_catalog::query::folder_key(path);
-        out.retain(|o| lightcraft_catalog::query::folder_key(o) != key);
+        let key = lightwaraq_catalog::query::folder_key(path);
+        out.retain(|o| lightwaraq_catalog::query::folder_key(o) != key);
         out.push(path.to_string());
     }
     Ok(out)
@@ -143,9 +143,9 @@ pub fn specs() -> Vec<CommandSpec> {
                         LibrarySource::Album(a)
                     }
                     "libraryFolder" => {
-                        let path = str_param(p, "path").filter(|d| !d.trim().is_empty() && !lightcraft_catalog::query::folder_key(d).is_empty());
+                        let path = str_param(p, "path").filter(|d| !d.trim().is_empty() && !lightwaraq_catalog::query::folder_key(d).is_empty());
                         let path = path.ok_or_else(|| bad("library.source", "libraryFolder needs the `path` of a folder from library.folders"))?;
-                        if lightcraft_catalog::folders::is_startup_disk(path) {
+                        if lightwaraq_catalog::folders::is_startup_disk(path) {
                             return Err(bad("library.source", "the startup disk's path covers every disk: choose a folder in it"));
                         }
                         let f = Filter { library_folder: Some(path.to_string()), ..Default::default() };
@@ -176,7 +176,7 @@ pub fn specs() -> Vec<CommandSpec> {
             always,
             |s, p| {
                 let mut v = serde_json::to_value(&s.filter).unwrap_or_default();
-                lightcraft_develop::presets::deep_merge(&mut v, p);
+                lightwaraq_develop::presets::deep_merge(&mut v, p);
                 let f: Filter = serde_json::from_value(v).map_err(|e| bad("library.filter", e.to_string()))?;
                 let mut f = f;
                 // a blank folder is no folder: no hidden "filters active" state
@@ -230,13 +230,13 @@ pub fn specs() -> Vec<CommandSpec> {
                 let mut seen = std::collections::HashSet::new();
                 for path in &paths {
                     let path = path.as_str();
-                    if path.trim().is_empty() || lightcraft_catalog::query::folder_key(path).is_empty() {
+                    if path.trim().is_empty() || lightwaraq_catalog::query::folder_key(path).is_empty() {
                         return Err(bad(C, format!("{path}: not a folder")));
                     }
-                    if lightcraft_catalog::folders::is_startup_disk(path) {
+                    if lightwaraq_catalog::folders::is_startup_disk(path) {
                         return Err(bad(C, "choose a folder, not the whole startup disk"));
                     }
-                    if lightcraft_catalog::folders::is_disk_root(path) && !bool_or(p, "disk", false) {
+                    if lightwaraq_catalog::folders::is_disk_root(path) && !bool_or(p, "disk", false) {
                         return Err(bad(C, format!("{path} is a whole disk or share: pass `disk: true` to remove everything on it")));
                     }
                     let f = Filter { library_folder: Some(path.to_string()), ..Default::default() };
@@ -252,7 +252,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let label =
                     if paths.len() == 1 { "Remove Folder from Library".to_string() } else { format!("Remove {} Folders from Library", paths.len()) };
                 mark_deleted(s, &ids, &label)?;
-                let within = |c: &str| paths.iter().any(|path| lightcraft_catalog::query::folder_within(c, path));
+                let within = |c: &str| paths.iter().any(|path| lightwaraq_catalog::query::folder_within(c, path));
                 if s.filter.library_folder.as_deref().is_some_and(within) {
                     s.filter.library_folder = None;
                 }
@@ -769,7 +769,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 }
                 let mut meta = s.catalog.photo(id).ok_or_else(|| bad(C, "no such photo"))?.meta.clone();
                 let region = meta.regions.get_mut(index).ok_or_else(|| bad(C, "no such region"))?;
-                region.rect = lightcraft_geom::Rect { x0, y0, x1, y1 };
+                region.rect = lightwaraq_geom::Rect { x0, y0, x1, y1 };
                 s.commit("Resize Face Box", Op::SetMeta { id, meta: Box::new(meta) })?;
                 s.skip_auto_write = true;
                 Ok(json!({"rect": {"x0": x0, "y0": y0, "x1": x1, "y1": y1}}))
@@ -855,7 +855,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .into_iter()
                     .flatten()
                     .chain(strs("addKeywords").unwrap_or_default())
-                    .map(|k| lightcraft_catalog::keywords::clean(&k))
+                    .map(|k| lightwaraq_catalog::keywords::clean(&k))
                     .filter_map(|k| s.catalog.check_keyword_name(&k).err().map(|e| (k, e.to_string())))
                     .collect();
                 let mut ops = Vec::new();
@@ -887,10 +887,10 @@ pub fn specs() -> Vec<CommandSpec> {
                         }
                     }
                     // keywords are stored cleaned (`a | b ` is `a|b`), each once whatever its case
-                    use lightcraft_catalog::keywords::{clean, same};
+                    use lightwaraq_catalog::keywords::{clean, same};
                     // (a set of the lower-cased keywords keeps this linear however many are supplied)
                     let mut seen: std::collections::HashSet<String> = m.keywords.iter().map(|x| x.to_lowercase()).collect();
-                    let add = |m: &mut lightcraft_catalog::Meta, seen: &mut std::collections::HashSet<String>, k: &str| {
+                    let add = |m: &mut lightwaraq_catalog::Meta, seen: &mut std::collections::HashSet<String>, k: &str| {
                         let k = clean(k);
                         if !k.is_empty() && seen.insert(k.to_lowercase()) {
                             m.keywords.push(k);
@@ -965,7 +965,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     return Err(bad("album.createSmart", "empty name"));
                 }
                 let rules = match p.get("rules") {
-                    Some(r) => merge_rules(&lightcraft_catalog::Filter::default(), r, "album.createSmart", &s.catalog, None)?,
+                    Some(r) => merge_rules(&lightwaraq_catalog::Filter::default(), r, "album.createSmart", &s.catalog, None)?,
                     None => view_rules(s),
                 };
                 let parent = p.get("parent").and_then(Value::as_u64).map(AlbumId);
@@ -976,7 +976,7 @@ pub fn specs() -> Vec<CommandSpec> {
             }
         ),
         cmd!(query "album.ruleFields", "Smart Album Rule Fields", [], None, "{} → [{field, label, kind (text|keywords|number|date|choice|bool|album: an album id), group (field-menu submenu, null at the top level), ops: [{op, label}], choices? (ids), choiceLabels? ({id: label})}] for ruleSet rules, in menu order", always, |_, _| {
-            use lightcraft_catalog::rules::{FIELDS, Kind, field_group, ops_for};
+            use lightwaraq_catalog::rules::{FIELDS, Kind, field_group, ops_for};
             Ok(json!(FIELDS
                 .iter()
                 .map(|(id, label, kind)| {
@@ -1019,7 +1019,7 @@ pub fn specs() -> Vec<CommandSpec> {
                         .unwrap_or_default()
                         .into_iter()
                         .chain(s.catalog.album_filter_problem(&view, Some(id)))
-                        .filter(|p| p.issue == lightcraft_catalog::rules::Issue::AlbumLoop)
+                        .filter(|p| p.issue == lightwaraq_catalog::rules::Issue::AlbumLoop)
                         .map(|p| p.to_string())
                         .collect();
                     if !loops.is_empty() {
@@ -1381,7 +1381,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     .catalog
                     .photos()
                     .filter_map(|p| match &p.source {
-                        lightcraft_catalog::Source::File { path } => Some(path.clone()),
+                        lightwaraq_catalog::Source::File { path } => Some(path.clone()),
                         _ => None,
                     })
                     .collect();

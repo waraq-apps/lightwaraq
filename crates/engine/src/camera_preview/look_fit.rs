@@ -12,7 +12,7 @@ pub(crate) fn fit_preview(
     bytes: &[u8],
     transform: &CameraTransform,
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> (Option<CameraLook>, bool) {
     if !transform.matrix_is_fallback || !file_local_look(raw.format) {
         return (None, false);
@@ -25,7 +25,7 @@ pub(crate) fn fit_preview(
     let colour = profile.as_ref().and_then(|p| Some((p.matrix().mul(&transform.matrix.inverse()?), p.hue_sat.clone())));
     // Sony's Dynamic Range Optimizer (on by default) brightens the camera JPEG's darker regions,
     // not the raw: keep the colour fitted to the JPEG, take the tone curve without DRO.
-    let dro = lightcraft_raw::embedded_preview_dynamic_range_optimized(bytes) == Some(true);
+    let dro = lightwaraq_raw::embedded_preview_dynamic_range_optimized(bytes) == Some(true);
     let pooled = profile.as_ref().and_then(|p| p.tone);
     let profile_matrix = colour.as_ref().map(|c| c.0);
     let fitted = fit_look_with(&sensor, &reference, &clipped, colour.clone(), dro);
@@ -38,7 +38,7 @@ pub(crate) fn fit_preview(
     // the camera's own curve past what this photo's JPEG showed
     let look = with_pooled_tone(look, profile_matrix, pooled);
     let look = if dro { with_dro_off_tone(look) } else { look };
-    if lightcraft_pipeline::profiling() {
+    if lightwaraq_pipeline::profiling() {
         eprintln!(
             "[profile] {:?} camera look: {:?}, {:?}, hue/sat table {}, camera profile available {}, DRO tone replaced {dro}",
             raw.format,
@@ -77,7 +77,7 @@ pub(super) fn with_profile_colour(
     }
     let colour = colour?;
     tone_only(colour.clone()).or_else(|| {
-        Some(CameraLook { matrix: colour.0, tone: pooled.or_else(lightcraft_pipeline::tone::default_raw_camera_tone)?, hue_sat: colour.1 })
+        Some(CameraLook { matrix: colour.0, tone: pooled.or_else(lightwaraq_pipeline::tone::default_raw_camera_tone)?, hue_sat: colour.1 })
     })
 }
 
@@ -99,7 +99,7 @@ pub(super) fn fit_look(sensor: &Rgb32f, reference: &Rgb32f, clipped: &[bool], co
 /// colour matrix to pull colours toward grey, and the chroma curve to remove colour at their
 /// display luminance (on a Z 6II forest under a clipped sky the curve cut colourfulness above
 /// display luminance 0.4 to 13–19%, and every one of its samples there was clipped). The render
-/// rebuilds clipped highlights separately (`lightcraft_raw::highlight`), so the look is fitted on
+/// rebuilds clipped highlights separately (`lightwaraq_raw::highlight`), so the look is fitted on
 /// what the sensor measured.
 ///
 /// The search on all pixels decides, as before, whether the photo gets a look and which attempt
@@ -128,7 +128,7 @@ pub(super) fn fit_look_with(
     };
     let Some(unclipped) = unclipped else { return Some(look) };
     let refit = fit_attempt(&unclipped, reference, &colour, attempt, &bright);
-    if refit.is_none() && lightcraft_pipeline::profiling() {
+    if refit.is_none() && lightwaraq_pipeline::profiling() {
         eprintln!("[profile] camera look: no fit without the clipped pixels on the accepted attempt, keeping the fit on all pixels");
     }
     Some(refit.unwrap_or(look))
@@ -146,7 +146,7 @@ pub(super) fn without_clipped(sensor: &Rgb32f, clipped: &[bool]) -> Option<Rgb32
             *p = [f32::NAN; 3];
         }
     }
-    if lightcraft_pipeline::profiling() {
+    if lightwaraq_pipeline::profiling() {
         eprintln!(
             "[profile] camera look: {} of {} proxy pixels have a clipped sensor channel",
             clipped.iter().filter(|c| **c).count(),
@@ -218,7 +218,7 @@ pub(super) fn dro_off(own_tone: &CameraTone) -> CameraTone {
 /// Whether curve `a` is nowhere brighter than `b` over the scene luminances the finish stage's tone
 /// table covers ([`ToneMap::camera`]).
 pub(super) fn at_most(a: &CameraTone, b: &CameraTone) -> bool {
-    use lightcraft_pipeline::tone::{GREY, LUT_MAX_EV, LUT_MIN_EV, LUT_N};
+    use lightwaraq_pipeline::tone::{GREY, LUT_MAX_EV, LUT_MIN_EV, LUT_N};
     (0..LUT_N).all(|i| {
         let x = GREY * 2f32.powf(LUT_MIN_EV + (LUT_MAX_EV - LUT_MIN_EV) * i as f32 / (LUT_N - 1) as f32);
         a.apply(x) <= b.apply(x) + 1e-5
@@ -239,11 +239,11 @@ pub(super) fn fit_dng_tone(
     raw: &RawImage,
     bytes: &[u8],
     transform: &CameraTransform,
-    lens: Option<&lightcraft_develop::EmbeddedLens>,
+    lens: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<CameraLook> {
-    // Logged under LIGHTCRAFT_PROFILE so a corpus run can count the outcome per gate.
+    // Logged under LIGHTWARAQ_PROFILE so a corpus run can count the outcome per gate.
     let refuse = |why: &str| {
-        if std::env::var_os("LIGHTCRAFT_PROFILE").is_some() {
+        if std::env::var_os("LIGHTWARAQ_PROFILE").is_some() {
             eprintln!("DNGTONE refused {why}");
         }
         None
@@ -252,8 +252,8 @@ pub(super) fn fit_dng_tone(
         return refuse("preview");
     };
     // As the loader renders it: the profile's tables around the baseline exposure.
-    let xy = lightcraft_raw::color::as_shot_white_xy(raw);
-    if let Some(tables) = lightcraft_raw::profile::ProfileTables::new(&raw.color.profile, lightcraft_raw::color::illuminant_weight(&raw.color, xy)) {
+    let xy = lightwaraq_raw::color::as_shot_white_xy(raw);
+    if let Some(tables) = lightwaraq_raw::profile::ProfileTables::new(&raw.color.profile, lightwaraq_raw::color::illuminant_weight(&raw.color, xy)) {
         let gain = 2f32.powf(transform.baseline_exposure as f32);
         sensor.map_in_place(|p| tables.apply(p.map(|v| v / gain), gain));
     }
@@ -261,7 +261,7 @@ pub(super) fn fit_dng_tone(
         return refuse("preview");
     }
     // a lens database's correction in the share the camera JPEG shows, as for the other raws (`look_proxies`)
-    match lens.filter(|l| l.source == lightcraft_develop::LensSource::Database).and_then(|l| l.vignette) {
+    match lens.filter(|l| l.source == lightwaraq_develop::LensSource::Database).and_then(|l| l.vignette) {
         Some(vignette) => database_vignetting(&mut sensor, &reference, &clipped, &vignette, ProxyFrame::new(raw.orientation)),
         None => correct_vignetting(&mut sensor, lens, raw.orientation),
     }
@@ -286,7 +286,7 @@ pub(super) fn fit_dng_tone(
     if clips_more(&sensor, &reference, &fitted, &plain) {
         return refuse("clip");
     }
-    if std::env::var_os("LIGHTCRAFT_PROFILE").is_some() {
+    if std::env::var_os("LIGHTWARAQ_PROFILE").is_some() {
         eprintln!("DNGTONE accepted");
     }
     Some(look)
@@ -313,7 +313,7 @@ pub(super) fn look_proxies(
     bytes: &[u8],
     transform: &CameraTransform,
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&lightwaraq_develop::EmbeddedLens>,
 ) -> Option<(Rgb32f, Rgb32f, Vec<bool>)> {
     proxies(raw, bytes, transform, PROXY, 0.0, lens, embedded)
 }
@@ -324,12 +324,12 @@ pub(super) fn database_vignetting(
     sensor: &mut Rgb32f,
     reference: &Rgb32f,
     clipped: &[bool],
-    vignette: &lightcraft_develop::EmbeddedVignette,
+    vignette: &lightwaraq_develop::EmbeddedVignette,
     frame: ProxyFrame,
 ) {
     let amount = camera_vignetting_amount(sensor, reference, clipped, vignette, frame);
     apply_vignetting(sensor, vignette, frame, amount);
-    if lightcraft_pipeline::profiling() {
+    if lightwaraq_pipeline::profiling() {
         eprintln!("[profile] camera look: the camera JPEG shows {:.0} % of the lens database's vignetting correction", amount * 100.0);
     }
 }
@@ -339,13 +339,13 @@ pub(super) fn database_vignetting(
 /// `orientation` maps that position to the oriented frame.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ProxyFrame {
-    pub(super) orientation: lightcraft_geom::Orientation,
+    pub(super) orientation: lightwaraq_geom::Orientation,
     pub(super) framing: Option<Cr3Framing>,
 }
 
 impl ProxyFrame {
     /// A proxy whose pixels are where they were sampled, in the frame `orientation` maps to the oriented one.
-    pub(super) fn new(orientation: lightcraft_geom::Orientation) -> Self {
+    pub(super) fn new(orientation: lightwaraq_geom::Orientation) -> Self {
         Self { orientation, framing: None }
     }
 }
@@ -403,7 +403,7 @@ pub(super) fn camera_vignetting_amount(
     sensor: &Rgb32f,
     reference: &Rgb32f,
     clipped: &[bool],
-    vignette: &lightcraft_develop::EmbeddedVignette,
+    vignette: &lightwaraq_develop::EmbeddedVignette,
     frame: ProxyFrame,
 ) -> f64 {
     vignetting_amount_from_gains(sensor, reference, clipped, vignetting_gains(sensor, vignette, frame))
@@ -450,7 +450,7 @@ pub(super) fn vignetting_amount_from_gains(sensor: &Rgb32f, reference: &Rgb32f, 
 
 /// The render's vignetting gain (`optics::embedded_vignette_gain`) at each pixel of `sensor`, at the position `frame`
 /// gives it in the oriented, cropped frame `vignette` is in.
-pub(super) fn vignetting_gains(sensor: &Rgb32f, vignette: &lightcraft_develop::EmbeddedVignette, frame: ProxyFrame) -> Vec<f64> {
+pub(super) fn vignetting_gains(sensor: &Rgb32f, vignette: &lightwaraq_develop::EmbeddedVignette, frame: ProxyFrame) -> Vec<f64> {
     let (w, h) = (sensor.width as f64, sensor.height as f64);
     let (ow, oh) = if frame.orientation.swaps_axes() { (h, w) } else { (w, h) };
     let width = sensor.width.max(1);
@@ -465,13 +465,13 @@ pub(super) fn vignetting_gains(sensor: &Rgb32f, vignette: &lightcraft_develop::E
                 None => (px, py),
             };
             let (x, y) = frame.orientation.map(px, py, w, h);
-            lightcraft_pipeline::optics::embedded_vignette_gain(vignette, lightcraft_geom::Point::new(x, y), ow, oh)
+            lightwaraq_pipeline::optics::embedded_vignette_gain(vignette, lightwaraq_geom::Point::new(x, y), ow, oh)
         })
         .collect()
 }
 
 /// Multiply `sensor` by `amount` of `vignette`'s correction, as the Vignetting amount slider scales it.
-pub(super) fn apply_vignetting(sensor: &mut Rgb32f, vignette: &lightcraft_develop::EmbeddedVignette, frame: ProxyFrame, amount: f64) {
+pub(super) fn apply_vignetting(sensor: &mut Rgb32f, vignette: &lightwaraq_develop::EmbeddedVignette, frame: ProxyFrame, amount: f64) {
     let gains = vignetting_gains(sensor, vignette, frame);
     for (p, g) in sensor.data.iter_mut().zip(gains) {
         let gain = (1.0 + (g - 1.0) * amount) as f32;
@@ -482,7 +482,7 @@ pub(super) fn apply_vignetting(sensor: &mut Rgb32f, vignette: &lightcraft_develo
 /// Multiply the sensor proxy (sensor orientation, default crop) by the embedded vignetting correction, the gain the
 /// pipeline applies to the render (`optics::embedded_vignette_gain`; `lens` is in the oriented, cropped frame): the
 /// camera JPEG has it applied, so a tone fitted without it brightens the render's corners twice.
-pub(super) fn correct_vignetting(sensor: &mut Rgb32f, lens: Option<&lightcraft_develop::EmbeddedLens>, orientation: lightcraft_geom::Orientation) {
+pub(super) fn correct_vignetting(sensor: &mut Rgb32f, lens: Option<&lightwaraq_develop::EmbeddedLens>, orientation: lightwaraq_geom::Orientation) {
     let Some(vignette) = lens.and_then(|l| l.vignette) else { return };
     apply_vignetting(sensor, &vignette, ProxyFrame::new(orientation), 1.0);
 }

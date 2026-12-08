@@ -3,24 +3,24 @@
 use std::time::Duration;
 
 use egui::{Color32, ColorImage, Pos2};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::ViewMode;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn app(view: ViewMode) -> Headless {
-    let mut s = lightcraft_engine::Session::new();
+    let mut s = lightwaraq_engine::Session::new();
     for id in 1..=6 {
         let p = Photo::new(PhotoId(id), Source::Demo { scene: 1 }, &format!("{id}.jpg"), "JPEG", 640, 480, "2026-10-08");
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
     s.execute("library.sort", &json!({"key": "fileName", "ascending": true, "group": "none"})).unwrap();
     s.execute("library.select", &json!({"ids": [1]})).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(s, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
+    let mut h = Headless::new(LightwaraqApp::new(s, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
     h.app.ui.view = view;
     h.app.ui.right = crate::state::RightPanel::None;
     h.app.ui.thumb_size = 160.0;
@@ -50,7 +50,7 @@ fn label_tints_grid_and_filmstrip_chrome_without_changing_photo_pixels() {
         let sample = if view == ViewMode::PhotoGrid {
             h.app.run("photo.label", json!({"label": "red"})).unwrap();
             h.step();
-            let red = crate::theme::label_color(lightcraft_catalog::ColorLabel::Red);
+            let red = crate::theme::label_color(lightwaraq_catalog::ColorLabel::Red);
             let dot = h.view.painted_shapes().into_iter().find_map(|s| match s {
                 egui::epaint::Shape::Circle(c) if c.fill == red && cell.contains(c.center) => Some(c.center),
                 _ => None,

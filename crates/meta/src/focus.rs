@@ -8,7 +8,7 @@ pub struct HeaderRead {
 
 pub fn read_header(len: u64, read_at: &mut dyn FnMut(u64, &mut [u8]) -> std::io::Result<()>) -> std::io::Result<HeaderRead> {
     craft_metadata::focus::read_header(len, read_at)
-        .map(|r| HeaderRead { focus: r.focus.map(crate::convert::focus_from_craft), bytes_read: r.bytes_read })
+        .map(|r| HeaderRead { focus: r.focus.map(crate::convert::focus_from_shared), bytes_read: r.bytes_read })
 }
 use serde::{Deserialize, Serialize};
 
@@ -40,9 +40,9 @@ impl FocusPoint {
     }
     /// The box clipped to the frame and checked: `None` when it is not a usable box.
     pub fn sanitized(self) -> Option<FocusPoint> {
-        let craft_fp =
-            craft_metadata::FocusPoint { rect: crate::convert::rect_to_craft(self.rect), mode: self.mode, area: self.area, tracking: self.tracking };
-        craft_fp.sanitized().map(crate::convert::focus_from_craft)
+        let waraq_fp =
+            craft_metadata::FocusPoint { rect: crate::convert::rect_to_shared(self.rect), mode: self.mode, area: self.area, tracking: self.tracking };
+        waraq_fp.sanitized().map(crate::convert::focus_from_shared)
     }
     /// Orient a normalized sensor-frame box to the upright photo's frame.
     pub fn orient_box(r: Rect, o: Orientation) -> Rect {

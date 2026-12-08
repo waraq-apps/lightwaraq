@@ -3,7 +3,7 @@ use super::{Deserialize, Photo, Serialize, Session};
 /// The develop settings a photo gets on import: raws start from their as-shot white balance with
 /// default sharpening / colour noise reduction, and file-embedded lens corrections on (as the
 /// camera intended); a user default preset ([`ImportDefaults`]) goes on top.
-pub fn import_defaults(p: &Photo) -> lightcraft_develop::DevelopSettings {
+pub fn import_defaults(p: &Photo) -> lightwaraq_develop::DevelopSettings {
     p.import_defaults()
 }
 

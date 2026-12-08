@@ -2,10 +2,10 @@
 //! above the Edit header.
 
 use egui::{Rect, vec2};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::json;
 
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{LightwaraqApp, Services, headless::HeadlessView};
 
 const LONG_ID: &str = "lut:kodak-portra-400-plus-one-stop-overexposed";
 const LONG_NAME: &str = "Kodak Portra 400 Plus One Stop Overexposed";
@@ -19,8 +19,8 @@ fn text_shapes(shape: &egui::Shape, out: &mut Vec<egui::epaint::TextShape>) {
 }
 
 fn panel(width: f32) -> (Vec<egui::epaint::TextShape>, Vec<(String, Rect)>) {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
-    app.session.lut_profiles.push(lightcraft_engine::cmd::lut_profiles::LutProfile {
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services::default());
+    app.session.lut_profiles.push(lightwaraq_engine::cmd::lut_profiles::LutProfile {
         id: LONG_ID.into(),
         name: LONG_NAME.into(),
         group: "Film Stocks".into(),
@@ -50,7 +50,7 @@ impl Drawn {
 }
 
 /// The Edit panel of `photo`, `width` points wide, drawn three times.
-fn draw(app: &mut LightcraftApp, photo: PhotoId, width: f32) -> Drawn {
+fn draw(app: &mut LightwaraqApp, photo: PhotoId, width: f32) -> Drawn {
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     crate::theme::apply(&ctx);
@@ -98,7 +98,7 @@ fn a_long_profile_name_leaves_the_edit_panel_its_width() {
 
 #[test]
 fn the_camera_is_named_above_the_edit_header_and_a_photo_without_one_keeps_the_header_in_place() {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services::default());
     let photo = app.session.active().unwrap();
     let camera = app.session.catalog.photo(photo).and_then(|p| p.meta.camera_name()).expect("the demo photo names its camera");
     let width = crate::state::RIGHT_WIDTH.min;

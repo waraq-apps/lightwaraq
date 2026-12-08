@@ -360,7 +360,7 @@ mod tests {
         match answer {
             MonitorColor::Profile(p) => assert!(p.is_file(), "{}", p.display()),
             MonitorColor::ManagedByWindows | MonitorColor::NoProfile => {}
-            MonitorColor::Unknown => lightcraft_testkit::skip!(System, "no monitor answers for the desktop window (a session without a display)"),
+            MonitorColor::Unknown => lightwaraq_testkit::skip!(System, "no monitor answers for the desktop window (a session without a display)"),
         }
     }
 }

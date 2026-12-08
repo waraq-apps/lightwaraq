@@ -14,10 +14,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use lightcraft_catalog::{Flag, PhotoId};
+use lightwaraq_catalog::{Flag, PhotoId};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::theme::Tokens;
 use crate::widgets::register;
 
@@ -32,7 +32,7 @@ const TITLE_H: f32 = 30.0;
 pub type Shown = Arc<Vec<(u32, Vec<PhotoId>)>>;
 
 /// The bursts among the photos in view and the hidden members of their stacks, in view order.
-fn bursts(app: &mut LightcraftApp) -> Shown {
+fn bursts(app: &mut LightwaraqApp) -> Shown {
     let (generation, ids) = app.session.visible_shared();
     if let Some((g, b)) = &app.caches.bursts
         && *g == generation
@@ -59,7 +59,7 @@ fn bursts(app: &mut LightcraftApp) -> Shown {
 pub type All = Arc<HashMap<u32, Vec<PhotoId>>>;
 
 /// Every burst of the library, built once per view generation (it follows every catalog change).
-fn all_bursts(app: &mut LightcraftApp) -> All {
+fn all_bursts(app: &mut LightwaraqApp) -> All {
     let (generation, _) = app.session.visible_shared();
     if let Some((g, b)) = &app.caches.burst_index
         && *g == generation
@@ -89,7 +89,7 @@ enum Target {
 /// Where the pointer is over the panel, and what a drop there would do (with the line marking it).
 type Drop = Option<(Target, Option<Rect>)>;
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     egui::ScrollArea::vertical().id_salt("bursts-scroll").auto_shrink([false, false]).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
@@ -128,7 +128,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 /// Burst `g` (the `k`th shown): its title, then its photos in rows. Sets `target` when the pointer
 /// is over it.
 fn burst_rows(
-    app: &mut LightcraftApp,
+    app: &mut LightwaraqApp,
     ui: &mut egui::Ui,
     t: &Tokens,
     (k, g, photos): (usize, u32, &[PhotoId]),
@@ -180,7 +180,7 @@ fn burst_rows(
 /// Burst `g`'s title (the `k`th shown, of `n` photos): a drop there puts the photos last;
 /// dragged, it takes the burst along.
 fn burst_title(
-    app: &mut LightcraftApp,
+    app: &mut LightwaraqApp,
     ui: &mut egui::Ui,
     t: &Tokens,
     (k, g, n): (usize, u32, usize),
@@ -229,7 +229,7 @@ fn drop_zones(ui: &mut egui::Ui, t: &Tokens, pointer: Option<egui::Pos2>, draggi
 
 /// One photo of a burst: its thumbnail, the pick's badge (returned), the active photo's outline;
 /// a click selects it, a drag takes it along.
-fn photo_cell(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, r: Rect) -> Option<Rect> {
+fn photo_cell(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId, r: Rect) -> Option<Rect> {
     let t = Tokens::get(ui.ctx());
     let photo = app.session.catalog.photo(id).cloned()?;
     let pick = photo.analysis.is_some_and(|a| a.best);
@@ -256,9 +256,9 @@ fn photo_cell(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, r: Rect) 
         p.rect_filled(shown, 0.0, Color32::from_black_alpha(110));
     }
     let state = app.session.selection.state_of(id);
-    if state == lightcraft_engine::SelectionState::Active {
+    if state == lightwaraq_engine::SelectionState::Active {
         p.rect_stroke(shown, 0.0, Stroke::new(2.0, Color32::WHITE), StrokeKind::Outside);
-    } else if state != lightcraft_engine::SelectionState::NotSelected {
+    } else if state != lightwaraq_engine::SelectionState::NotSelected {
         p.rect_stroke(shown, 0.0, Stroke::new(2.0, Color32::from_gray(170)), StrokeKind::Outside);
     }
     let badge = pick.then(|| {
@@ -289,7 +289,7 @@ fn photo_cell(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, r: Rect) 
 
 /// Photos dragged over `tgt`: the mark where they would go, the label saying what a drop does,
 /// and on release the move.
-fn drop_on(app: &mut LightcraftApp, ui: &mut egui::Ui, shown: &Shown, ids: &[PhotoId], tgt: Target, mark: Option<Rect>) {
+fn drop_on(app: &mut LightwaraqApp, ui: &mut egui::Ui, shown: &Shown, ids: &[PhotoId], tgt: Target, mark: Option<Rect>) {
     let t = Tokens::get(ui.ctx());
     let released = ui.input(|i| i.pointer.any_released());
     // only photos culling scored can be in a burst

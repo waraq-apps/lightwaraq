@@ -37,7 +37,7 @@
 //!   files of another size) is taken only on request (`incomplete`). Files that aren't there
 //!   then stay missing at the new place, where Synchronize Folder finds them.
 //!
-//! Paths are compared by folder identity ([`lightcraft_catalog::query::folder_key`]), not by
+//! Paths are compared by folder identity ([`lightwaraq_catalog::query::folder_key`]), not by
 //! [`std::path::Path`]: on Linux and macOS `D:\Photos\a.jpg` is one file name to `Path`.
 
 use std::collections::{HashMap, HashSet};
@@ -45,8 +45,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use lightcraft_catalog::query::{folder_key, folder_rest};
-use lightcraft_catalog::{Catalog, Filter, Op, PhotoId, Sort, Source};
+use lightwaraq_catalog::query::{folder_key, folder_rest};
+use lightwaraq_catalog::{Catalog, Filter, Op, PhotoId, Sort, Source};
 use serde_json::{Value, json};
 
 use crate::import::ScanProgress;
@@ -249,7 +249,7 @@ impl Relocation {
         if to.trim().is_empty() {
             return Err(invalid("missing `path`"));
         }
-        if lightcraft_catalog::folders::is_startup_disk(path) {
+        if lightwaraq_catalog::folders::is_startup_disk(path) {
             return Err(invalid("choose a folder, not the whole startup disk"));
         }
         let f = Filter { library_folder: Some(path.to_string()), ..Default::default() };
@@ -257,7 +257,7 @@ impl Relocation {
         if ids.is_empty() {
             return Err(invalid(format!("{path}: no photo in the library was imported from it")));
         }
-        if !disk && (lightcraft_catalog::folders::is_disk_root(path) || crate::cmd::library::covers_other_disks(s, path, &ids)) {
+        if !disk && (lightwaraq_catalog::folders::is_disk_root(path) || crate::cmd::library::covers_other_disks(s, path, &ids)) {
             return Err(invalid(format!("{path} is a whole disk or holds disks: pass `disk: true` to locate it")));
         }
         let abs = std::path::absolute(to).map_err(|e| invalid(format!("{to}: {e}")))?;
@@ -555,7 +555,7 @@ impl Located {
         // step; what it knows about folders already at the new place stays
         ops.extend(s.catalog.folder_records_located(&from, &to));
         ops.extend(replaced.iter().map(|id| Op::RemovePhoto { id: *id }));
-        let name = lightcraft_catalog::folders::folder_label(&to);
+        let name = lightwaraq_catalog::folders::folder_label(&to);
         // (the undo direction: the new place → the old one; nothing is renamed on disk)
         let back = FolderMove { from: to.clone(), to: from.clone(), on_disk: false };
         s.commit_with_folder(&format!("Locate Folder “{name}”"), Op::Batch { ops }, back)?;
@@ -611,7 +611,7 @@ pub(crate) fn follow_located(s: &mut Session, from: &str, to: &str) {
 pub fn relocate(s: &mut Session, path: &str, to: &str, disk: bool, incomplete: bool) -> Result<Value> {
     let plan = Relocation::new(s, path, to, disk)?;
     let task = s.activity.start("relocate", "Locating folder", crate::activity::Cancel::No);
-    task.detail(&lightcraft_catalog::folders::folder_label(&plan.from));
+    task.detail(&lightwaraq_catalog::folders::folder_label(&plan.from));
     let located = plan.look(&ScanProgress::default()).map_err(invalid)?;
     drop(task);
     located.commit(s, incomplete)

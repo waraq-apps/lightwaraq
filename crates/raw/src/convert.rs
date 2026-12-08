@@ -10,8 +10,8 @@
 //!   ([`crate::kelvin_builtin`]).
 
 use craft_tiff::{Tiff, tags as t};
-use lightcraft_color::Xy;
-use lightcraft_meta::{DateTime, Metadata};
+use lightwaraq_color::Xy;
+use lightwaraq_meta::{DateTime, Metadata};
 
 use crate::{ColorData, Mat3, Mode, Orientation, RawFormat, RawImage, Rect, Result};
 
@@ -75,20 +75,20 @@ fn metadata(bytes: &[u8], format: RawFormat, camera: &craft_raw::Camera, size: (
             ..Metadata::default()
         }
     } else {
-        // CR3 (ISO BMFF) and RAF (Fuji container) do not start with a TIFF header; lightcraft_meta::extract handles them.
+        // CR3 (ISO BMFF) and RAF (Fuji container) do not start with a TIFF header; lightwaraq_meta::extract handles them.
         // An MRW keeps its Exif TIFF in the `TTW` block.
         match format {
-            RawFormat::Cr3 | RawFormat::Raf => lightcraft_meta::extract(bytes),
-            RawFormat::Mrw => lightcraft_meta::mrw::parse(bytes)
+            RawFormat::Cr3 | RawFormat::Raf => lightwaraq_meta::extract(bytes),
+            RawFormat::Mrw => lightwaraq_meta::mrw::parse(bytes)
                 .and_then(|m| m.block(b"TTW"))
                 .and_then(|b| Tiff::parse(b).ok())
                 .as_ref()
-                .map(lightcraft_meta::from_tiff)
+                .map(lightwaraq_meta::from_tiff)
                 .unwrap_or_default(),
             _ => Tiff::parse_with(bytes, &craft_tiff::ParseOptions { max_ifds: 256, ..Default::default() })
                 .ok()
                 .as_ref()
-                .map(lightcraft_meta::from_tiff)
+                .map(lightwaraq_meta::from_tiff)
                 .unwrap_or_default(),
         }
     };

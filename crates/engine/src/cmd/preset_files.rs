@@ -24,7 +24,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let mut effects = Vec::new();
     let mut effect_failed = Vec::new();
     // every file's presets, added in one go below (adding one at a time indexed the library each time)
-    let mut pending: Vec<(lightcraft_develop::Preset, Value)> = Vec::new();
+    let mut pending: Vec<(lightwaraq_develop::Preset, Value)> = Vec::new();
     for top in &paths {
         let from_dir = std::path::Path::new(top).is_dir();
         for f in expand_preset_paths(std::slice::from_ref(top)) {

@@ -1,39 +1,39 @@
-//! Adapters between `lightcraft_*` types and `craft_*` types for delegating to `craft_develop`.
+//! Adapters between `lightwaraq_*` types and `waraq_*` types for delegating to `craft_develop`.
 
-use craft_color_transform::{Mat3 as CraftMat3, Xy as CraftXy};
-use craft_develop::local::{Quality as CraftQuality, WbSource};
-use craft_develop::raster::{Plane as CraftPlane, Rgb32f as CraftRgb32f};
+use craft_color_transform::{Mat3 as SharedMat3, Xy as SharedXy};
+use craft_develop::local::{Quality as SharedQuality, WbSource};
+use craft_develop::raster::{Plane as SharedPlane, Rgb32f as SharedRgb32f};
 use craft_develop_model::{
     BwMix, Calibration, ColorAdj, ColorGrading, Detail, DevelopSettings, Effects, Grain, Hsl, Light, LocalAdjustments, Mask, MaskComponent, MaskOp,
     MaskShape, Mixer, PointColor, ProcessVersion, Profile, ToneCurve, Treatment, WbMode, WbScale, Wheel, WhiteBalance,
 };
-use craft_geom::Point as CraftPoint;
-use lightcraft_color::{Mat3, Xy};
-use lightcraft_develop as lc;
-use lightcraft_raster::{Plane, Rgb32f};
+use craft_geom::Point as SharedPoint;
+use lightwaraq_color::{Mat3, Xy};
+use lightwaraq_develop as lc;
+use lightwaraq_raster::{Plane, Rgb32f};
 
 use crate::{Quality, SourceInfo};
 
-pub fn to_craft_xy(xy: Xy) -> CraftXy {
-    CraftXy { x: xy.x, y: xy.y }
+pub fn to_shared_xy(xy: Xy) -> SharedXy {
+    SharedXy { x: xy.x, y: xy.y }
 }
 
-pub fn from_craft_xy(xy: CraftXy) -> Xy {
+pub fn from_shared_xy(xy: SharedXy) -> Xy {
     Xy { x: xy.x, y: xy.y }
 }
 
-pub fn to_craft_mat3(m: Mat3) -> CraftMat3 {
-    CraftMat3(m.0)
+pub fn to_shared_mat3(m: Mat3) -> SharedMat3 {
+    SharedMat3(m.0)
 }
 
-pub fn to_craft_quality(q: Quality) -> CraftQuality {
+pub fn to_shared_quality(q: Quality) -> SharedQuality {
     match q {
-        Quality::Full => CraftQuality::Full,
-        Quality::Draft => CraftQuality::Draft,
+        Quality::Full => SharedQuality::Full,
+        Quality::Draft => SharedQuality::Draft,
     }
 }
 
-pub fn to_craft_wb_source(info: &SourceInfo) -> WbSource {
+pub fn to_shared_wb_source(info: &SourceInfo) -> WbSource {
     WbSource {
         raw: info.raw,
         as_shot_temp: info.as_shot_temp,
@@ -43,43 +43,43 @@ pub fn to_craft_wb_source(info: &SourceInfo) -> WbSource {
     }
 }
 
-pub fn to_craft_rgb32f(img: &Rgb32f) -> CraftRgb32f {
-    CraftRgb32f { width: img.width, height: img.height, data: img.data.clone() }
+pub fn to_shared_rgb32f(img: &Rgb32f) -> SharedRgb32f {
+    SharedRgb32f { width: img.width, height: img.height, data: img.data.clone() }
 }
 
-pub fn take_craft_rgb32f(img: &mut Rgb32f) -> CraftRgb32f {
-    CraftRgb32f { width: img.width, height: img.height, data: std::mem::take(&mut img.data) }
+pub fn take_waraq_rgb32f(img: &mut Rgb32f) -> SharedRgb32f {
+    SharedRgb32f { width: img.width, height: img.height, data: std::mem::take(&mut img.data) }
 }
 
-pub fn put_craft_rgb32f(img: &mut Rgb32f, craft: CraftRgb32f) {
-    img.width = craft.width;
-    img.height = craft.height;
-    img.data = craft.data;
+pub fn put_waraq_rgb32f(img: &mut Rgb32f, waraq: SharedRgb32f) {
+    img.width = waraq.width;
+    img.height = waraq.height;
+    img.data = waraq.data;
 }
 
-pub fn to_craft_plane(p: &Plane) -> CraftPlane {
-    CraftPlane { width: p.width, height: p.height, data: p.data.clone() }
+pub fn to_shared_plane(p: &Plane) -> SharedPlane {
+    SharedPlane { width: p.width, height: p.height, data: p.data.clone() }
 }
 
-pub fn from_craft_plane(p: CraftPlane) -> Plane {
+pub fn from_shared_plane(p: SharedPlane) -> Plane {
     Plane { width: p.width, height: p.height, data: p.data }
 }
 
-pub fn to_craft_treatment(t: lc::Treatment) -> Treatment {
+pub fn to_shared_treatment(t: lc::Treatment) -> Treatment {
     match t {
         lc::Treatment::Color => Treatment::Color,
         lc::Treatment::Bw => Treatment::Bw,
     }
 }
 
-pub fn from_craft_treatment(t: Treatment) -> lc::Treatment {
+pub fn from_shared_treatment(t: Treatment) -> lc::Treatment {
     match t {
         Treatment::Color => lc::Treatment::Color,
         Treatment::Bw => lc::Treatment::Bw,
     }
 }
 
-pub fn to_craft_wb_mode(m: lc::WbMode) -> WbMode {
+pub fn to_shared_wb_mode(m: lc::WbMode) -> WbMode {
     match m {
         lc::WbMode::AsShot => WbMode::AsShot,
         lc::WbMode::Auto => WbMode::Auto,
@@ -93,7 +93,7 @@ pub fn to_craft_wb_mode(m: lc::WbMode) -> WbMode {
     }
 }
 
-pub fn from_craft_wb_mode(m: WbMode) -> lc::WbMode {
+pub fn from_shared_wb_mode(m: WbMode) -> lc::WbMode {
     match m {
         WbMode::AsShot => lc::WbMode::AsShot,
         WbMode::Auto => lc::WbMode::Auto,
@@ -107,29 +107,29 @@ pub fn from_craft_wb_mode(m: WbMode) -> lc::WbMode {
     }
 }
 
-pub fn to_craft_wb_scale(s: lc::WbScale) -> WbScale {
+pub fn to_shared_wb_scale(s: lc::WbScale) -> WbScale {
     match s {
         lc::WbScale::Legacy => WbScale::Legacy,
         lc::WbScale::Kelvin => WbScale::Kelvin,
     }
 }
 
-pub fn from_craft_wb_scale(s: WbScale) -> lc::WbScale {
+pub fn from_shared_wb_scale(s: WbScale) -> lc::WbScale {
     match s {
         WbScale::Legacy => lc::WbScale::Legacy,
         WbScale::Kelvin => lc::WbScale::Kelvin,
     }
 }
 
-fn to_craft_points(pts: &[lightcraft_geom::Point]) -> Vec<CraftPoint> {
-    pts.iter().map(|p| CraftPoint::new(p.x, p.y)).collect()
+fn to_shared_points(pts: &[lightwaraq_geom::Point]) -> Vec<SharedPoint> {
+    pts.iter().map(|p| SharedPoint::new(p.x, p.y)).collect()
 }
 
-fn from_craft_points(pts: &[CraftPoint]) -> Vec<lightcraft_geom::Point> {
-    pts.iter().map(|p| lightcraft_geom::Point::new(p.x, p.y)).collect()
+fn from_shared_points(pts: &[SharedPoint]) -> Vec<lightwaraq_geom::Point> {
+    pts.iter().map(|p| lightwaraq_geom::Point::new(p.x, p.y)).collect()
 }
 
-pub fn to_craft_tone_curve(c: &lc::ToneCurve) -> ToneCurve {
+pub fn to_shared_tone_curve(c: &lc::ToneCurve) -> ToneCurve {
     ToneCurve {
         highlights: c.highlights,
         lights: c.lights,
@@ -138,15 +138,15 @@ pub fn to_craft_tone_curve(c: &lc::ToneCurve) -> ToneCurve {
         split_shadows: c.split_shadows,
         split_mid: c.split_mid,
         split_highlights: c.split_highlights,
-        master: to_craft_points(&c.master),
-        red: to_craft_points(&c.red),
-        green: to_craft_points(&c.green),
-        blue: to_craft_points(&c.blue),
+        master: to_shared_points(&c.master),
+        red: to_shared_points(&c.red),
+        green: to_shared_points(&c.green),
+        blue: to_shared_points(&c.blue),
         refine_saturation: c.refine_saturation,
     }
 }
 
-pub fn from_craft_tone_curve(c: &ToneCurve) -> lc::ToneCurve {
+pub fn from_shared_tone_curve(c: &ToneCurve) -> lc::ToneCurve {
     lc::ToneCurve {
         highlights: c.highlights,
         lights: c.lights,
@@ -155,35 +155,35 @@ pub fn from_craft_tone_curve(c: &ToneCurve) -> lc::ToneCurve {
         split_shadows: c.split_shadows,
         split_mid: c.split_mid,
         split_highlights: c.split_highlights,
-        master: from_craft_points(&c.master),
-        red: from_craft_points(&c.red),
-        green: from_craft_points(&c.green),
-        blue: from_craft_points(&c.blue),
+        master: from_shared_points(&c.master),
+        red: from_shared_points(&c.red),
+        green: from_shared_points(&c.green),
+        blue: from_shared_points(&c.blue),
         refine_saturation: c.refine_saturation,
     }
 }
 
-fn to_craft_hsl(h: lc::Hsl) -> Hsl {
+fn to_shared_hsl(h: lc::Hsl) -> Hsl {
     Hsl { hue: h.hue, sat: h.sat, lum: h.lum }
 }
 
-fn from_craft_hsl(h: Hsl) -> lc::Hsl {
+fn from_shared_hsl(h: Hsl) -> lc::Hsl {
     lc::Hsl { hue: h.hue, sat: h.sat, lum: h.lum }
 }
 
-fn to_craft_wheel(w: lc::Wheel) -> Wheel {
+fn to_shared_wheel(w: lc::Wheel) -> Wheel {
     Wheel { hue: w.hue, sat: w.sat, lum: w.lum }
 }
 
-fn from_craft_wheel(w: Wheel) -> lc::Wheel {
+fn from_shared_wheel(w: Wheel) -> lc::Wheel {
     lc::Wheel { hue: w.hue, sat: w.sat, lum: w.lum }
 }
 
-pub fn to_craft_grain(g: &lc::Grain) -> Grain {
+pub fn to_shared_grain(g: &lc::Grain) -> Grain {
     Grain { amount: g.amount, size: g.size, roughness: g.roughness, seed: g.seed }
 }
 
-pub fn to_craft_calibration(c: &lc::Calibration) -> Calibration {
+pub fn to_shared_calibration(c: &lc::Calibration) -> Calibration {
     Calibration {
         shadows_tint: c.shadows_tint,
         red_hue: c.red_hue,
@@ -195,7 +195,7 @@ pub fn to_craft_calibration(c: &lc::Calibration) -> Calibration {
     }
 }
 
-pub fn from_craft_calibration(c: &Calibration) -> lc::Calibration {
+pub fn from_shared_calibration(c: &Calibration) -> lc::Calibration {
     lc::Calibration {
         shadows_tint: c.shadows_tint,
         red_hue: c.red_hue,
@@ -207,7 +207,7 @@ pub fn from_craft_calibration(c: &Calibration) -> lc::Calibration {
     }
 }
 
-pub fn to_craft_point_color(p: &lc::PointColor) -> PointColor {
+pub fn to_shared_point_color(p: &lc::PointColor) -> PointColor {
     PointColor {
         lum: p.lum,
         chroma: p.chroma,
@@ -223,13 +223,13 @@ pub fn to_craft_point_color(p: &lc::PointColor) -> PointColor {
     }
 }
 
-pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
+pub fn to_shared_settings(s: &lc::DevelopSettings) -> DevelopSettings {
     DevelopSettings {
         version: s.version,
         process: ProcessVersion(s.process.0),
         profile: Profile { id: s.profile.id.clone(), amount: s.profile.amount, camera_local_tone: s.profile.camera_local_tone },
-        treatment: to_craft_treatment(s.treatment),
-        wb: WhiteBalance { mode: to_craft_wb_mode(s.wb.mode), temp: s.wb.temp, tint: s.wb.tint, scale: to_craft_wb_scale(s.wb.scale) },
+        treatment: to_shared_treatment(s.treatment),
+        wb: WhiteBalance { mode: to_shared_wb_mode(s.wb.mode), temp: s.wb.temp, tint: s.wb.tint, scale: to_shared_wb_scale(s.wb.scale) },
         light: Light {
             exposure: s.light.exposure,
             contrast: s.light.contrast,
@@ -238,19 +238,19 @@ pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
             whites: s.light.whites,
             blacks: s.light.blacks,
         },
-        curve: to_craft_tone_curve(&s.curve),
+        curve: to_shared_tone_curve(&s.curve),
         color: ColorAdj { vibrance: s.color.vibrance, saturation: s.color.saturation },
         mixer: Mixer {
-            red: to_craft_hsl(s.mixer.red),
-            orange: to_craft_hsl(s.mixer.orange),
-            yellow: to_craft_hsl(s.mixer.yellow),
-            green: to_craft_hsl(s.mixer.green),
-            aqua: to_craft_hsl(s.mixer.aqua),
-            blue: to_craft_hsl(s.mixer.blue),
-            purple: to_craft_hsl(s.mixer.purple),
-            magenta: to_craft_hsl(s.mixer.magenta),
+            red: to_shared_hsl(s.mixer.red),
+            orange: to_shared_hsl(s.mixer.orange),
+            yellow: to_shared_hsl(s.mixer.yellow),
+            green: to_shared_hsl(s.mixer.green),
+            aqua: to_shared_hsl(s.mixer.aqua),
+            blue: to_shared_hsl(s.mixer.blue),
+            purple: to_shared_hsl(s.mixer.purple),
+            magenta: to_shared_hsl(s.mixer.magenta),
         },
-        point_colors: s.point_colors.iter().map(to_craft_point_color).collect(),
+        point_colors: s.point_colors.iter().map(to_shared_point_color).collect(),
         bw_mix: BwMix {
             red: s.bw_mix.red,
             orange: s.bw_mix.orange,
@@ -262,15 +262,15 @@ pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
             magenta: s.bw_mix.magenta,
         },
         grading: ColorGrading {
-            shadows: to_craft_wheel(s.grading.shadows),
-            midtones: to_craft_wheel(s.grading.midtones),
-            highlights: to_craft_wheel(s.grading.highlights),
-            global: to_craft_wheel(s.grading.global),
+            shadows: to_shared_wheel(s.grading.shadows),
+            midtones: to_shared_wheel(s.grading.midtones),
+            highlights: to_shared_wheel(s.grading.highlights),
+            global: to_shared_wheel(s.grading.global),
             blending: s.grading.blending,
             balance: s.grading.balance,
         },
         effects: Effects { texture: s.effects.texture, clarity: s.effects.clarity, dehaze: s.effects.dehaze },
-        grain: to_craft_grain(&s.grain),
+        grain: to_shared_grain(&s.grain),
         detail: Detail {
             sharpen_amount: s.detail.sharpen_amount,
             sharpen_radius: s.detail.sharpen_radius,
@@ -284,7 +284,7 @@ pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
             nr_color_smoothness: s.detail.nr_color_smoothness,
             nr_outliers: s.detail.nr_outliers,
         },
-        calibration: to_craft_calibration(&s.calibration),
+        calibration: to_shared_calibration(&s.calibration),
         masks: s
             .masks
             .iter()
@@ -299,7 +299,7 @@ pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
                         name: None,
                         op: MaskOp::Add,
                         invert: false,
-                        shape: MaskShape::Linear { start: CraftPoint::new(0.0, 0.0), end: CraftPoint::new(1.0, 1.0) },
+                        shape: MaskShape::Linear { start: SharedPoint::new(0.0, 0.0), end: SharedPoint::new(1.0, 1.0) },
                     }]
                 },
                 adjust: LocalAdjustments {
@@ -337,8 +337,8 @@ pub fn to_craft_settings(s: &lc::DevelopSettings) -> DevelopSettings {
     }
 }
 
-pub fn apply_craft_profile_fields(dst: &mut lc::DevelopSettings, src: &DevelopSettings) {
-    dst.treatment = from_craft_treatment(src.treatment);
+pub fn apply_waraq_profile_fields(dst: &mut lc::DevelopSettings, src: &DevelopSettings) {
+    dst.treatment = from_shared_treatment(src.treatment);
     dst.light = lc::Light {
         exposure: src.light.exposure,
         contrast: src.light.contrast,
@@ -347,17 +347,17 @@ pub fn apply_craft_profile_fields(dst: &mut lc::DevelopSettings, src: &DevelopSe
         whites: src.light.whites,
         blacks: src.light.blacks,
     };
-    dst.curve = from_craft_tone_curve(&src.curve);
+    dst.curve = from_shared_tone_curve(&src.curve);
     dst.color = lc::ColorAdj { vibrance: src.color.vibrance, saturation: src.color.saturation };
     dst.mixer = lc::Mixer {
-        red: from_craft_hsl(src.mixer.red),
-        orange: from_craft_hsl(src.mixer.orange),
-        yellow: from_craft_hsl(src.mixer.yellow),
-        green: from_craft_hsl(src.mixer.green),
-        aqua: from_craft_hsl(src.mixer.aqua),
-        blue: from_craft_hsl(src.mixer.blue),
-        purple: from_craft_hsl(src.mixer.purple),
-        magenta: from_craft_hsl(src.mixer.magenta),
+        red: from_shared_hsl(src.mixer.red),
+        orange: from_shared_hsl(src.mixer.orange),
+        yellow: from_shared_hsl(src.mixer.yellow),
+        green: from_shared_hsl(src.mixer.green),
+        aqua: from_shared_hsl(src.mixer.aqua),
+        blue: from_shared_hsl(src.mixer.blue),
+        purple: from_shared_hsl(src.mixer.purple),
+        magenta: from_shared_hsl(src.mixer.magenta),
     };
     dst.bw_mix = lc::BwMix {
         red: src.bw_mix.red,
@@ -370,10 +370,10 @@ pub fn apply_craft_profile_fields(dst: &mut lc::DevelopSettings, src: &DevelopSe
         magenta: src.bw_mix.magenta,
     };
     dst.grading = lc::ColorGrading {
-        shadows: from_craft_wheel(src.grading.shadows),
-        midtones: from_craft_wheel(src.grading.midtones),
-        highlights: from_craft_wheel(src.grading.highlights),
-        global: from_craft_wheel(src.grading.global),
+        shadows: from_shared_wheel(src.grading.shadows),
+        midtones: from_shared_wheel(src.grading.midtones),
+        highlights: from_shared_wheel(src.grading.highlights),
+        global: from_shared_wheel(src.grading.global),
         blending: src.grading.blending,
         balance: src.grading.balance,
     };
@@ -391,5 +391,5 @@ pub fn apply_craft_profile_fields(dst: &mut lc::DevelopSettings, src: &DevelopSe
         nr_color_smoothness: src.detail.nr_color_smoothness,
         nr_outliers: src.detail.nr_outliers,
     };
-    dst.calibration = from_craft_calibration(&src.calibration);
+    dst.calibration = from_shared_calibration(&src.calibration);
 }

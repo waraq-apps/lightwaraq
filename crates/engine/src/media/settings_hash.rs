@@ -44,7 +44,7 @@ impl SettingsHashes {
 /// cached renders stay valid (`docs/process-versions.md`).
 pub(super) fn with_process<'a>(h: &'a mut Hasher128, s: &DevelopSettings) -> &'a mut Hasher128 {
     let v = s.process.process().version().0;
-    if v >= lightcraft_develop::Process::V3.version().0 {
+    if v >= lightwaraq_develop::Process::V3.version().0 {
         h.u64(u64::from(v));
     }
     h

@@ -4,17 +4,17 @@
 //! from the grid drop here too. Each drop is one undo step.
 
 use egui::{Pos2, Rect, pos2};
-use lightcraft_catalog::{Analysis, Flag, Op, Photo, PhotoId, Source};
+use lightwaraq_catalog::{Analysis, Flag, Op, Photo, PhotoId, Source};
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::RightPanel;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 /// Burst 1: a (picked by culling), b, c; burst 2: d, e; f never culled. The grid, with the
 /// Bursts panel open.
 fn app() -> (Headless, [PhotoId; 6]) {
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = lightwaraq_engine::Session::new();
     let mut add = |name: &str, when: &str, culled: Option<(u32, f32, bool)>| {
         let id = session.catalog.alloc_photo_id();
         let mut p = Photo::new(id, Source::File { path: format!("/nowhere/{name}") }, name, "JPEG", 300, 200, "2026-05-01T12:00:00");
@@ -32,7 +32,7 @@ fn app() -> (Headless, [PhotoId; 6]) {
         add("f.jpg", "2026-05-01T12:00:00", None),
     ];
     session.catalog.apply(Op::SetFlag { id: ids[0], flag: Flag::Pick }).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 900.0], 1.0);
+    let mut h = Headless::new(LightwaraqApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 900.0], 1.0);
     let r = h.request("ui.set", json!({"view": "photoGrid"}), std::time::Duration::from_secs(10));
     assert_eq!(r["ok"], true, "{r}");
     h.app.run("panel.bursts", json!({})).unwrap();

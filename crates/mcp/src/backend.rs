@@ -136,7 +136,7 @@ fn peer_closed(stream: &TcpStream) -> bool {
     stream.set_nonblocking(false).is_err() || !open
 }
 
-/// The app's idle-close notice (`apps/lightcraft/src/control_server.rs`), matched when a reply lacks
+/// The app's idle-close notice (`apps/lightwaraq/src/control_server.rs`), matched when a reply lacks
 /// the `closed` marker (an app from before it). Keep the two in step.
 const IDLE_CLOSE_ERROR: &str = "control connection idle read timed out; closing the connection";
 
@@ -169,7 +169,7 @@ impl Backend for Remote {
                         return Err(self.unknown_outcome(method, &e));
                     }
                     if resent {
-                        return Err(format!("LightWaraq app at {} is not reachable: {e} (start it with `lightcraft --control PORT`)", self.addr));
+                        return Err(format!("LightWaraq app at {} is not reachable: {e} (start it with `lightwaraq --control PORT`)", self.addr));
                     }
                     resent = true;
                     continue;
@@ -428,7 +428,7 @@ mod tests {
         serde_json::from_str(&line).unwrap()
     }
 
-    /// The app's idle-close notice, as `apps/lightcraft/src/control_server.rs` writes it.
+    /// The app's idle-close notice, as `apps/lightwaraq/src/control_server.rs` writes it.
     fn idle_notice() -> Value {
         json!({"ok": false, "error": IDLE_CLOSE_ERROR, "closed": "idle"})
     }

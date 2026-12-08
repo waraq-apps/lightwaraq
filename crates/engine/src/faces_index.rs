@@ -20,10 +20,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use lightcraft_geom::Rect;
+use lightwaraq_geom::Rect;
 
 const MAGIC: &[u8; 4] = b"LCFE";
-/// 3: each face averaged with its mirror image ([`lightcraft_faces::runtime::Embedder::embed_faces`]). A file of an
+/// 3: each face averaged with its mirror image ([`lightwaraq_faces::runtime::Embedder::embed_faces`]). A file of an
 /// older version is not read, so its faces are embedded again rather than mixed with the new ones.
 const VERSION: u8 = 3;
 /// Largest cache file we read.
@@ -218,7 +218,7 @@ impl Index {
             }
             // a fresh temp file (never a `.part` entry left in the library, which could be a link
             // to a file outside it) renamed over the cache
-            lightcraft_catalog::safe_file::write_atomic_nosync(&path, &buf)?;
+            lightwaraq_catalog::safe_file::write_atomic_nosync(&path, &buf)?;
             self.file_matches = true;
             self.rewrite = false;
         }
@@ -371,7 +371,7 @@ impl Scanned {
             buf.extend(self.set.iter().flat_map(|id| id.to_le_bytes()));
             // a fresh temp file (never a `.part` entry left in the library, which could be a link
             // to a file outside it) renamed over the cache
-            lightcraft_catalog::safe_file::write_atomic_nosync(&path, &buf)?;
+            lightwaraq_catalog::safe_file::write_atomic_nosync(&path, &buf)?;
             self.file_matches = true;
             self.rewrite = false;
         }
@@ -560,7 +560,7 @@ mod tests {
 #[derive(Default)]
 pub(crate) struct FacesState {
     /// `<model id>@<sha256>` and the loaded model.
-    pub embedder: Option<(String, Arc<lightcraft_faces::runtime::Embedder>)>,
+    pub embedder: Option<(String, Arc<lightwaraq_faces::runtime::Embedder>)>,
     pub index: Index,
     /// When the models folder was last looked at (the per-frame pump trusts a look for a second).
     pub checked: Option<std::time::Instant>,
@@ -570,9 +570,9 @@ pub(crate) struct FacesState {
     /// After a failure to load the chosen model, the background pump leaves it alone until then.
     pub retry_at: Option<std::time::Instant>,
     /// Photos the worker is busy with.
-    pub in_flight: std::collections::HashSet<lightcraft_catalog::PhotoId>,
+    pub in_flight: std::collections::HashSet<lightwaraq_catalog::PhotoId>,
     /// Photos still to hand to the worker, and the catalog revision this list was made at.
-    pub queue: Vec<lightcraft_catalog::PhotoId>,
+    pub queue: Vec<lightwaraq_catalog::PhotoId>,
     pub queue_stamp: Option<u64>,
     /// When the index was last written to its cache file by the background pump.
     pub saved_at: Option<std::time::Instant>,
@@ -607,7 +607,7 @@ impl FacesState {
 
     /// Photo `id`'s file was replaced by other content: the faces made from the old pixels are dropped and the photo is
     /// searched again (issue #1524). What a worker is still making from the old file is dropped when it comes back.
-    pub fn content_replaced(&mut self, id: lightcraft_catalog::PhotoId) {
+    pub fn content_replaced(&mut self, id: lightwaraq_catalog::PhotoId) {
         self.index.forget_photo(id.0);
         self.scanned.remove(id.0);
         self.scan_failed.remove(&id.0);

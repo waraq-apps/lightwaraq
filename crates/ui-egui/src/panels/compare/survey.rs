@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use egui::{Rect, pos2, vec2};
-use lightcraft_catalog::PhotoId;
+use lightwaraq_catalog::PhotoId;
 
 /// Space a tile keeps below its photo for the caption (as `photo_tile` draws it).
 pub const CAPTION_H: f32 = 26.0;
@@ -168,7 +168,7 @@ impl SurveyMotion {
 mod tests {
     use super::{CAPTION_H, GAP, GLIDE_SECS, SurveyMotion, cells};
     use egui::{Rect, pos2, vec2};
-    use lightcraft_catalog::PhotoId;
+    use lightwaraq_catalog::PhotoId;
 
     const WIDE: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(1600.0, 800.0) };
 

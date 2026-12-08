@@ -1,9 +1,9 @@
 [package]
-name = "lightcraft-raw"
+name = "lightwaraq-raw"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft RAW decoding, demosaicing and DNG colour model (L1)"
+description = "LightWaraq RAW decoding, demosaicing and DNG colour model (L1)"
 
 [lints]
 workspace = true
@@ -14,10 +14,10 @@ craft-raw = { workspace = true }
 craft-develop = { workspace = true }
 craft-color = { workspace = true }
 craft-color-transform = { workspace = true }
-lightcraft-meta = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-geom = { workspace = true }
+lightwaraq-meta = { workspace = true }
+lightwaraq-raster = { workspace = true }
+lightwaraq-color = { workspace = true }
+lightwaraq-geom = { workspace = true }
 serde = { workspace = true }
 chrono = { workspace = true }
 thiserror = { workspace = true }
@@ -27,7 +27,7 @@ craft-image-codecs = { workspace = true }
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
+lightwaraq-testkit = { workspace = true }
 proptest = { workspace = true }
 craft-jxl = { workspace = true }
 jixel = { workspace = true }

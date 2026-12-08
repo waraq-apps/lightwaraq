@@ -9,7 +9,7 @@ mod view;
 pub use dialog::{Dialog, NameEdit, SyncCounts, default_preset_groups};
 pub use settings::{
     AppSettings, AppearanceMode, DarkTheme, EditFile, EditFormat, EditSpace, GridBadges, HOT_PIXEL_LIMIT_DEFAULT, HOT_PIXEL_LIMITS, KeywordChips,
-    LOUPE_EDGE_CEILING, LOUPE_EDGE_STEP, LaunchLibrary, LightTheme, LightroomImport, MIN_TEXTURE_SIDE, PHOTOCRAFT, PREVIEW_LIMITS, RECENT_LIBRARIES,
+    LOUPE_EDGE_CEILING, LOUPE_EDGE_STEP, LaunchLibrary, LightTheme, LightroomImport, MIN_TEXTURE_SIDE, PHOTOWARAQ, PREVIEW_LIMITS, RECENT_LIBRARIES,
     STANDARD_PREVIEW_EDGE, StartupView, WINDOW_FRAME_CEILING,
 };
 pub use view::{
@@ -38,7 +38,7 @@ pub struct UiState {
     #[serde(skip)]
     pub unsaved_seen: bool,
     /// Help ▸ Debug ▸ Frame Rate (`view.frameRate`): the frame-rate display
-    /// (`crate::frame_rate`). A debugging aid, never saved; `LIGHTCRAFT_FPS=1` starts with it on.
+    /// (`crate::frame_rate`). A debugging aid, never saved; `LIGHTWARAQ_FPS=1` starts with it on.
     #[serde(skip)]
     pub frame_rate: bool,
     pub view: ViewMode,
@@ -103,13 +103,13 @@ pub struct UiState {
     pub histogram: bool,
     /// Soft proofing (S in the loupe): render as `proof` would hold the photo.
     pub soft_proof: bool,
-    pub proof: lightcraft_engine::pipeline::Proof,
+    pub proof: lightwaraq_engine::pipeline::Proof,
     /// Soft proofing against a printer / paper ICC profile: (file, name), the intent and Simulate
     /// Paper & Ink. With a profile, `proof.profile` names its table.
     #[serde(skip)]
     pub proof_profile: Option<(String, String)>,
     #[serde(skip)]
-    pub proof_intent: lightcraft_engine::proof::ProofIntent,
+    pub proof_intent: lightwaraq_engine::proof::ProofIntent,
     pub proof_paper_ink: bool,
     /// Masking: the selected mask's overlay switched on to stay (O, the panel's eye: "Always"),
     /// how it is drawn (`MaskView` name, ⇧O cycles), in which colour and opacity (0..100, colour
@@ -122,12 +122,12 @@ pub struct UiState {
     /// shows it), with the photo it is on: a mask of the same id on another photo is another mask.
     /// Not the mask's own row: there its effect is judged.
     #[serde(skip)]
-    pub mask_hover: Option<(lightcraft_engine::catalog::PhotoId, u32)>,
+    pub mask_hover: Option<(lightwaraq_engine::catalog::PhotoId, u32)>,
     #[serde(skip)]
-    pub mask_hover_prev: Option<(lightcraft_engine::catalog::PhotoId, u32)>,
+    pub mask_hover_prev: Option<(lightwaraq_engine::catalog::PhotoId, u32)>,
     /// The masks (of their photos) whose automatic overlay O hid, each until O shows it again.
     #[serde(skip)]
-    pub mask_overlay_hidden: Vec<(lightcraft_engine::catalog::PhotoId, u32)>,
+    pub mask_overlay_hidden: Vec<(lightwaraq_engine::catalog::PhotoId, u32)>,
     pub mask_overlay_mode: String,
     pub mask_overlay_color: [u8; 3],
     pub mask_overlay_opacity: f32,
@@ -224,7 +224,7 @@ pub struct UiState {
     #[serde(skip)]
     pub dragging_control: Option<String>,
     /// Alt (Option on macOS) is held this frame: a dragged Edit slider shows its temporary
-    /// preview ([`lightcraft_pipeline::Overlay::for_control`]).
+    /// preview ([`lightwaraq_pipeline::Overlay::for_control`]).
     #[serde(skip)]
     pub alt_held: bool,
     pub search: String,
@@ -290,7 +290,7 @@ pub struct UiState {
     /// Colour grading wheels (shadows, midtones, highlights) hidden for viewing by their eye, and
     /// the photo that applies to: not an edit, and forgotten on moving to another photo or quitting.
     #[serde(skip)]
-    pub grading_hidden: Option<(lightcraft_catalog::PhotoId, [bool; 3])>,
+    pub grading_hidden: Option<(lightwaraq_catalog::PhotoId, [bool; 3])>,
     /// Active on-canvas tool: "", "brush", "linear", "radial", "wbPicker", "straighten", "remove",
     /// "lensBlurFocus" / "lensBlurBlur" (Lens Blur Brush Refinement, in the Edit panel).
     pub tool: String,
@@ -392,7 +392,7 @@ pub struct UiState {
     pub reference: Option<u64>,
     /// Transient toast text, expiry (seconds of app time), and optional colour-label styling.
     #[serde(skip)]
-    pub toast: Option<(String, f64, Option<lightcraft_catalog::ColorLabel>)>,
+    pub toast: Option<(String, f64, Option<lightwaraq_catalog::ColorLabel>)>,
     /// The result of the last Find Missing Photos (it searches in the background).
     #[serde(skip)]
     pub last_find_missing: Option<serde_json::Value>,
@@ -416,7 +416,7 @@ pub struct UiState {
     pub lens_refreshed: Option<(u64, u64, u64)>,
     /// Photos to look up for a lens profile on the next frame (Enable Lens Corrections ticked without one).
     #[serde(skip)]
-    pub lens_lookup_ids: Vec<lightcraft_catalog::PhotoId>,
+    pub lens_lookup_ids: Vec<lightwaraq_catalog::PhotoId>,
     #[serde(skip)]
     pub status: String,
     #[serde(skip)]
@@ -547,7 +547,7 @@ impl Default for UiState {
             docking_version: crate::docking::DOCKING_VERSION,
             language: crate::i18n::default_language(),
             unsaved_seen: false,
-            frame_rate: std::env::var("LIGHTCRAFT_FPS").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true" | "yes")),
+            frame_rate: std::env::var("LIGHTWARAQ_FPS").is_ok_and(|v| matches!(v.trim(), "1" | "on" | "true" | "yes")),
             luminance_map_restore: None,
             view: ViewMode::Detail,
             left_panel: false,
@@ -576,9 +576,9 @@ impl Default for UiState {
             show_clipping: false,
             histogram: true,
             soft_proof: false,
-            proof: lightcraft_engine::pipeline::Proof { dest_warning: false, ..Default::default() },
+            proof: lightwaraq_engine::pipeline::Proof { dest_warning: false, ..Default::default() },
             proof_profile: None,
-            proof_intent: lightcraft_engine::proof::ProofIntent::Perceptual,
+            proof_intent: lightwaraq_engine::proof::ProofIntent::Perceptual,
             proof_paper_ink: false,
             mask_overlay: false,
             mask_hover: None,
@@ -739,7 +739,7 @@ impl UiState {
     }
 
     /// Which colour grading wheels (shadows, midtones, highlights) are hidden for viewing `photo`.
-    pub fn grading_hidden_for(&self, photo: lightcraft_catalog::PhotoId) -> [bool; 3] {
+    pub fn grading_hidden_for(&self, photo: lightwaraq_catalog::PhotoId) -> [bool; 3] {
         match self.grading_hidden {
             Some((p, h)) if p == photo => h,
             _ => [false; 3],
@@ -747,7 +747,7 @@ impl UiState {
     }
 
     /// Show or hide colour grading wheel `i` (0 shadows, 1 midtones, 2 highlights) on `photo`.
-    pub fn set_grading_hidden(&mut self, photo: lightcraft_catalog::PhotoId, i: usize, hidden: bool) {
+    pub fn set_grading_hidden(&mut self, photo: lightwaraq_catalog::PhotoId, i: usize, hidden: bool) {
         let mut h = self.grading_hidden_for(photo);
         if let Some(slot) = h.get_mut(i) {
             *slot = hidden;
@@ -850,7 +850,7 @@ fn lenient_ids<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GestureFrame {
     pub(crate) view: crate::state::ViewMode,
-    pub(crate) active: Option<lightcraft_catalog::PhotoId>,
+    pub(crate) active: Option<lightwaraq_catalog::PhotoId>,
     pub(crate) library: u64,
     pub(crate) dialog: Option<std::mem::Discriminant<crate::state::Dialog>>,
     pub(crate) left_panel: bool,

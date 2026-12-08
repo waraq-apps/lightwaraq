@@ -1,8 +1,8 @@
 use super::geometry::CanvasMap;
 use super::masks::{pin, pins_live};
-use super::{Color32, DevelopSettings, Gesture, LightcraftApp, Point, Pos2, Rect, Stroke, ToolOverlay, json, register, vec2};
+use super::{Color32, DevelopSettings, Gesture, LightwaraqApp, Point, Pos2, Rect, Stroke, ToolOverlay, json, register, vec2};
 use crate::panels::spot_outline;
-use lightcraft_develop::SpotMode;
+use lightwaraq_develop::SpotMode;
 
 // ------------------------------------------------------------------------ remove
 
@@ -17,7 +17,7 @@ pub(super) struct SpotBodies {
 }
 
 /// How far from its stroke a spot is drawn (its outline) and can be grabbed, on a photo whose long edge is `long` on screen.
-pub(super) fn grab_radius(s: &lightcraft_develop::Spot, long: f64) -> f32 {
+pub(super) fn grab_radius(s: &lightwaraq_develop::Spot, long: f64) -> f32 {
     feather_band(s.mode == SpotMode::Fill, (s.size * long) as f32, s.feather as f32).1 + OUTLINE_GAP
 }
 pub(super) const SPOT_BODIES: &str = "remove-spot-bodies";
@@ -48,7 +48,7 @@ pub(crate) fn spot_brush(tool: &str) -> Option<&'static str> {
 /// (only while a brush is chosen: with Mode ▸ None nothing is painted and no brush circle shows).
 /// The Tool Overlay mode (Shift+H) says which spots show; a hidden spot can't be grabbed, so a
 /// click there adds a new one.
-pub(super) fn remove_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
+pub(super) fn remove_overlay(app: &mut LightwaraqApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
     let long = (map.rect.width().max(map.rect.height())) as f64;
     let active = app.session.active_spot.filter(|i| *i < d.spots.len());
     let (mode, live) = (app.ui.tool_overlay, pins_live(app, resp, map));
@@ -244,7 +244,7 @@ fn draw_outline(p: &egui::Painter, lines: &[Vec<Pos2>], light: Stroke, dashed: b
 /// it a step, one undo step; Return selects the spot), and a placement point that the arrows move
 /// and Return turns into a new spot of the brush's size there (only while a brush is chosen, as
 /// with the pointer: with none the placement point is not offered). True when a spot was added.
-fn spot_keys(app: &mut LightcraftApp, ui: &mut egui::Ui, map: &CanvasMap, d: &DevelopSettings, grips: &[(usize, bool, Pos2, f32)]) -> bool {
+fn spot_keys(app: &mut LightwaraqApp, ui: &mut egui::Ui, map: &CanvasMap, d: &DevelopSettings, grips: &[(usize, bool, Pos2, f32)]) -> bool {
     for &(spot, source, q, _) in grips {
         let at = map.norm(q);
         let name =
@@ -294,7 +294,7 @@ fn spot_keys(app: &mut LightcraftApp, ui: &mut egui::Ui, map: &CanvasMap, d: &De
 // ------------------------------------------------------------------------ red eye
 
 /// Red Eye tool: drag an ellipse over an eye (a new correction), click one to select it.
-pub(super) fn eye_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
+pub(super) fn eye_overlay(app: &mut LightwaraqApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
     // screen points per long-edge unit
     let o = map.screen(Point::new(0.0, 0.0));
     let (sx, sy) = (map.screen(Point::new(1.0, 0.0)).distance(o), map.screen(Point::new(0.0, 1.0)).distance(o));

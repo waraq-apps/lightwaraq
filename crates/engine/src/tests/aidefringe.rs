@@ -31,8 +31,8 @@ fn stripe_dng(w: usize, h: usize) -> Vec<u8> {
 fn model_files(dir: &Path, out: [f32; 3]) -> PathBuf {
     let src = dir.join("model-src");
     std::fs::create_dir_all(&src).unwrap();
-    let bytes = lightcraft_denoise::synthetic::defringe_onnx(out);
-    let sha = lightcraft_denoise_core::hash::sha256_hex(&bytes);
+    let bytes = lightwaraq_denoise::synthetic::defringe_onnx(out);
+    let sha = lightwaraq_denoise_core::hash::sha256_hex(&bytes);
     std::fs::write(src.join("defringe.onnx"), &bytes).unwrap();
     let m = json!({"id": "push", "name": "Push toward green-yellow", "version": "1", "licence": "MIT", "file": "defringe.onnx", "sha256": sha, "contract": CONTRACT, "notice": "a test network"});
     std::fs::write(src.join(MANIFEST), serde_json::to_vec(&m).unwrap()).unwrap();
@@ -58,7 +58,7 @@ fn setup(tag: &str) -> Setup {
     Setup { dir, s }
 }
 
-fn photo(s: &Session) -> lightcraft_catalog::PhotoId {
+fn photo(s: &Session) -> lightwaraq_catalog::PhotoId {
     s.catalog.photos().next().unwrap().id
 }
 
@@ -146,7 +146,7 @@ fn the_switch_needs_a_model_and_the_correction_is_made_in_the_background() {
 /// profile finds it again.
 #[test]
 fn a_refreshed_lens_profile_does_not_reuse_the_old_correction() {
-    use lightcraft_develop::{EmbeddedLens, EmbeddedWarp, LensSource};
+    use lightwaraq_develop::{EmbeddedLens, EmbeddedWarp, LensSource};
     let mut x = setup("adf-lens");
     let id = photo(&x.s);
     install(&mut x);
@@ -155,7 +155,7 @@ fn a_refreshed_lens_profile_does_not_reuse_the_old_correction() {
         source: LensSource::Database,
         ..Default::default()
     };
-    x.s.catalog.apply(lightcraft_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(-0.02))) }).unwrap();
+    x.s.catalog.apply(lightwaraq_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(-0.02))) }).unwrap();
     x.s.execute("aiDefringe.toggle", &json!({"enabled": true})).unwrap();
     let ready = |s: &mut Session| {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
@@ -172,12 +172,12 @@ fn a_refreshed_lens_profile_does_not_reuse_the_old_correction() {
     };
     ready(&mut x.s);
     // the database refreshes the profile: same bytes, same model, but the old correction no longer fits
-    x.s.catalog.apply(lightcraft_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(0.03))) }).unwrap();
+    x.s.catalog.apply(lightwaraq_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(0.03))) }).unwrap();
     assert!(!matches!(x.s.aidefringe_state(id), PhotoState::Ready { .. }), "the correction for the old profile isn't reused");
     ready(&mut x.s);
     assert_eq!(std::fs::read_dir(x.dir.join("library").join("ai-defringe")).unwrap().flatten().count(), 2, "one per profile");
     // the old profile back: its correction is found again
-    x.s.catalog.apply(lightcraft_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(-0.02))) }).unwrap();
+    x.s.catalog.apply(lightwaraq_catalog::Op::SetEmbeddedLens { id, lens: Some(Box::new(lens(-0.02))) }).unwrap();
     assert!(matches!(x.s.aidefringe_state(id), PhotoState::Ready { .. }));
     let _ = std::fs::remove_dir_all(&x.dir);
 }
@@ -213,7 +213,7 @@ fn an_export_makes_the_correction_when_it_is_missing_and_never_comes_out_without
     let mut x = setup("adf-export");
     let id = photo(&x.s);
     let o = ExportOptions::from_json(&json!({"format": "png", "width": 320, "height": 320}));
-    let decode = |bytes: &[u8]| lightcraft_codecs::decode(bytes, lightcraft_codecs::DecodeOptions::fit(320, 320)).unwrap().to_working();
+    let decode = |bytes: &[u8]| lightwaraq_codecs::decode(bytes, lightwaraq_codecs::DecodeOptions::fit(320, 320)).unwrap().to_working();
     let plain = decode(&export_photo(&mut x.s, id, &o, 1).unwrap().bytes);
     install(&mut x);
     x.s.execute("aiDefringe.toggle", &json!({"enabled": true})).unwrap();
@@ -246,12 +246,12 @@ fn any_defringe_shaped_onnx_installs_without_a_manifest_and_anything_else_is_ref
     std::fs::create_dir_all(&bare).unwrap();
     // a denoiser (the wrong shape) is refused when it is run, and nothing is installed
     let wrong = bare.join("smoothing.onnx");
-    std::fs::write(&wrong, lightcraft_denoise::synthetic::smoothing_onnx()).unwrap();
+    std::fs::write(&wrong, lightwaraq_denoise::synthetic::smoothing_onnx()).unwrap();
     assert!(install_path(&mut x.s, &wrong).is_err());
     assert_eq!(x.s.execute("aiDefringe.status", &json!({})).unwrap()["model"], Value::Null);
     // a defringe network on its own: named after its file, its licence unknown
     let path = bare.join("My Defringe v2.onnx");
-    std::fs::write(&path, lightcraft_denoise::synthetic::defringe_onnx([-3.0, 3.0, 10.0])).unwrap();
+    std::fs::write(&path, lightwaraq_denoise::synthetic::defringe_onnx([-3.0, 3.0, 10.0])).unwrap();
     let m = x.s.execute("aiDefringe.models.inspect", &json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!((m["name"].as_str(), m["licence"].as_str()), (Some("My Defringe v2"), Some("Not stated")));
     assert!(m["notice"].as_str().unwrap().contains("doesn't know who made it"));

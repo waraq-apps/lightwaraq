@@ -1,7 +1,7 @@
 //! Synchronize Folder's "moved" match never takes a file that is only browsed in Local as the new
 //! place of a missing photo: that file already has a record of its own.
 use super::*;
-use lightcraft_catalog::{Catalog, Op};
+use lightwaraq_catalog::{Catalog, Op};
 
 /// Given a missing photo with no hash on record and one file of the folder with its size and
 /// dimensions, when the files are matched, then the file is its new place, unless the file is one

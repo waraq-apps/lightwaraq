@@ -285,7 +285,7 @@ mod tests {
 
     fn detector() -> Option<Detector> {
         let Some(bytes) = model() else {
-            lightcraft_testkit::skip!(Model, "LC_YUNET_MODEL is not set");
+            lightwaraq_testkit::skip!(Model, "LC_YUNET_MODEL is not set");
             return None;
         };
         Some(Detector::new(&bytes).unwrap())
@@ -346,7 +346,7 @@ mod tests {
         }
     }
 
-    /// Opt-in: `LC_YUNET_REF=<folder> cargo test -p lightcraft-faces -- --ignored --nocapture` compares every output
+    /// Opt-in: `LC_YUNET_REF=<folder> cargo test -p lightwaraq-faces -- --ignored --nocapture` compares every output
     /// of the network with ONNX Runtime's on the same input (`input.bin`, `out_<name>.bin`, raw little-endian f32).
     #[test]
     #[ignore = "needs reference files: set LC_YUNET_REF"]

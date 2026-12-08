@@ -6,13 +6,13 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 fn remove_tool() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (req, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.remove"}))] {
         let r = h.request(req, params, T);
@@ -31,7 +31,7 @@ fn pointer(h: &mut Headless, kind: &str, x: f64, y: f64) {
     h.step();
 }
 
-fn spots(h: &Headless) -> Vec<lightcraft_develop::Spot> {
+fn spots(h: &Headless) -> Vec<lightwaraq_develop::Spot> {
     h.app.session.develop_of(h.app.session.active().expect("active photo")).unwrap_or_default().spots.clone()
 }
 

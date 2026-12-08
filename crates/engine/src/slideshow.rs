@@ -13,8 +13,8 @@
 //! The settings are a library preference (`prefs.json`, see [`crate::library`]), read and changed
 //! with the `slideshow.playback` command.
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_slideshow::{Motion, View};
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_slideshow::{Motion, View};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

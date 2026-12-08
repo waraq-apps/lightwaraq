@@ -306,7 +306,7 @@
   them could stall a preview or export for hours. A photo now renders its first 64, and Red Eye refuses a 65th.
 
 ### Reliability
-- A damaged or crafted Olympus ORF, Samsung SRW, Sony ARW or Pentax PEF whose strip sizes add up past the largest
+- A damaged or made Olympus ORF, Samsung SRW, Sony ARW or Pentax PEF whose strip sizes add up past the largest
   64-bit number no longer crashes LightWaraq (debug builds) when it is read: the file is refused, or read as far as
   its data go.
 
@@ -354,7 +354,7 @@
   written there now, and Try Again opens the library once its drive or share is back: on an empty folder left in
   its place, such as a share's mount point, it says so again instead of making a new library there. A library
   folder LightWaraq isn't allowed to read is reported as unreadable, with the system's reason, not as gone. A
-  library given with `--library` or `LIGHTCRAFT_LIBRARY`, and the default location on first launch, are still
+  library given with `--library` or `LIGHTWARAQ_LIBRARY`, and the default location on first launch, are still
   created as before.
 
 ### The histogram's clipping buttons read in light themes
@@ -885,7 +885,7 @@
   or `xmp`. Those foreign properties no longer become LightWaraq settings or ratings when imported.
 
 ### The log can show every thumbnail and preview LightWaraq asks for
-- With `RUST_LOG=warn,lightcraft*=info,lightcraft_ui_egui::render=debug` (or `LIGHTCRAFT_LOG=debug`), the log has a
+- With `RUST_LOG=warn,lightwaraq*=info,lightwaraq_ui_egui::render=debug` (or `LIGHTWARAQ_LOG=debug`), the log has a
   line for each picture LightWaraq asks for, with its file, and one for how it ended: drawn, or dropped and why.
   Before, only failures were logged, so the log couldn't tell a file asked for 37 times from one asked for once and
   failing inside (issue #2682).
@@ -951,7 +951,7 @@
 - Holding Alt (Option on a Mac) as the window appears shows the same list once, over the library that opened: open
   another one from it, or press Esc to keep working where you were. On a Mac, an Option key held from before
   LightWaraq starts is only noticed once it changes, so press it as the window appears.
-- `--library` and `LIGHTCRAFT_LIBRARY` still decide the library when given, and `LightWaraq-cli` never asks.
+- `--library` and `LIGHTWARAQ_LIBRARY` still decide the library when given, and `LightWaraq-cli` never asks.
 - File ▸ Open Recent Library ▸ **Remove from List** forgets one library, and the launch window's **Remove from
   List** does the same. Only the entry goes: the library and its photos stay where they are. Agents use
   `app.recentLibraries {remove: path}`; its list now also says when each library was last opened (`lastOpened`).
@@ -1406,7 +1406,7 @@
   the files are reachable, and says when they're written. `library.retrySidecars` does it on request.
 
 ### Reliability
-- A damaged or crafted raw can no longer make LightWaraq set aside gigabytes of memory before finding out the file is
+- A damaged or made raw can no longer make LightWaraq set aside gigabytes of memory before finding out the file is
   bad (issue #1512): a compressed PEF whose data is too short for the size it declares, an uncompressed TIFF-based
   raw whose tile claims far more samples than it holds, and an ARW6 with a broken tile are refused first. All 74
   files in the test corpus still decode.
@@ -1987,7 +1987,7 @@
 - Grid, filmstrip, preset and profile thumbnails render on the GPU once it is ready (about a quarter faster on an RTX
   5070, and the CPU stays free for decoding raws).
 - While a slider is dragged, the loupe is drawn straight from the GPU: rendering and drawing share the window's
-  graphics device, so drafts are never copied to memory and back (`LIGHTCRAFT_GPU_WINDOW=0` turns this off).
+  graphics device, so drafts are never copied to memory and back (`LIGHTWARAQ_GPU_WINDOW=0` turns this off).
 
 ### Large preset collections
 - A library holding thousands of presets (a Lightroom collection imported whole: 11 000 presets, a 42 MB
@@ -2348,7 +2348,7 @@
   (issue #735).
 
 ### Formats
-- HEIC / HEIF photos (iPhone and Mac) open now: the optional `lightcraft-heif` crate (heic-rs, pure Rust) behind
+- HEIC / HEIF photos (iPhone and Mac) open now: the optional `lightwaraq-heif` crate (heic-rs, pure Rust) behind
   codecs' `heif` feature — 8- and 10-bit, alpha, grid tiles, the container's rotation/mirror/crop, ICC, EXIF and XMP.
   Off by default (HEVC patents are the distributor's call, same as PhotoWaraq); official builds pass `--features heif`.
 - HEIC colours now match libheif to within one code value (they were up to ~10 off): the HEVC stream's own
@@ -2478,16 +2478,16 @@
 - `--memory` sessions keep their promise to save nothing (issues #164, #169): UI changes made in one no longer
   land in `ui.json` (where they replaced the saved settings), and the GPU crash sentinel no longer creates the
   settings folder there. The same goes for the temporary session offered when the library can't be opened.
-- The desktop app keeps a log file: `logs/lightcraft.log` in its settings folder (Linux `~/.config/lightcraft/logs/`),
+- The desktop app keeps a log file: `logs/lightwaraq.log` in its settings folder (Linux `~/.config/lightwaraq/logs/`),
   with the logs of the two previous runs beside it, so warnings and crashes of a run started from a desktop menu or the
-  Dock can be attached to a bug report. `LIGHTCRAFT_LOG` works as before; `RUST_LOG` takes env_logger-style
+  Dock can be attached to a bug report. `LIGHTWARAQ_LOG` works as before; `RUST_LOG` takes env_logger-style
   directives. See README → Quick start → Logs.
 - Help → Open Log Folder shows that log file in the file manager (Finder, Explorer, or the folder on Linux), so it
   can be attached to a report without hunting for the settings folder (issue #260).
-- `LightWaraq-cli` logs warnings on stderr too (issue #168); `LIGHTCRAFT_LOG` or `RUST_LOG` picks another level.
+- `LightWaraq-cli` logs warnings on stderr too (issue #168); `LIGHTWARAQ_LOG` or `RUST_LOG` picks another level.
 - LightWaraq no longer crashes at launch on Windows PCs whose Vulkan driver is broken (issue #136, e.g. some Intel UHD
   630 drivers): on Windows the window and GPU rendering use DirectX 12 only and never load the Vulkan driver unless
-  asked to. `LIGHTCRAFT_GPU_BACKEND=dx12 | vulkan | metal | off` (or wgpu's `WGPU_BACKEND`, which GPU rendering
+  asked to. `LIGHTWARAQ_GPU_BACKEND=dx12 | vulkan | metal | off` (or wgpu's `WGPU_BACKEND`, which GPU rendering
   ignored before) chooses the graphics backend; `off` renders on the CPU. The GPU now starts after the window
   is up, and only when Settings ▸ Performance ▸ Use the GPU for rendering is on; if LightWaraq ever dies while
   starting the GPU, the next launch starts with GPU rendering off and says how to turn it back on.

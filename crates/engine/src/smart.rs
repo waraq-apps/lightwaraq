@@ -10,18 +10,18 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use lightcraft_catalog::Photo;
-use lightcraft_color::transfer::linear_to_srgb;
-use lightcraft_pipeline::SourceInfo;
-use lightcraft_pipeline::masks::{MatteKind, Mattes};
-use lightcraft_pipeline::tone::CameraTone;
-use lightcraft_raster::{Image, Rgb32f, Rgba8};
+use lightwaraq_catalog::Photo;
+use lightwaraq_color::transfer::linear_to_srgb;
+use lightwaraq_pipeline::SourceInfo;
+use lightwaraq_pipeline::masks::{MatteKind, Mattes};
+use lightwaraq_pipeline::tone::CameraTone;
+use lightwaraq_raster::{Image, Rgb32f, Rgba8};
 
 const MAGIC: &[u8] = b"LCSP1\n";
 
 /// The proxy's file name for a photo (by its content, so copies share one).
 pub fn file_name(p: &Photo) -> String {
-    let h = lightcraft_preview::Hasher128::new().str(&crate::media::content_key(p)).finish();
+    let h = lightwaraq_preview::Hasher128::new().str(&crate::media::content_key(p)).finish();
     format!("{:032x}.lcsp", h.0)
 }
 
@@ -113,9 +113,9 @@ struct SmartFacts {
     as_shot_tint: f64,
     relative_wb: bool,
     legacy_relative_wb: bool,
-    lens: Option<lightcraft_develop::EmbeddedLens>,
-    camera_color: Option<lightcraft_pipeline::CameraColor>,
-    local_tone: Option<lightcraft_pipeline::local_tone::LocalTone>,
+    lens: Option<lightwaraq_develop::EmbeddedLens>,
+    camera_color: Option<lightwaraq_pipeline::CameraColor>,
+    local_tone: Option<lightwaraq_pipeline::local_tone::LocalTone>,
     /// The semantic mattes whose bytes follow the facts, in this order.
     #[serde(default)]
     mattes: Vec<StoredMatte>,
@@ -185,10 +185,10 @@ pub(crate) fn encode_with_lens_key(img: &Rgb32f, info: Option<&SourceInfo>, lens
         })
         .collect();
     let rgba = Rgba8 { width: img.width, height: img.height, data };
-    let jpg = lightcraft_codecs::encode_jpeg(
-        &lightcraft_codecs::EncodeImage::rgba8(&rgba),
+    let jpg = lightwaraq_codecs::encode_jpeg(
+        &lightwaraq_codecs::EncodeImage::rgba8(&rgba),
         JPEG_QUALITY,
-        lightcraft_codecs::ChromaSubsampling::S444,
+        lightwaraq_codecs::ChromaSubsampling::S444,
         &Default::default(),
     )
     .map_err(|e| e.to_string())?;
@@ -258,7 +258,7 @@ pub fn decode(bytes: &[u8]) -> Result<(Rgb32f, Option<CameraTone>, Option<Source
     if end <= start {
         return Err("bad smart preview".into());
     }
-    let d = lightcraft_codecs::decode(bytes.get(start..end).ok_or("bad smart preview")?, Default::default()).map_err(|e| e.to_string())?;
+    let d = lightwaraq_codecs::decode(bytes.get(start..end).ok_or("bad smart preview")?, Default::default()).map_err(|e| e.to_string())?;
     // the decoder undoes the sRGB encoding; the values are the source's own primaries
     let mut img = d.image;
     img.data.iter_mut().for_each(|c| *c = c.map(|v| v * scale));
@@ -294,7 +294,7 @@ pub fn check_writable(dir: &Path) -> Result<(), String> {
         }
         std::fs::create_dir(dir).map_err(|e| format!("can't create {}: {e}", dir.display()))?;
     }
-    let probe = dir.join(format!(".lightcraft-write-test-{}", std::process::id()));
+    let probe = dir.join(format!(".lightwaraq-write-test-{}", std::process::id()));
     // the probe is a new entry of ours: an existing one (a link planted under the name would be
     // written through) is removed first, never opened
     let _ = std::fs::remove_file(&probe);
@@ -398,7 +398,7 @@ pub fn migrate(from: &Path, to: &Path, what: Existing) -> (usize, Vec<String>) {
                         // across drives: copied atomically (never a partial proxy at the new place)
                         std::fs::rename(&src, &dst).or_else(|_| {
                             std::fs::read(&src)
-                                .and_then(|b| lightcraft_catalog::safe_file::write_atomic(&dst, &b))
+                                .and_then(|b| lightwaraq_catalog::safe_file::write_atomic(&dst, &b))
                                 .and_then(|()| std::fs::remove_file(&src))
                         })
                     }
@@ -480,7 +480,7 @@ fn complete_header(path: &Path) -> Option<serde_json::Value> {
 /// Whether the complete proxy at `path` is out of date for a photo and must be rebuilt: written by
 /// an older encoding of its own pixels ([`ENCODE_VERSION`], i.e. a lower JPEG quality) — this
 /// reaches every proxy — or, when the photo takes the per-file camera look (`look`,
-/// [`lightcraft_catalog::Photo::fitted_look`]), by an older camera-look fit than this build's (so
+/// [`lightwaraq_catalog::Photo::fitted_look`]), by an older camera-look fit than this build's (so
 /// its stored curve, and the colour baked into its pixels, are out of date; the fit only reaches
 /// those raws, so a JPEG's or DNG's proxy is never stale for it), or a different loaded lens
 /// database used to align that fit. A proxy from a newer build is
@@ -578,7 +578,7 @@ fn mark(dir: &Path, name: &str, versions: &[u64], lens_key: Option<u64>) -> Resu
     let kept = versions.iter().enumerate().map(|(i, &v)| old.get(i).map_or(v, |&o| o.max(v))).chain(lens_key).chain(tail);
     let text = kept.map(|v| v.to_string()).collect::<Vec<_>>().join(" ");
     let path = dir.join(name);
-    lightcraft_catalog::safe_file::write_atomic(&path, format!("{text}\n").as_bytes()).map_err(|e| format!("{}: {e}", path.display()))
+    lightwaraq_catalog::safe_file::write_atomic(&path, format!("{text}\n").as_bytes()).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Whether the smart previews folder `dir` has been checked for out-of-date proxies at this build's
@@ -626,7 +626,7 @@ pub(crate) fn mark_look_checked_with_lens_key(dir: &Path, lens_key: u64) -> Resu
 pub(crate) fn invalidate_look_check_for_write(dir: &Path, lens_key: u64) -> Result<(), String> {
     let pending = dir.join(LOOK_PENDING);
     if !pending.exists() && marker(dir, LOOK_MARKER).get(2) != Some(&lens_key) {
-        lightcraft_catalog::safe_file::write_atomic(&pending, b"").map_err(|e| format!("{}: {e}", pending.display()))?;
+        lightwaraq_catalog::safe_file::write_atomic(&pending, b"").map_err(|e| format!("{}: {e}", pending.display()))?;
     }
     Ok(())
 }

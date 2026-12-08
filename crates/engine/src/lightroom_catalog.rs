@@ -9,8 +9,8 @@ use std::sync::{
 };
 
 use crate::lightroom_sqlite::{Database, FileSource, LiveTable, Value as SqlValue};
-use lightcraft_catalog::{Album, Flag, Op, Photo, PhotoId, Source};
-use lightcraft_geom::{Affine, Orientation, Point, Rect};
+use lightwaraq_catalog::{Album, Flag, Op, Photo, PhotoId, Source};
+use lightwaraq_geom::{Affine, Orientation, Point, Rect};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -880,8 +880,8 @@ fn in_photo_frame(catalog: Orientation, user: Orientation) -> Orientation {
 
 /// Rename a catalog Lua component's `Inverted` to XMP's `MaskInverted` (see [`mapped_settings`]);
 /// a `crs:MaskInverted` already present wins, and this does not touch `Flipped`.
-fn alias_catalog_inverted(v: &mut lightcraft_meta::XmpValue) {
-    use lightcraft_meta::XmpValue;
+fn alias_catalog_inverted(v: &mut lightwaraq_meta::XmpValue) {
+    use lightwaraq_meta::XmpValue;
     match v {
         XmpValue::Array(items) => items.iter_mut().for_each(alias_catalog_inverted),
         XmpValue::Struct(map) => {
@@ -1030,7 +1030,7 @@ fn apply(s: &mut crate::Session, data: CatalogImport, update_existing: bool) -> 
     if let Some(path) = index_path {
         s.persist()?;
         let bytes = serde_json::to_vec(&applied.index).map_err(|e| error(e.to_string()))?;
-        lightcraft_catalog::safe_file::write_atomic(&path, &bytes).map_err(|e| error(e.to_string()))?;
+        lightwaraq_catalog::safe_file::write_atomic(&path, &bytes).map_err(|e| error(e.to_string()))?;
     }
     Ok(applied.report)
 }
@@ -1117,7 +1117,7 @@ fn stage_collections(
             .flatten()
             .filter(|k| mine(k))
             .filter_map(|k| index.collections.get(k).copied())
-            .map(lightcraft_catalog::AlbumId)
+            .map(lightwaraq_catalog::AlbumId)
             .find(|id| s.catalog.album(*id).is_some() && !assigned.contains(id));
         let id = match id {
             Some(id) => id,
@@ -1345,7 +1345,7 @@ pub(crate) fn apply_prepared(s: &mut crate::Session, mut data: CatalogImport, co
                 // not GPS, which placing a photo on the map does, nor the capture time, which
                 // Edit Capture Time does)
                 let m = &duplicate.meta;
-                let meta = lightcraft_catalog::Meta {
+                let meta = lightwaraq_catalog::Meta {
                     camera: m.camera.clone(),
                     lens: m.lens.clone(),
                     focal_mm: m.focal_mm,
@@ -1375,13 +1375,13 @@ pub(crate) fn apply_prepared(s: &mut crate::Session, mut data: CatalogImport, co
                 &now,
             );
             if ["RAW", "DNG", "ARW", "CR2", "CR3", "CRW", "NEF", "NRW", "RAF", "ORF", "RW2", "PEF"].contains(&p.format.to_uppercase().as_str()) {
-                p.kind = lightcraft_catalog::MediaKind::Raw;
+                p.kind = lightwaraq_catalog::MediaKind::Raw;
             }
             p
         };
         // Offline videos bypass file probing; Lightroom's format still identifies their kind.
         if text(&src.image, "fileFormat").eq_ignore_ascii_case("VIDEO") {
-            p.kind = lightcraft_catalog::MediaKind::Video;
+            p.kind = lightwaraq_catalog::MediaKind::Video;
         }
         ids.insert(src.source_id, p.id);
         index.photos.insert(identity(&data, src), p.id.0);
@@ -1427,7 +1427,7 @@ pub(crate) fn apply_prepared(s: &mut crate::Session, mut data: CatalogImport, co
                 p.develop.orientation,
             ) {
                 Ok((partial, unknown)) => {
-                    p.develop = Arc::new(lightcraft_develop::apply_partial(&p.develop, &partial, 1.0));
+                    p.develop = Arc::new(lightwaraq_develop::apply_partial(&p.develop, &partial, 1.0));
                     p.edited = Some(now.clone());
                     if !unknown.is_empty() {
                         unmapped.insert(src.source_id, unknown);

@@ -3,7 +3,7 @@
 //! thumbnail and an HDR gain map; `nclx`-only colour; 10-bit; and hostile input.
 
 use craft_heif::testdata::{Prop, Spec, build};
-use lightcraft_codecs::*;
+use lightwaraq_codecs::*;
 
 fn grey(x: u32, y: u32) -> [u16; 3] {
     [((x * 7 + y * 13) % 220 + 20) as u16, 128, 128]

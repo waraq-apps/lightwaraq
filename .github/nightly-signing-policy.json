@@ -1,11 +1,11 @@
 {
-  "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/lightcraft",
+  "schema": "waraq-nightly-release-policy/v3",
+  "repository": "waraq-apps/lightwaraq",
   "repository_id": 1398185212,
   "producer_workflow_id": 430015151,
   "producer_workflow_path": ".github/workflows/nightly.yml",
   "producer_tooling_revision": "bf94b15b708089b95c4e2d1c978e66ecf1f2f4f3",
-  "producer_workflow_ref": "storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@bf94b15b708089b95c4e2d1c978e66ecf1f2f4f3",
+  "producer_workflow_ref": "storytold/waraq-common-actions/.github/workflows/nightly-unsigned.yml@bf94b15b708089b95c4e2d1c978e66ecf1f2f4f3",
   "signer_workflow_path": ".github/workflows/nightly-sign.yml",
   "signer_tooling_revision": "bf94b15b708089b95c4e2d1c978e66ecf1f2f4f3",
   "release_branch": "nightly-signer",
@@ -18,9 +18,9 @@
   ],
   "max_age_seconds": 86400,
   "candidate_policy": {
-    "schema": "craft-nightly-candidate-policy/v3",
-    "epoch": "lightcraft-nightly-20261124",
-    "repository": "storytold/lightcraft",
+    "schema": "waraq-nightly-candidate-policy/v3",
+    "epoch": "lightwaraq-nightly-20261124",
+    "repository": "waraq-apps/lightwaraq",
     "branch": "main",
     "required_workflows": [
       {
@@ -37,10 +37,10 @@
     ],
     "sonar": {
       "organization": "storytold",
-      "project": "storytold_lightcraft",
+      "project": "storytold_lightwaraq",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
-      "details_url": "https://sonarcloud.io/dashboard?id=storytold_lightcraft&branch=main",
+      "details_url": "https://sonarcloud.io/dashboard?id=storytold_lightwaraq&branch=main",
       "issue_types": [
         "VULNERABILITY"
       ],

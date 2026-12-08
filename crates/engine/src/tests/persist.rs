@@ -4,7 +4,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use lightcraft_catalog::{Flag, MemStore, SnapshotPolicy, Store};
+use lightwaraq_catalog::{Flag, MemStore, SnapshotPolicy, Store};
 use serde_json::json;
 
 use crate::library::LibraryStores;
@@ -222,7 +222,7 @@ fn a_preset_that_cannot_be_written_counts_as_unsaved_until_it_is() {
 /// delete), and `library.info` lists it; a library that was not upgraded says nothing.
 #[test]
 fn an_upgraded_library_says_where_what_it_was_is_kept() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-kept-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lightwaraq-kept-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("catalog.snap"), include_str!("../../../catalog/src/fixtures/v6-catalog.snap.json")).unwrap();
@@ -251,7 +251,7 @@ fn damaged_v6_log() -> String {
 /// where the damaged log is kept (there is no kept snapshot to name it beside).
 #[test]
 fn an_upgraded_library_with_only_a_damaged_log_says_where_the_log_is_kept() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-kept-dmg-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lightwaraq-kept-dmg-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("catalog.log"), damaged_v6_log()).unwrap();
@@ -266,7 +266,7 @@ fn an_upgraded_library_with_only_a_damaged_log_says_where_the_log_is_kept() {
 /// A library already in this version's format whose log was damaged was not upgraded: it is not told it was.
 #[test]
 fn a_current_library_with_a_damaged_log_is_not_told_it_was_upgraded() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-cur-dmg-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lightwaraq-cur-dmg-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut s = Session::new();
     s.open_library(&dir, true).unwrap();
@@ -341,7 +341,7 @@ fn a_store_that_keeps_files_tells_of_a_kept_damaged_log() {
 /// An older library (format 6) that could not keep its files at open: a directory sits where the
 /// first kept file goes.
 fn library_that_could_not_keep_its_files(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("lightcraft-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("lightwaraq-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("catalog.snap.v6-8")).unwrap();
     std::fs::write(dir.join("catalog.snap.v6-8").join("in the way"), b"x").unwrap();
@@ -417,7 +417,7 @@ fn a_background_upgrade_says_where_what_it_was_is_kept() {
 /// journal (a restart finds what the session had) and the person must be able to take it back.
 #[test]
 fn a_batch_that_cannot_be_rolled_back_whole_is_journaled_and_undoable() {
-    use lightcraft_catalog::{CatalogError, Op, PhotoId, Stack};
+    use lightwaraq_catalog::{CatalogError, Op, PhotoId, Stack};
 
     let store = Flaky::default();
     let mut s = open(&store, true);
@@ -452,7 +452,7 @@ fn a_batch_that_cannot_be_rolled_back_whole_is_journaled_and_undoable() {
 /// step on the other stack that takes it back.
 #[test]
 fn an_undo_step_that_cannot_be_rolled_back_whole_is_journaled_and_can_be_taken_back() {
-    use lightcraft_catalog::{CatalogError, Op, PhotoId, Stack};
+    use lightwaraq_catalog::{CatalogError, Op, PhotoId, Stack};
 
     let store = Flaky::default();
     let mut s = open(&store, true);
@@ -481,7 +481,7 @@ fn an_undo_step_that_cannot_be_rolled_back_whole_is_journaled_and_can_be_taken_b
 /// A folder step whose catalog part is only partly taken back keeps the folder move in its undo step.
 #[test]
 fn a_partly_applied_folder_step_keeps_its_folder_move() {
-    use lightcraft_catalog::{CatalogError, Op, PhotoId, Stack};
+    use lightwaraq_catalog::{CatalogError, Op, PhotoId, Stack};
 
     let store = Flaky::default();
     let mut s = open(&store, true);
@@ -513,7 +513,7 @@ fn a_partly_applied_folder_step_keeps_its_folder_move() {
 /// as when a step succeeds.
 #[test]
 fn a_partly_applied_undo_step_keeps_its_retry_inverses() {
-    use lightcraft_catalog::{Op, PhotoId, Stack};
+    use lightwaraq_catalog::{Op, PhotoId, Stack};
 
     let mut s = open(&Flaky::default(), true);
     let ids: Vec<PhotoId> = s.catalog.photos().map(|p| p.id).take(2).collect();

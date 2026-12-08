@@ -2,7 +2,7 @@
 //! library's Playback settings (`slideshow.playback`: slide and fade durations, fade colour,
 //! random order, repeat, preparing previews in advance, manual slideshow, pan and zoom).
 //!
-//! The timeline is [`lightcraft_engine::slideshow::Playback`] (no egui, tested on its own); this
+//! The timeline is [`lightwaraq_engine::slideshow::Playback`] (no egui, tested on its own); this
 //! module renders the slides, draws the frame it asks for and the playback controls.
 //!
 //! Smooth transitions: every slide is rendered into its own texture ([`Slot::Slide`]) off the UI
@@ -14,7 +14,7 @@
 //!
 //! Which picture a slide shows comes from one place, [`slide_job`]: the photo itself with the
 //! plain layout, else the slide composed with the library's layout (`slideshow.layout`: margins,
-//! zoom to fill, stroke, shadow, backdrop) by `lightcraft-slideshow` on the render worker. A
+//! zoom to fill, stroke, shadow, backdrop) by `lightwaraq-slideshow` on the render worker. A
 //! composed slide is a screen-sized texture; the playback (fades, controls) is the same.
 //!
 //! Title screens (`slideshow.titles`: the intro before the first photo, the ending after the last
@@ -29,13 +29,13 @@
 //! where they can cross the cell's edge), move as a whole. A title screen does not move.
 
 use egui::{Align2, Color32, Pos2, Rect, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_engine::slideshow::{Item, Playback, Tick, Title};
-use lightcraft_pipeline::geometry::Frame;
-use lightcraft_slideshow::View;
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_engine::slideshow::{Item, Playback, Tick, Title};
+use lightwaraq_pipeline::geometry::Frame;
+use lightwaraq_slideshow::View;
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::icons::Icon;
 use crate::render::Slot;
 use crate::widgets::{icon_button, register};
@@ -65,7 +65,7 @@ pub struct Run {
 /// paths). The intro and ending screens that are on (`slideshow.titles`)
 /// play before the first photo and after the last one. With no photos in view there is nothing
 /// to show (titles alone don't make a slideshow).
-pub fn start(app: &mut LightcraftApp, p: &Value, now: f64) -> Result<Value, String> {
+pub fn start(app: &mut LightwaraqApp, p: &Value, now: f64) -> Result<Value, String> {
     let mut overrides = p.as_object().cloned().unwrap_or_default();
     if let Some(i) = overrides.remove("interval") {
         overrides.insert("slideDuration".into(), i);
@@ -96,14 +96,14 @@ pub fn start(app: &mut LightcraftApp, p: &Value, now: f64) -> Result<Value, Stri
 }
 
 /// End the slideshow (back to the view it started from, on the last photo shown).
-pub fn end(app: &mut LightcraftApp) {
+pub fn end(app: &mut LightwaraqApp) {
     app.ui.slideshow = None;
     app.ui.fullscreen = false;
     app.renderer.release_slides(&[]);
 }
 
 /// The slideshow's own commands (the playback controls and their keys).
-pub fn command(app: &mut LightcraftApp, id: &str, now: f64) -> Result<Value, String> {
+pub fn command(app: &mut LightwaraqApp, id: &str, now: f64) -> Result<Value, String> {
     let Some(run) = app.ui.slideshow.as_mut() else { return Err("no slideshow is playing".into()) };
     let t = match id {
         "slideshow.togglePause" => {
@@ -147,7 +147,7 @@ pub fn state(play: &Playback, now: f64) -> Value {
 }
 
 /// Act on what the timeline did: follow the slide with the selection, or end.
-fn after(app: &mut LightcraftApp, t: Tick) {
+fn after(app: &mut LightwaraqApp, t: Tick) {
     match t {
         Tick::Advanced(Item::Photo(id)) if app.session.active() != Some(id) => {
             let _ = app.run("library.select", json!({"ids": [id.0]}));
@@ -159,7 +159,7 @@ fn after(app: &mut LightcraftApp, t: Tick) {
 
 /// Can `item` be shown as a slide now: its texture exists (or it can't be rendered at all, and
 /// its stand-in is all there will be: playback goes on rather than waiting forever).
-pub fn ready(app: &LightcraftApp, item: Item) -> bool {
+pub fn ready(app: &LightwaraqApp, item: Item) -> bool {
     let slot = Slot::Slide(item);
     let rendered = match item {
         Item::Photo(id) => app.renderer.textures.get(&slot).is_some_and(|t| t.photo == id) || app.session.catalog.photo(id).is_none(),
@@ -169,7 +169,7 @@ pub fn ready(app: &LightcraftApp, item: Item) -> bool {
 }
 
 /// Advance a running slideshow (every frame, before drawing).
-pub fn tick(app: &mut LightcraftApp, ctx: &egui::Context, now: f64) {
+pub fn tick(app: &mut LightwaraqApp, ctx: &egui::Context, now: f64) {
     let Some(run) = app.ui.slideshow.as_ref() else {
         app.renderer.release_slides(&[]);
         return;
@@ -210,8 +210,8 @@ pub fn tick(app: &mut LightcraftApp, ctx: &egui::Context, now: f64) {
 ///   pixels: the photo rendered at its image cell's size, then composed on the render worker, so
 ///   a slide is ready (and fades) like any other texture.
 ///
-/// [`SlideSettings::is_plain`]: lightcraft_engine::slide::SlideSettings::is_plain
-fn slide_job(app: &mut LightcraftApp, id: PhotoId, area: Rect, ppp: f32, texture_side: usize) -> Option<lightcraft_engine::RenderJob> {
+/// [`SlideSettings::is_plain`]: lightwaraq_engine::slide::SlideSettings::is_plain
+fn slide_job(app: &mut LightwaraqApp, id: PhotoId, area: Rect, ppp: f32, texture_side: usize) -> Option<lightwaraq_engine::RenderJob> {
     let photo = app.session.catalog.photo(id)?.clone();
     let frame = Frame::with_lens(photo.width.max(1) as usize, photo.height.max(1) as usize, &photo.develop, true, photo.embedded_lens.as_deref());
     let native = super::detail::output_px(&frame);
@@ -234,7 +234,7 @@ fn slide_job(app: &mut LightcraftApp, id: PhotoId, area: Rect, ppp: f32, texture
 pub fn slide_px(area: Rect, ppp: f32, texture_side: usize) -> (usize, usize) {
     let px = |v: f32| if v.is_finite() { (v * ppp).round().max(16.0) as usize } else { 16 };
     let (w, h) = (px(area.width()), px(area.height()));
-    let cap = texture_side.clamp(16, lightcraft_slideshow::MAX_SIDE);
+    let cap = texture_side.clamp(16, lightwaraq_slideshow::MAX_SIDE);
     let long = w.max(h);
     if long <= cap {
         return (w, h);
@@ -270,13 +270,13 @@ fn wanted(play: &Playback, now: f64) -> Vec<(Item, u32)> {
 /// The texture to draw for slide `item`: its own render, else (a photo) the loupe's or a
 /// thumbnail (a slide stepped to with ←/→ shows at once, sharp when its render lands). A title
 /// screen has nothing to stand in for it: the black canvas shows until it lands.
-fn texture(app: &LightcraftApp, item: Item) -> Option<&crate::render::Tex> {
+fn texture(app: &LightwaraqApp, item: Item) -> Option<&crate::render::Tex> {
     let Item::Photo(id) = item else { return app.renderer.textures.get(&Slot::Slide(item)) };
     slide_texture(app, id).or_else(|| app.renderer.textures.get(&Slot::Main).filter(|t| t.photo == id)).or_else(|| app.renderer.thumb(id))
 }
 
 /// Photo `id`'s own slide render.
-fn slide_texture(app: &LightcraftApp, id: PhotoId) -> Option<&crate::render::Tex> {
+fn slide_texture(app: &LightwaraqApp, id: PhotoId) -> Option<&crate::render::Tex> {
     app.renderer.textures.get(&Slot::Slide(Item::Photo(id))).filter(|t| t.photo == id)
 }
 
@@ -287,7 +287,7 @@ fn slide_texture(app: &LightcraftApp, id: PhotoId) -> Option<&crate::render::Tex
 /// comes from the current settings and the size of the photo's render the slide was composed
 /// from, so a texture rendered with older settings (its new render still on the way) also moves
 /// whole.
-pub(crate) fn moving_part(app: &LightcraftApp, item: Item, t: &crate::render::Tex) -> Rect {
+pub(crate) fn moving_part(app: &LightwaraqApp, item: Item, t: &crate::render::Tex) -> Rect {
     let Item::Photo(id) = item else { return full_uv() };
     let composed = !app.session.slides_plain()
         && !app.session.slide_overlays.any()
@@ -297,7 +297,7 @@ pub(crate) fn moving_part(app: &LightcraftApp, item: Item, t: &crate::render::Te
     let photo = t.slide_photo.filter(|[pw, ph]| composed && w > 0 && h > 0 && *pw > 0 && *ph > 0);
     let Some([pw, ph]) = photo else { return full_uv() };
     let aspect = pw as f64 / ph as f64;
-    let v = lightcraft_slideshow::layout(&app.session.slide_layout, aspect, w, h).visible;
+    let v = lightwaraq_slideshow::layout(&app.session.slide_layout, aspect, w, h).visible;
     let (w, h) = (w as f64, h as f64);
     let uv = Rect::from_min_max(pos2((v.x0 / w) as f32, (v.y0 / h) as f32), pos2((v.x1 / w) as f32, (v.y1 / h) as f32));
     if uv.is_positive() { uv.intersect(full_uv()) } else { full_uv() }
@@ -347,7 +347,7 @@ fn outside(outer: Rect, inner: Rect) -> Vec<Rect> {
 }
 
 /// Draw the slideshow (full screen) and its controls.
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     let canvas = ui.max_rect();
     app.canvas_rect = Some(canvas);
     // (`ui.pointer` positions are relative to it)
@@ -443,7 +443,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// The playback controls: previous, play / pause, next, slide n of N, end. They appear when the
 /// pointer moves and fade out [`CONTROLS_SECS`] after it stops (or stay while it is over them).
-fn controls(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rect, now: f64) {
+fn controls(app: &mut LightwaraqApp, ui: &mut egui::Ui, canvas: Rect, now: f64) {
     let t = crate::theme::Tokens::get(ui.ctx());
     let pos = ui.input(|i| i.pointer.latest_pos());
     let pressed = ui.input(|i| i.pointer.any_pressed());

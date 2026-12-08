@@ -1,17 +1,17 @@
 [package]
-name = "lightcraft-codecs"
+name = "lightwaraq-codecs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft standard image codecs: sniffing, decode to linear light, ICC, encoders (L1)"
+description = "LightWaraq standard image codecs: sniffing, decode to linear light, ICC, encoders (L1)"
 
 [lints]
 workspace = true
 
 [dependencies]
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
+lightwaraq-geom = { workspace = true }
+lightwaraq-color = { workspace = true }
+lightwaraq-raster = { workspace = true }
 craft-gainmap = { workspace = true }
 craft-cms = { workspace = true }
 craft-jpeg = { workspace = true }
@@ -35,19 +35,19 @@ craft-image-codecs = { workspace = true, optional = true, features = ["avif", "t
 
 [features]
 default = ["parallel", "jxl", "avif"]
-parallel = ["dep:rayon", "lightcraft-raster/parallel", "craft-jpeg/parallel"]
+parallel = ["dep:rayon", "lightwaraq-raster/parallel", "craft-jpeg/parallel"]
 ## JPEG XL decoding and encoding via the shared craft-jxl codec.
 jxl = ["dep:craft-jxl"]
 # HEIC/HEIF decode via the optional craft-heif crate (heic-rs, pure Rust). Off by default so
 # distributors choose it at build time (HEVC patents are a distributor's call, same policy as
-# PhotoCraft); `cargo xtask ci` clippies and tests it (`--features heif`), releases don't ship it yet.
+# PhotoWaraq); `cargo xtask ci` clippies and tests it (`--features heif`), releases don't ship it yet.
 heif = ["dep:craft-heif"]
 ## AVIF/AV1 encoding via craft-image-codecs / craft-video (pure Rust), plus the shared AVIF decoder. Native targets only; a no-op on wasm32.
 avif = ["dep:craft-video", "dep:craft-image-codecs", "craft-image-codecs/avif-decode"]
 
 [dev-dependencies]
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
+lightwaraq-testkit = { workspace = true }
 # JPEG parity tests and the benchmark use the prior/reference encoder only in development.
 jpeg-encoder = { workspace = true }
 proptest = { workspace = true }

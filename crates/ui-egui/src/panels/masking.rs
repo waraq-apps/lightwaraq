@@ -1,13 +1,13 @@
 //! The Masking panel: create masks, list them, edit components and local adjustments.
 
 use egui::{Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{ControlSpec, LocalAdjustments, MaskShape, Section, Track};
+use lightwaraq_catalog::PhotoId;
+use lightwaraq_develop::{ControlSpec, LocalAdjustments, MaskShape, Section, Track};
 use serde_json::json;
 
 use super::edit::apply_slider_out;
 use super::right::header;
-use crate::LightcraftApp;
+use crate::LightwaraqApp;
 use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::{divider, icon_button, one_line, register, slider, text_button};
@@ -87,7 +87,7 @@ fn tile_layout(width: f32, label: impl Fn(f32) -> f32) -> (usize, f32, f32) {
     (2, room(2).max(24.0), 9.5)
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub fn show(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let d = app.session.develop_of(id).unwrap_or_default();
     header(ui, "Masking");
@@ -322,9 +322,9 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
                 let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 paint(ui.painter(), r, icon, t.text_label);
                 let op = match c.op {
-                    lightcraft_develop::MaskOp::Add => "",
-                    lightcraft_develop::MaskOp::Subtract => "− ",
-                    lightcraft_develop::MaskOp::Intersect => {
+                    lightwaraq_develop::MaskOp::Add => "",
+                    lightwaraq_develop::MaskOp::Subtract => "− ",
+                    lightwaraq_develop::MaskOp::Intersect => {
                         // drawn: Inter has no ∩, only the CJK faces do (issue #1950)
                         let (r, _) = ui.allocate_exact_size(vec2(8.0, 16.0), Sense::hover());
                         intersect_mark(ui.painter(), r, ui.visuals().text_color());
@@ -357,7 +357,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
                     ui.add(egui::Label::new(text.clone()).truncate().sense(Sense::click()))
                 });
                 let resp = resp.inner;
-                if matches!(c.op, lightcraft_develop::MaskOp::Intersect) {
+                if matches!(c.op, lightwaraq_develop::MaskOp::Intersect) {
                     // the drawn ∩ has no text: the row still names its mode to screen readers
                     let spoken = format!("{}: {text}", crate::i18n::tr("Intersect"));
                     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, spoken.clone()));
@@ -444,7 +444,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 /// The mask's Lens Blur block (`section:maskLensBlur`): a header that folds it and whose eye
 /// switches it off (the values kept), which side of the mask it blurs (`button:maskLensBlurSide-*`),
 /// then its Amount, Boost and Transition (`lens_blur*` local adjustments, `mask.adjust`).
-fn lens_blur_block(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &lightcraft_develop::Mask) {
+fn lens_blur_block(app: &mut LightwaraqApp, ui: &mut egui::Ui, m: &lightwaraq_develop::Mask) {
     let a = &m.adjust;
     let open = !app.ui.section_folded("maskLensBlur");
     let (resp, toggled) = crate::widgets::section_header(ui, "maskLensBlur", "Lens Blur", open, Some(!a.lens_blur_off));
@@ -498,7 +498,7 @@ fn menu_label(source: &str) -> &str {
 }
 
 /// The right-click menu of a mask in the Masks list.
-fn mask_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, id: u32, name: &str, visible: bool, index: usize, count: usize) {
+fn mask_menu(app: &mut LightwaraqApp, ui: &mut egui::Ui, id: u32, name: &str, visible: bool, index: usize, count: usize) {
     let mut run = |ui: &mut egui::Ui, label: &str, enabled: bool, cmd: &str, p: serde_json::Value| {
         if ui.add_enabled(enabled, egui::Button::new(menu_label(label))).clicked() {
             let _ = app.run(cmd, p);
@@ -529,8 +529,8 @@ pub const OVERLAY_COLORS: [[u8; 3]; 5] = [[230, 30, 40], [40, 200, 70], [40, 110
 pub const OVERLAY_COLOR_NAMES: [&str; 5] = ["Red", "Green", "Blue", "Yellow", "White"];
 
 /// How the selected mask is shown: overlay mode, colour, opacity, pins.
-fn overlay_options(app: &mut LightcraftApp, ui: &mut egui::Ui) {
-    use lightcraft_pipeline::MaskView;
+fn overlay_options(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
+    use lightwaraq_pipeline::MaskView;
     let t = Tokens::get(ui.ctx());
     let view = MaskView::parse(&app.ui.mask_overlay_mode).unwrap_or_default();
     ui.horizontal(|ui| {
@@ -587,9 +587,9 @@ fn overlay_options(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// Controls for a range component: the selected range (two handles over a dark → light bar),
 /// Smoothness, and Show Luminance Map; colour ranges get Refine.
-fn range_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, comp: usize, shape: &MaskShape) {
+fn range_controls(app: &mut LightwaraqApp, ui: &mut egui::Ui, comp: usize, shape: &MaskShape) {
     let t = Tokens::get(ui.ctx());
-    let update = |app: &mut LightcraftApp, shape: MaskShape| {
+    let update = |app: &mut LightwaraqApp, shape: MaskShape| {
         let _ = app.run("mask.update", json!({"component": comp, "shape": shape}));
     };
     match shape {
@@ -741,7 +741,7 @@ fn range_controls(app: &mut LightcraftApp, ui: &mut egui::Ui, comp: usize, shape
 }
 
 /// The right-click / "…" menu of one component of the selected mask.
-fn component_row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: u32, k: usize, label: &str, count: usize) {
+fn component_row_menu(app: &mut LightwaraqApp, ui: &mut egui::Ui, mask: u32, k: usize, label: &str, count: usize) {
     let mut run = |ui: &mut egui::Ui, text: &str, p: serde_json::Value| {
         if ui.button(menu_label(text)).clicked() {
             let mut p = p;
@@ -780,9 +780,9 @@ fn component_row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: u32, k: 
 
 /// Whether the SAM 3 model is missing in a build that could use it: then the download is
 /// offered (with `then` to start afterwards) instead of starting an AI mask.
-fn needs_model(app: &mut LightcraftApp, kind: &str, op: &str) -> bool {
+fn needs_model(app: &mut LightwaraqApp, kind: &str, op: &str) -> bool {
     let seg = &app.session.segmenter;
-    let missing = lightcraft_engine::segment::Segmenter::AVAILABLE && seg.remote_endpoint().is_none() && seg.dir.is_some() && !seg.installed();
+    let missing = lightwaraq_engine::segment::Segmenter::AVAILABLE && seg.remote_endpoint().is_none() && seg.dir.is_some() && !seg.installed();
     if missing {
         app.offer_sam_download(Some((kind, op)));
     }
@@ -791,7 +791,7 @@ fn needs_model(app: &mut LightcraftApp, kind: &str, op: &str) -> bool {
 
 /// Start an Object selection (SAM 3 clicks): a new mask, or a component of the selected one
 /// combined by `op`; the photo is analyzed meanwhile (in the background).
-pub(crate) fn start_object(app: &mut LightcraftApp, ctx: &egui::Context, op: &str) {
+pub(crate) fn start_object(app: &mut LightwaraqApp, ctx: &egui::Context, op: &str) {
     if needs_model(app, "object", op) {
         return;
     }
@@ -811,7 +811,7 @@ pub(crate) fn start_object(app: &mut LightcraftApp, ctx: &egui::Context, op: &st
 
 /// Start an AI mask of `kind` (object|prompt) combined by `op` (new|add|subtract|intersect),
 /// after the model was installed.
-pub(crate) fn begin_ai(app: &mut LightcraftApp, kind: &str, op: &str) -> Result<serde_json::Value, String> {
+pub(crate) fn begin_ai(app: &mut LightwaraqApp, kind: &str, op: &str) -> Result<serde_json::Value, String> {
     match kind {
         "object" => {
             let r = if op == "new" {
@@ -830,7 +830,7 @@ pub(crate) fn begin_ai(app: &mut LightcraftApp, kind: &str, op: &str) -> Result<
 }
 
 /// Open the Describe field (a new mask, or a component combined by `op`).
-pub(crate) fn start_describe(app: &mut LightcraftApp, op: &str) {
+pub(crate) fn start_describe(app: &mut LightwaraqApp, op: &str) {
     if needs_model(app, "prompt", op) {
         return;
     }
@@ -860,7 +860,7 @@ fn enter_submits(working: bool, lost_focus: bool, enter_pressed: bool) -> bool {
 }
 
 /// The Describe field: type what to select ("sky", "the red car") and press Return.
-fn describe_field(app: &mut LightcraftApp, ui: &mut egui::Ui, new_mask: bool) {
+fn describe_field(app: &mut LightwaraqApp, ui: &mut egui::Ui, new_mask: bool) {
     let Some((op, mut text)) = app.ui.describe.clone() else { return };
     // a new mask's field sits under the tiles; one that combines, under the selected mask
     if (op == "new") != new_mask {
@@ -914,7 +914,7 @@ fn describe_field(app: &mut LightcraftApp, ui: &mut egui::Ui, new_mask: bool) {
     }
 }
 
-fn component_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, op: &str) {
+fn component_menu(app: &mut LightwaraqApp, ui: &mut egui::Ui, op: &str) {
     let b = ui.button(crate::i18n::tr("Object"));
     register(ui, format!("maskComp:{op}:object"), b.rect);
     if b.clicked() {
@@ -949,7 +949,7 @@ fn component_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, op: &str) {
     }
 }
 
-fn brush_settings(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn brush_settings(app: &mut LightwaraqApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 6, bottom: 0 }).show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -997,7 +997,7 @@ fn brush_settings(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// Deletes mask `id` of the active photo (`None`: the active mask). A deleted mask's id is free for the next new
 /// one, so whether O hid its overlay goes with it.
-pub(crate) fn delete_mask(app: &mut LightcraftApp, id: Option<u32>) {
+pub(crate) fn delete_mask(app: &mut LightwaraqApp, id: Option<u32>) {
     let (photo, target) = (app.session.active(), id.or(app.session.active_mask));
     let params = id.map_or_else(|| json!({}), |id| json!({"id": id}));
     if app.run("mask.delete", params).is_ok()
@@ -1009,7 +1009,7 @@ pub(crate) fn delete_mask(app: &mut LightcraftApp, id: Option<u32>) {
 
 /// Forgets that O hid the overlay of a mask that no longer exists (undone, stepped back in the history, replaced by
 /// pasted settings): its id goes to the next new mask, which must not start hidden.
-pub(crate) fn forget_missing_overlays(app: &mut LightcraftApp) {
+pub(crate) fn forget_missing_overlays(app: &mut LightwaraqApp) {
     let session = &app.session;
     app.ui.mask_overlay_hidden.retain(|(photo, id)| session.develop_of(*photo).is_some_and(|d| d.masks.iter().any(|m| m.id == *id)));
 }

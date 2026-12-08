@@ -10,8 +10,8 @@
 //! file-system calls), [`probe`] reads the files without the session, [`apply`] applies the results as LightWaraq's
 //! own bookkeeping (journaled, not an undo step). Agents and tests use `library.refreshLensProfiles`.
 
-use lightcraft_catalog::{Catalog, Op, Photo, PhotoId};
-use lightcraft_develop::LensSource;
+use lightwaraq_catalog::{Catalog, Op, Photo, PhotoId};
+use lightwaraq_develop::LensSource;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd};
@@ -30,7 +30,7 @@ pub struct Missing {
 /// asked for every photo), also the raws whose profile came from the database (the new data may give another one, or
 /// none) and the raws whose file named no lens when they were imported (a newer LightWaraq may read their lens).
 /// No file-system calls.
-pub fn missing(cat: &Catalog, db: &lightcraft_lensdb::LensDb, ids: Option<&[PhotoId]>, again: bool) -> Vec<Missing> {
+pub fn missing(cat: &Catalog, db: &lightwaraq_lensdb::LensDb, ids: Option<&[PhotoId]>, again: bool) -> Vec<Missing> {
     // a photo and its virtual copies list the photo once, in library order
     let mut seen = std::collections::HashSet::new();
     let from_database = |p: &Photo| p.embedded_lens.as_deref().is_some_and(|l| l.source == LensSource::Database);
@@ -150,7 +150,7 @@ fn download(s: &mut Session, _: &Value) -> Result<Value> {
 
 /// Fetch the database into `dir` and select it, so this session reads it once it is in place (a session that
 /// selected no database, e.g. a bare headless one, would otherwise download it and go on without it; the user's
-/// `LIGHTCRAFT_LENSFUN_DIR` still wins). Until the download is whole the folder has no marker and isn't read.
+/// `LIGHTWARAQ_LENSFUN_DIR` still wins). Until the download is whole the folder has no marker and isn't read.
 pub fn start_download(
     s: &mut Session,
     dir: &std::path::Path,
@@ -195,7 +195,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Download the Lens Database",
             [],
             None,
-            "{} — fetch lensfun's lens database (CC BY-SA 3.0, pinned to one commit, checked file by file) into the app's data folder in the background, with an activity row, and read lens profiles from it once it is in place (unless LIGHTCRAFT_LENSFUN_DIR names another folder); the desktop app offers it on its first launch and in Settings. LIGHTCRAFT_LENSFUN_URL lists other places to fetch the same files from → {started, dir}",
+            "{} — fetch lensfun's lens database (CC BY-SA 3.0, pinned to one commit, checked file by file) into the app's data folder in the background, with an activity row, and read lens profiles from it once it is in place (unless LIGHTWARAQ_LENSFUN_DIR names another folder); the desktop app offers it on its first launch and in Settings. LIGHTWARAQ_LENSFUN_URL lists other places to fetch the same files from → {started, dir}",
             always,
             download
         ),

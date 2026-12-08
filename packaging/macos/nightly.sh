@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # App-owned GUI-only Nightly for Apple silicon, compile step only (no signing material):
 #
-#   $DIST/lightcraft-<version>-macos-aarch64-nightly.zip   LightCraft Nightly.app, unsigned
+#   $DIST/lightwaraq-<version>-macos-aarch64-nightly.zip   LightWaraq Nightly.app, unsigned
 #
 # Usage: packaging/macos/nightly.sh --arch aarch64
 #
-# Required env (nightly-common.sh): LIGHTCRAFT_BUILD_CHANNEL=nightly-v1, LIGHTCRAFT_VERSION,
-# LIGHTCRAFT_BUILD_SHA, LIGHTCRAFT_BUILD_DATE, absolute CARGO_TARGET_DIR and DIST; CRAFT_FONTS_DIR optional.
+# Required env (nightly-common.sh): LIGHTWARAQ_BUILD_CHANNEL=nightly-v1, LIGHTWARAQ_VERSION,
+# LIGHTWARAQ_BUILD_SHA, LIGHTWARAQ_BUILD_DATE, absolute CARGO_TARGET_DIR and DIST; EXTRA_FONTS_DIR optional.
 #
 # Not publishable by itself: the trusted step (nightly-sign.sh) signs, notarizes and staples it. No CLI,
 # DMG, document or URL types, and no stable package.sh. The bundle is not run here; the version query
@@ -28,21 +28,21 @@ nightly_refuse_signing_env
 nightly_init macos "$ARCH" aarch64-apple-darwin
 # Keep in sync with LSMinimumSystemVersion in Info.plist.in (as package.sh).
 export MACOSX_DEPLOYMENT_TARGET=11.0
-OUTPUT="$DIST/lightcraft-$VERSION-macos-aarch64-nightly.zip"
+OUTPUT="$DIST/lightwaraq-$VERSION-macos-aarch64-nightly.zip"
 [[ ! -e "$OUTPUT" && ! -L "$OUTPUT" ]] || nightly_die 'refusing to replace an existing nightly archive'
 nightly_compile_gui
 
 APP="$NIGHTLY_WORK/stage/$MAC_NIGHTLY_APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/docs"
-cp "$NIGHTLY_GUI" "$APP/Contents/MacOS/LightCraft"
-chmod 755 "$APP/Contents/MacOS/LightCraft"
-cp "$ROOT/assets/app-icon/lightcraft-nightly.icns" "$APP/Contents/Resources/lightcraft-nightly.icns"
+cp "$NIGHTLY_GUI" "$APP/Contents/MacOS/LightWaraq"
+chmod 755 "$APP/Contents/MacOS/LightWaraq"
+cp "$ROOT/assets/app-icon/lightwaraq-nightly.icns" "$APP/Contents/Resources/lightwaraq-nightly.icns"
 # Launcher admits notices under Resources/docs, not beside the icon.
 nightly_copy_notices "$APP/Contents/Resources/docs"
 # The private mktemp cwd is the helper authority root: stage the template inside it.
 cp "$HERE/Info.plist.in" "$NIGHTLY_WORK/Info.plist.in"
 (cd "$NIGHTLY_WORK" && python3 "$HERE/nightly_plist.py" --template Info.plist.in \
-  --output "stage/$MAC_NIGHTLY_APP/Contents/Info.plist" --version "$VERSION" --source-commit "$LIGHTCRAFT_BUILD_SHA")
+  --output "stage/$MAC_NIGHTLY_APP/Contents/Info.plist" --version "$VERSION" --source-commit "$LIGHTWARAQ_BUILD_SHA")
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
 mac_nightly_check_bundle "$NIGHTLY_WORK/stage" "$VERSION"

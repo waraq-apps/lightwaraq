@@ -8,14 +8,14 @@ use serde_json::{Value, json};
 use crate::headless::Headless;
 use crate::menus::menubar::{MenuNode, checked, menu_bar};
 use crate::state::RightPanel;
-use crate::{LightcraftApp, Services};
+use crate::{LightwaraqApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn loupe() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), services);
     app.ui.settings.gpu = false;
     let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail", "right": "edit"}), T);
@@ -195,8 +195,8 @@ fn hiding_the_panels_ends_the_tool_in_use() {
 
 #[test]
 fn the_window_menu_lists_the_panel_commands_with_their_state() {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
-    let item = |app: &LightcraftApp, id: &str| -> Option<(String, Option<String>, Option<bool>)> {
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services::default());
+    let item = |app: &LightwaraqApp, id: &str| -> Option<(String, Option<String>, Option<bool>)> {
         fn find(nodes: &[MenuNode], id: &str) -> Option<(String, Option<String>, Option<bool>)> {
             nodes.iter().find_map(|n| match n {
                 MenuNode::Item { id: i, label, shortcut, checked, .. } if i == id => Some((label.clone(), shortcut.clone(), *checked)),
@@ -282,7 +282,7 @@ fn a_panel_shown_and_closed_again_forgets_the_hidden_arrangement() {
 /// The same within one batch of commands, with no frame between showing and closing the panel.
 #[test]
 fn a_panel_shown_and_closed_within_one_batch_forgets_the_arrangement_too() {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    let mut app = LightwaraqApp::new(lightwaraq_engine::Session::with_demo(), Services::default());
     app.ui.left_panel = false;
     app.ui.right = RightPanel::Keywords;
     app.ui.presets = true;

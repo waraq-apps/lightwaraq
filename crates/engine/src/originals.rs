@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 #[cfg(not(any(unix, windows)))]
 use std::time::SystemTime;
 
-use lightcraft_catalog::safe_file::{same_file, same_file_strict};
-use lightcraft_catalog::{Catalog, Source};
+use lightwaraq_catalog::safe_file::{same_file, same_file_strict};
+use lightwaraq_catalog::{Catalog, Source};
 
 /// The directory entry a screenshot is about to write, pinned at request admission.
 ///
@@ -314,7 +314,7 @@ impl crate::Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_catalog::{Op, Photo, PhotoId};
+    use lightwaraq_catalog::{Op, Photo, PhotoId};
 
     #[test]
     fn originals_and_their_sidecars_are_protected_by_identity() {
@@ -465,7 +465,7 @@ mod tests {
         if backup_open(&original) && backup_open(&linked) {
             assert!(refused.contains("is the original"), "{refused}");
             assert!(!refused.contains("cannot tell whether"), "{refused}");
-            lightcraft_testkit::skip!(
+            lightwaraq_testkit::skip!(
                 System,
                 "a backup-semantics open gets past share_mode(0) here (SeBackupPrivilege is enabled), so the \"cannot tell whether\" refusal can't be tested"
             );
