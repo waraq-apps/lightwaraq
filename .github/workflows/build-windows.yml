@@ -222,5 +222,6 @@ jobs:
             echo "- SHA-256: \`$SHA256\`"
             echo "- Commit: $GITHUB_SHA"
             echo "- Not code-signed."
+            echo "- Libraries, presets and templates saved by 0.22.0 are not read by this version."
           } > notes.md
           gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "LightWaraq $TAG" --notes-file notes.md
