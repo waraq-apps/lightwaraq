@@ -46,17 +46,6 @@ jobs:
         with:
           shared-key: lightwaraq-tests
           cache-on-failure: true
-      - name: Settle Cargo.lock
-        shell: bash
-        run: |
-          cargo fetch
-          git diff --stat -- Cargo.lock
-          git diff -- Cargo.lock | head -300
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
       - name: UI and app tests
         shell: bash
         run: |
@@ -106,7 +95,6 @@ jobs:
           # No build machine paths in the programs.
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
-          cargo fetch
           cargo build --release --locked -p lightwaraq -p lightwaraq-cli --features lightwaraq/heif,lightwaraq-cli/heif --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
       - name: Draw the Arabic screens
