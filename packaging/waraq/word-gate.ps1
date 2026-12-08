@@ -2,7 +2,7 @@
 # Bytes and UTF-16 (Windows version resources) are both searched, case ignored.
 #
 # Skipped, and nothing else:
-#   - files named LICENSE* or NOTICE* (the licences require them unchanged);
+#   - the package's licenses\ folder (licence texts the licences require unchanged);
 #   - "craft" with "air" directly before it ("aircraft"): a word of Brotli's built-in dictionary
 #     (RFC 7932), linked in by JPEG XL decoding. Approved by the Waraq coordinator, 8 Dec 2026.
 #
@@ -16,8 +16,11 @@ $pattern = '(?i)(?<!a\x00?i\x00?r\x00?)c\x00?r\x00?a\x00?f\x00?t'
 $total = 0
 $files = 0
 $seen = @{}
-foreach ($file in Get-ChildItem -LiteralPath $Package -Recurse -File) {
-  if ($file.Name -like 'LICENSE*' -or $file.Name -like 'NOTICE*') { continue }
+# Everything in the package except the folder "licenses" at its top.
+$checked = Get-ChildItem -LiteralPath $Package -Force |
+  Where-Object { -not ($_.PSIsContainer -and $_.Name -eq 'licenses') } |
+  ForEach-Object { if ($_.PSIsContainer) { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force } else { $_ } }
+foreach ($file in $checked) {
   $files++
   $text = $latin1.GetString([IO.File]::ReadAllBytes($file.FullName))
   $found = [regex]::Matches($text, $pattern)

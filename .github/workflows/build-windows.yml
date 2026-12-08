@@ -148,13 +148,13 @@ jobs:
           # Licence texts, unchanged, in their own folder.
           $Licences = Join-Path $Dir 'licenses'
           New-Item -ItemType Directory -Force -Path $Licences | Out-Null
-          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'assets\ATTRIBUTION.md', 'assetsonts\OFL-Inter.txt', 'assetsonts\OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Licences }
-          . .\packaging\windowsont-licences.ps1
+          foreach ($f in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'assets\ATTRIBUTION.md', 'assets\fonts\OFL-Inter.txt', 'assets\fonts\OFL-IBMPlexSansArabic.txt') { Copy-Item $f $Licences }
+          . .\packaging\windows\font-licences.ps1
           $Fonts = Join-Path $Licences 'FONT-LICENCES.txt'
-          Write-FontLicences $Fonts 'assetsonts\OFL-Inter.txt' "$env:GITHUB_WORKSPACE\extra-fonts"
+          Write-FontLicences $Fonts 'assets\fonts\OFL-Inter.txt' "$env:GITHUB_WORKSPACE\extra-fonts"
           Add-Content -Path $Fonts -Value "`n--- IBM Plex Sans Arabic ---`n"
-          Get-Content assetsonts\OFL-IBMPlexSansArabic.txt -Encoding utf8 | Add-Content -Path $Fonts -Encoding utf8
-          python -X utf8 packaging\waraq	hird-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
+          Get-Content assets\fonts\OFL-IBMPlexSansArabic.txt -Encoding utf8 | Add-Content -Path $Fonts -Encoding utf8
+          python -X utf8 packaging\waraq\third-party-notices.py (Join-Path $Licences 'THIRD-PARTY-NOTICES.txt')
           if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
           $info = (Get-Item (Join-Path $Dir 'LightWaraq.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  FileDescription: $($info.FileDescription)  OriginalFilename: $($info.OriginalFilename)"

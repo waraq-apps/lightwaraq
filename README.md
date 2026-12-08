@@ -8,4 +8,4 @@ Unzip the portable zip anywhere and run `LightWaraq.exe`. Settings stay in `Ligh
 
 ## Licence
 
-Apache-2.0 or MIT: [LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT) and [NOTICE](NOTICE).
+Apache-2.0 or MIT. The licence texts and third-party notices are in the `licenses` folder of the download.
